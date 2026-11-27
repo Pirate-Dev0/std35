@@ -24,7 +24,8 @@ Puis ouvrir http://localhost:3035.
 
 ## À savoir
 
-- Next 16 avec `cacheComponents` activé : pas de `new Date()` ou de valeur aléatoire directement dans un composant serveur, sinon la page ne se prérend plus (voir `CurrentYear` dans `footer.tsx`).
+- Le site est exporté en fichiers statiques (`output: "export"` dans `next.config.ts`, dossier `out/`) et hébergé sur Cloudflare Pages. Quand il faudra du code serveur (Stripe, espace client), passer à l'adaptateur OpenNext pour Cloudflare.
+- Version de Node fixée à 22 dans `.node-version` (lue par Cloudflare au build).
 - Dans `globals.css`, une classe CSS classique (`.ma-classe { … }`) est retirée du CSS final : écrire `@utility ma-classe { … }` à la place (voir `hero-glow`, `shine-border`).
 - Le site est en sombre (`dark` sur `<html>`), sauf la carte du hero qui porte la classe `light` : dedans, les variables shadcn repassent en clair et les classes `dark:` ne s'appliquent plus.
 - Polices : Inter partout, Instrument Serif pour le grand titre du hero (classe `font-display`), chargées dans `src/app/layout.tsx`.
