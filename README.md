@@ -1,0 +1,126 @@
+# STD35 — Sites vitrines en abonnement
+
+> Nom provisoire : **STD35** (std35.com). Projet d'Ethan, micro-entrepreneur.
+> Dernière mise à jour : 26 novembre 2026.
+
+## En une phrase
+
+On crée et on héberge des sites vitrines pour les commerces de proximité. La création est offerte, le client paie **un seul abonnement à 35 € HT/mois**, tout compris.
+
+## L'offre
+
+| | |
+| --- | --- |
+| **Prix** | 35 € HT/mois, prélèvement automatique (carte ou SEPA) |
+| **Création** | Offerte |
+| **Engagement** | 12 mois, puis résiliable chaque mois |
+| **Inclus** | Création du site, hébergement, nom de domaine, HTTPS, site adapté au mobile, bouton appeler ou réserver, visibilité Google, 1 modification par mois (menu, horaires ou photos) |
+| **Pas inclus** | Refonte complète, rédaction de longs textes, shooting photo, création de logo |
+| **Délai** | En ligne en 7 jours maximum |
+
+**Conditions**
+- Le nom de domaine est enregistré **au nom du client**.
+- Le site appartient à STD35 tant que l'abonnement court. Après 12 mois, le client peut le racheter (prix à fixer), sinon le site est coupé.
+- Impayé : site suspendu si le paiement n'est pas régularisé (délai à fixer dans les CGV).
+- Prix toujours annoncé **HT**, pour que rien ne change pour le client le jour où la TVA s'applique.
+
+**Offre de lancement : 10 clients fondateurs**
+- 35 € HT/mois **bloqué à vie**, même si le prix augmente ensuite.
+- **Rien à payer tant que le site n'est pas en ligne et validé.**
+- En échange : un témoignage, un avis Google, le droit de montrer leur site comme référence.
+
+## Cibles
+
+1. **Restaurants d'abord** (fast-food, burgers, tacos, pizza, cafés, bistrots), en commençant par les restos **sans site** ou avec un site très vieux, et les **nouvelles ouvertures**.
+2. Ensuite, tous les commerces : coiffeurs, instituts, boulangeries, artisans…
+
+Offre indépendante de Revna : marque, site et clients séparés.
+
+## Production
+
+Tous les sites sont codés par moi, sans freelance et sans Webflow, à partir d'**un template unique**.
+
+- **Stack** : Next.js, TypeScript, Tailwind CSS, shadcn/ui.
+- **Un client = un fichier de config** : nom, textes, horaires, menu ou services, photos, couleurs, liens, blocs affichés.
+- **Construit par blocs** (en-tête, présentation, menu/services, galerie, horaires, avis, contact, réservation) pour s'adapter à tous les métiers.
+- **Styles de design** :
+  - *Street* : coloré, typo très grasse, plats détourés, transitions papier déchiré, éléments flottants (fast-food, burgers, tacos, pizza).
+  - *Nuit* : fond sombre, serif crème, lueurs violet et ambre, effets de verre (bars, cocktails, gastro).
+  - *Clair* : à définir (bistrots, cafés, boulangeries).
+- **Photos** : détourage automatique (rembg), retouche homogène. Jamais de faux plats générés par IA : on améliore les vraies photos du client.
+- **Hébergement** : Cloudflare Pages (gratuit, usage commercial autorisé) ou Vercel Pro. Pas Vercel gratuit : usage commercial interdit.
+- **Objectif de temps** : 1 h par site avec le template, moins de 15 min par modification.
+- **Plan B** : quand je n'arrive plus à suivre, confier le template à des freelances.
+
+## Process pour chaque client
+
+1. Contrat signé (et premier paiement, sauf clients fondateurs).
+2. Contenu reçu : menu, photos, horaires, logo, liens.
+3. Site créé à partir du template et déployé sur une adresse d'aperçu.
+4. Le client valide (2 séries de retouches comprises).
+5. Achat du nom de domaine au nom du client, connexion DNS.
+6. Checklist qualité, mise en ligne, envoi du lien final.
+
+**Checklist avant livraison** : affichage iPhone, Android et ordinateur · boutons appeler et réserver fonctionnels · menu, prix et horaires conformes · zéro faute · Google Maps, mentions légales, titre de page et icône · chargement rapide, HTTPS.
+
+## Plateforme STD35
+
+- **Landing page** (v1, maquette faite) : fond noir avec grille de points, Inter très grasse, titre sur deux lignes (blanc puis gris), boutons en pastille blanche, bandeau de chiffres, étapes, inclus, FAQ en accordéon.
+- **Paiement** : Stripe Checkout pour l'abonnement avec engagement de 12 mois, portail client Stripe pour factures, carte et résiliation (résiliation bloquée pendant l'engagement).
+- **Espace client** (v2, après les premiers clients) : connexion par lien magique (Supabase Auth), aperçu et statut du site, formulaire d'envoi du contenu, demande de modification avec compteur, accès à l'abonnement.
+
+## Marketing : les 10 premiers clients
+
+**Principe** : prospection directe. J'arrive chez le commerçant avec **son site déjà fait**.
+
+| Priorité | Canal |
+| --- | --- |
+| 1 | Démo personnalisée (aperçu de leur site avec leurs vraies photos) |
+| 1 | Terrain : 2 après-midis par semaine, entre 15 h et 17 h, démo sur le téléphone + carte avec QR code |
+| 1 | Nouvelles ouvertures (vitrines « bientôt ouverture », Instagram, annuaire-entreprises.data.gouv.fr) |
+| 2 | DM Instagram et email (10 par jour, relances à J+3 et J+7), téléphone, audit de fiche Google offert |
+| 3 | Parrainage (1 mois offert au client et au filleul), partenaires relais, contenu TikTok/Instagram avant/après |
+
+**Accroche** : « Votre site créé gratuitement, 35 €/mois tout compris, rien à payer au départ. »
+
+**Chiffres à suivre chaque dimanche** : contacts (objectif 50/semaine), réponses, démos montrées (5/semaine), clients signés (1 à 2/semaine), objections.
+
+## Les chiffres
+
+Par client et par mois : 35 € HT − cotisations (≈ 8,75 €) − domaine (≈ 1,25 €) − hébergement (≈ 0 à 1 €) = **≈ 25 € net**.
+
+| Clients | Chiffre d'affaires / mois | Net / mois |
+| --- | --- | --- |
+| 50 | 1 750 € | ≈ 1 250 € |
+| 100 | 3 500 € | ≈ 2 500 € |
+| 200 | 7 000 € | ≈ 5 000 € |
+
+**Seuils à surveiller (2026)**
+- **TVA** : franchise jusqu'à 37 500 € de chiffre d'affaires par an pour les services, soit environ **89 clients**.
+- **Micro-entreprise** : plafond de 83 600 € par an pour les services, soit environ **199 clients** (Revna comprise si elle est dans la même micro-entreprise). Au-delà : passage en société.
+
+Taux de cotisation approximatif, à vérifier sur le site de l'URSSAF.
+
+## Feuille de route
+
+| Période | Objectif |
+| --- | --- |
+| Semaines 1-2 (à partir du 30 nov.) | Nom de marque, activité de la micro-entreprise vérifiée, CGV et contrat, abonnement Stripe, fiche Google Business, cartes QR, liste de 100 commerces |
+| Semaine 2-3 | Template codé, hébergement en place, 3 démos pour de vrais restos de ma ville, landing page en ligne |
+| Semaines 4-5 (fêtes) | Premiers contacts à petit volume, 10 démos légères prêtes, premier client fondateur |
+| Semaines 6-8 (janvier) | Prospection à fond, parrainage dès le 3e client |
+| Fin janvier 2027 | 10 clients fondateurs (5 serait déjà un très bon départ) |
+
+## Décisions encore ouvertes
+
+- [ ] Nom définitif (STD35 provisoire) : vérifier le .fr/.com, l'INPI et les réseaux sociaux
+- [ ] Ville et rayon de départ pour la prospection sur place
+- [ ] Prix de rachat du site si le client part après 12 mois
+- [ ] Délai avant suspension en cas d'impayé
+- [ ] Lien de prise de rendez-vous pour les boutons de la landing (Cal.com par exemple)
+- [ ] Troisième style de design (clair)
+
+## Documents liés
+
+- Business plan et plan marketing : https://claude.ai/artifact/MVRCweiVBwLAUrt1Tg21tU
+- Maquette de la landing page : https://claude.ai/artifact/5GTzBitrWZt6ipBZncjDQR

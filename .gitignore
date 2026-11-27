@@ -1,0 +1,13 @@
+# macOS
+.DS_Store
+
+# dépendances et builds (l'app a aussi son propre .gitignore dans plateforme/)
+node_modules/
+.next/
+out/
+
+# secrets
+.env*
+
+# réglages locaux de Claude Code
+.claude/settings.local.json
