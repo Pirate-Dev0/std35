@@ -11,3 +11,6 @@ out/
 
 # réglages locaux de Claude Code
 .claude/settings.local.json
+
+# cache local de Wrangler (Cloudflare)
+.wrangler/

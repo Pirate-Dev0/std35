@@ -1,0 +1,10 @@
+// Config Cloudflare Workers : sert les fichiers statiques générés par `npm run build` (dossier out/).
+// Le nom doit rester identique au nom du Worker dans le tableau de bord Cloudflare.
+{
+  "name": "std35",
+  "compatibility_date": "2026-11-01",
+  "assets": {
+    "directory": "./out",
+    "not_found_handling": "404-page"
+  }
+}

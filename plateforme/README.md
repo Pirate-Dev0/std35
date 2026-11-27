@@ -24,7 +24,7 @@ Puis ouvrir http://localhost:3035.
 
 ## À savoir
 
-- Le site est exporté en fichiers statiques (`output: "export"` dans `next.config.ts`, dossier `out/`) et hébergé sur Cloudflare Pages. Quand il faudra du code serveur (Stripe, espace client), passer à l'adaptateur OpenNext pour Cloudflare.
+- Le site est exporté en fichiers statiques (`output: "export"` dans `next.config.ts`, dossier `out/`) et hébergé sur Cloudflare Workers (`wrangler.jsonc`). Réglages du Worker « std35 » : dossier racine `plateforme`, build `npm run build`, déploiement `npx wrangler deploy`. Chaque push sur `main` redéploie. Quand il faudra du code serveur (Stripe, espace client), passer à l'adaptateur OpenNext pour Cloudflare.
 - Version de Node fixée à 22 dans `.node-version` (lue par Cloudflare au build).
 - Dans `globals.css`, une classe CSS classique (`.ma-classe { … }`) est retirée du CSS final : écrire `@utility ma-classe { … }` à la place (voir `hero-glow`, `shine-border`).
 - Le site est en sombre (`dark` sur `<html>`), sauf la carte du hero qui porte la classe `light` : dedans, les variables shadcn repassent en clair et les classes `dark:` ne s'appliquent plus.
