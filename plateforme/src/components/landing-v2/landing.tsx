@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { basePath, site } from "@/config/site";
-import type { PhoneLayout } from "./phone-scene";
+import type { PhoneLayout, PhoneMode } from "./phone-scene";
 import "./landing.css";
 
 const L = site.landing;
@@ -82,7 +82,9 @@ export function Landing() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const shadowRef = useRef<HTMLDivElement>(null);
   const layoutRef = useRef<PhoneLayout | null>(null);
-  const sceneRef = useRef<{ setVariant: (k: string) => void; dispose: () => void } | null>(null);
+  const sceneRef = useRef<{ setVariant: (k: string, zoom: boolean) => void; exitZoom: () => void; dispose: () => void } | null>(null);
+  /** Zoom automatique après le tour du téléphone, coupé si le visiteur sort du zoom. */
+  const autoZoomRef = useRef(true);
   const idxRef = useRef(0);
 
   const [idx, setIdx] = useState(0);
@@ -93,15 +95,20 @@ export function Landing() {
   const reduced = useSyncExternalStore(subscribeReduce, () => matchMedia(REDUCE_QUERY).matches, () => false);
   const playing = playChoice ?? !reduced;
   const [three, setThree] = useState(false);
+  const [zoomed, setZoomed] = useState(false);
   const wordTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
-  /** Change d'exemple : grand mot en fondu + rotation du téléphone. */
-  const go = useCallback((n: number) => {
+  /**
+   * Change d'exemple : grand mot en fondu + tour du téléphone, puis zoom.
+   * `user` : choix du visiteur (pastille, flèche, clavier, balayage) → zoom même s'il l'avait fermé.
+   */
+  const go = useCallback((n: number, user = false) => {
     const next = ((n % EX.length) + EX.length) % EX.length;
     if (next === idxRef.current) return;
+    if (user) autoZoomRef.current = true;
     idxRef.current = next;
     setIdx(next);
-    sceneRef.current?.setVariant(EX[next].key);
+    sceneRef.current?.setVariant(EX[next].key, autoZoomRef.current);
     setWordOut(true);
     clearTimeout(wordTimer.current);
     wordTimer.current = setTimeout(() => {
@@ -110,6 +117,12 @@ export function Landing() {
     }, 320);
   }, []);
   useEffect(() => () => clearTimeout(wordTimer.current), []);
+
+  /** Sortie du zoom : le téléphone repart en haut et retombe sur son socle. */
+  const exitZoom = useCallback(() => {
+    autoZoomRef.current = false;
+    sceneRef.current?.exitZoom();
+  }, []);
 
   // Position du téléphone au-dessus du socle, quelle que soit la taille d'écran
   useEffect(() => {
@@ -133,7 +146,16 @@ export function Landing() {
       sky.style.setProperty("--pw", `${pw}px`);
       sky.style.setProperty("--gap", `${gap}px`);
       sky.style.setProperty("--k", k.toFixed(3));
-      layoutRef.current = { px: S.x * cw, py, k, gap };
+      // Mode zoom : téléphone de face, centré, le plus grand possible (largeur ≈ 48 % de la hauteur)
+      const zh = Math.min(ch * 0.78, (cw * (cw < 600 ? 0.5 : 0.58)) / 0.483); // sur mobile, place pour les flèches
+      const zw = zh * 0.483;
+      const zx = cw / 2;
+      const zy = ch * 0.5;
+      const arrow = cw < 600 ? 30 : 64; // écart entre le téléphone et les flèches
+      sky.style.setProperty("--zy", `${zy}px`);
+      sky.style.setProperty("--zl", `${Math.max(34, zx - zw / 2 - arrow)}px`);
+      sky.style.setProperty("--zr", `${Math.min(cw - 34, zx + zw / 2 + arrow)}px`);
+      layoutRef.current = { px: S.x * cw, py, k, gap, zx, zy, zh };
     };
     const ro = new ResizeObserver(place);
     ro.observe(sky);
@@ -163,6 +185,7 @@ export function Landing() {
           initial: EX[idxRef.current].key,
           getLayout: () => layoutRef.current,
           onReady: () => !cancelled && setThree(true),
+          onMode: (m: PhoneMode) => !cancelled && setZoomed(m === "zoom"),
         });
       } catch (err) {
         console.warn("WebGL indisponible, téléphone de secours conservé", err);
@@ -189,8 +212,9 @@ export function Landing() {
     const sky = skyRef.current;
     const onKey = (e: KeyboardEvent) => {
       if ((e.target as HTMLElement).closest("input, textarea") || window.scrollY > innerHeight * 0.6) return;
-      if (e.key === "ArrowRight") go(idxRef.current + 1);
-      if (e.key === "ArrowLeft") go(idxRef.current - 1);
+      if (e.key === "ArrowRight") go(idxRef.current + 1, true);
+      if (e.key === "ArrowLeft") go(idxRef.current - 1, true);
+      if (e.key === "Escape") exitZoom();
     };
     let x0: number | null = null;
     const onStart = (e: TouchEvent) => {
@@ -199,7 +223,7 @@ export function Landing() {
     const onEnd = (e: TouchEvent) => {
       if (x0 === null) return;
       const dx = e.changedTouches[0].clientX - x0;
-      if (Math.abs(dx) > 40) go(idxRef.current + (dx < 0 ? 1 : -1));
+      if (Math.abs(dx) > 40) go(idxRef.current + (dx < 0 ? 1 : -1), true);
       x0 = null;
     };
     document.addEventListener("keydown", onKey);
@@ -210,7 +234,7 @@ export function Landing() {
       sky?.removeEventListener("touchstart", onStart);
       sky?.removeEventListener("touchend", onEnd);
     };
-  }, [go]);
+  }, [go, exitZoom]);
 
   const h = L.hero;
   const p = L.pricing;
@@ -249,7 +273,7 @@ export function Landing() {
             </div>
           </nav>
 
-          <div className={`sky${three ? " three-on" : ""}`} ref={skyRef} aria-roledescription="carrousel" aria-label="Exemples de sites">
+          <div className={`sky${three ? " three-on" : ""}${zoomed ? " zoom" : ""}`} ref={skyRef} aria-roledescription="carrousel" aria-label="Exemples de sites">
             <picture>
               <source media={TALL_QUERY} srcSet={`${ASSETS}/hero-tall.jpg`} />
               <img className="bg" ref={bgRef} src={`${ASSETS}/hero-wide.jpg`} alt="" fetchPriority="high" />
@@ -282,7 +306,19 @@ export function Landing() {
             <div className="ring" aria-hidden="true" />
             <div className="glow" aria-hidden="true" />
             <div className="pshadow" ref={shadowRef} aria-hidden="true" />
+            {/* Fond flouté du mode zoom : un clic dessus ramène le téléphone sur son socle */}
+            <div className="veil" onClick={exitZoom} aria-hidden="true" />
             <canvas id="gl" ref={canvasRef} aria-hidden="true" />
+            <button type="button" className="zarrow zl" onClick={() => go(idxRef.current - 1, true)} aria-label="Exemple précédent" tabIndex={zoomed ? 0 : -1}>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M15 5l-7 7 7 7" />
+              </svg>
+            </button>
+            <button type="button" className="zarrow zr" onClick={() => go(idxRef.current + 1, true)} aria-label="Exemple suivant" tabIndex={zoomed ? 0 : -1}>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M9 5l7 7-7 7" />
+              </svg>
+            </button>
             <div className="stage" aria-live="polite">
               {/* Téléphone de secours tant que la 3D n'est pas prête (ou si WebGL est indisponible) */}
               <div className="phf swap" key={EX[idx].key}>
@@ -293,7 +329,7 @@ export function Landing() {
 
             <div className="dots">
               {EX.map((e, n) => (
-                <button key={e.key} type="button" className={n === idx ? "on" : undefined} onClick={() => go(n)}>
+                <button key={e.key} type="button" className={n === idx ? "on" : undefined} onClick={() => go(n, true)}>
                   {e.label}
                 </button>
               ))}
