@@ -8,6 +8,10 @@ const nextConfig: NextConfig = {
   // Préfixe d'URL pour GitHub Pages (site servi sous /std35/). Vide partout ailleurs (Cloudflare, local).
   // Défini uniquement par le workflow .github/workflows/github-pages.yml.
   basePath: process.env.PAGES_BASE_PATH || "",
+  // Même préfixe, lisible côté navigateur (chemins des images et du modèle 3D de la landing).
+  env: {
+    NEXT_PUBLIC_BASE_PATH: process.env.PAGES_BASE_PATH || "",
+  },
   turbopack: {
     rules: {
       "*.css": {

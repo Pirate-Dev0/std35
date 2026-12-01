@@ -1,19 +1,17 @@
-import { Hero } from "@/components/landing/hero";
-import { Nav } from "@/components/landing/nav";
+import { Montserrat } from "next/font/google";
+import { Landing } from "@/components/landing-v2/landing";
+
+/** Police de la landing v2 (titres très gras, texte courant). */
+const montserrat = Montserrat({
+  variable: "--font-montserrat",
+  weight: ["400", "500", "600", "700", "800", "900"],
+  subsets: ["latin"],
+});
 
 export default function Home() {
   return (
-    // overflow-x-clip : les calques pleine largeur du hero ne créent pas de scroll horizontal.
-    <div className="relative min-h-svh overflow-x-clip bg-dots p-2 text-paper sm:p-3">
-      {/* Carte blanche arrondie posée sur le fond noir : navigation + hero en clair */}
-      <div className="light relative isolate min-h-[calc(100svh-1rem)] overflow-hidden rounded-[28px] bg-white sm:min-h-[calc(100svh-1.5rem)]">
-        <div className="mx-auto max-w-[1120px] px-6">
-          <Nav tone="light" />
-          <main>
-            <Hero />
-          </main>
-        </div>
-      </div>
+    <div className={montserrat.variable}>
+      <Landing />
     </div>
   );
 }

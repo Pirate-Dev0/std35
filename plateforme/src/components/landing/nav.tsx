@@ -50,7 +50,7 @@ export function Nav({ tone = "dark" }: { tone?: keyof typeof tones }) {
               focus,
             )}
           >
-            {site.hero.cta}
+            {site.landing.hero.cta}
           </a>
         </div>
       </nav>
