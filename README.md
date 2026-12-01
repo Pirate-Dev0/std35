@@ -65,7 +65,7 @@ Tous les sites sont codés par moi, sans freelance et sans Webflow, à partir d'
 
 ## Plateforme STD35
 
-- **Landing page** (v1, maquette faite) : fond noir avec grille de points, Inter très grasse, titre sur deux lignes (blanc puis gris), boutons en pastille blanche, bandeau de chiffres, étapes, inclus, FAQ en accordéon.
+- **Landing page** (v2, en ligne) : hero ciel bleu et nuages roses, iPhone 3D (three.js) posé sur un socle qui affiche 4 sites d'exemple (café, sushi, burger, pizzeria), puis étapes, inclus, tarif + FAQ, appel à créer son espace client. Textes et liens dans `plateforme/src/config/site.ts`, images et modèle 3D dans `plateforme/public/lp/`. Les boutons mènent à l'espace client (`/inscription`, `/connexion`).
 - **Paiement** : Stripe Checkout pour l'abonnement avec engagement de 12 mois, portail client Stripe pour factures, carte et résiliation (résiliation bloquée pendant l'engagement).
 - **Espace client** (v2, après les premiers clients) : connexion par lien magique (Supabase Auth), aperçu et statut du site, formulaire d'envoi du contenu, demande de modification avec compteur, accès à l'abonnement.
 
@@ -117,7 +117,7 @@ Taux de cotisation approximatif, à vérifier sur le site de l'URSSAF.
 - [ ] Ville et rayon de départ pour la prospection sur place
 - [ ] Prix de rachat du site si le client part après 12 mois
 - [ ] Délai avant suspension en cas d'impayé
-- [ ] Lien de prise de rendez-vous pour les boutons de la landing (Cal.com par exemple)
+- [x] Boutons de la landing branchés sur l'espace client (`/inscription`, `/connexion`) ; lien de prise de rendez-vous toujours optionnel (`site.links.booking`)
 - [ ] Troisième style de design (clair)
 
 ## Documents liés
