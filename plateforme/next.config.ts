@@ -1,13 +1,9 @@
 import type { NextConfig } from "next";
+import { initOpenNextCloudflareForDev } from "@opennextjs/cloudflare";
 
+// Plus d'export statique : l'espace client (connexion, dashboard) a besoin de code serveur.
+// Le site est adapté pour Cloudflare Workers par OpenNext (voir wrangler.jsonc et open-next.config.ts).
 const nextConfig: NextConfig = {
-  // Export statique (dossier out/) : servi tel quel par Cloudflare Workers (voir wrangler.jsonc).
-  // À retirer quand il faudra du code serveur (Stripe, espace client) → adaptateur OpenNext.
-  // (cacheComponents / partialPrefetching désactivés : incompatibles avec l'export statique.)
-  output: "export",
-  // Préfixe d'URL pour GitHub Pages (site servi sous /std35/). Vide partout ailleurs (Cloudflare, local).
-  // Défini uniquement par le workflow .github/workflows/github-pages.yml.
-  basePath: process.env.PAGES_BASE_PATH || "",
   turbopack: {
     rules: {
       "*.css": {
@@ -19,3 +15,6 @@ const nextConfig: NextConfig = {
 };
 
 export default nextConfig;
+
+// Donne accès aux bindings Cloudflare pendant `next dev`.
+initOpenNextCloudflareForDev();

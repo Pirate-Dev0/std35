@@ -1,10 +1,21 @@
-// Config Cloudflare Workers : sert les fichiers statiques générés par `npm run build` (dossier out/).
+// Config Cloudflare Workers, générée par OpenNext au build (`npx opennextjs-cloudflare build`).
 // Le nom doit rester identique au nom du Worker dans le tableau de bord Cloudflare.
 {
+  "$schema": "node_modules/wrangler/config-schema.json",
   "name": "std35",
+  "main": ".open-next/worker.js",
   "compatibility_date": "2026-11-01",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
   "assets": {
-    "directory": "./out",
-    "not_found_handling": "404-page"
-  }
+    "directory": ".open-next/assets",
+    "binding": "ASSETS"
+  },
+  "services": [
+    {
+      // Référence à lui-même, utilisée par OpenNext (doit porter le nom du Worker).
+      "binding": "WORKER_SELF_REFERENCE",
+      "service": "std35"
+    }
+  ],
+  "observability": { "enabled": true }
 }

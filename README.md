@@ -48,7 +48,7 @@ Tous les sites sont codés par moi, sans freelance et sans Webflow, à partir d'
   - *Nuit* : fond sombre, serif crème, lueurs violet et ambre, effets de verre (bars, cocktails, gastro).
   - *Clair* : à définir (bistrots, cafés, boulangeries).
 - **Photos** : détourage automatique (rembg), retouche homogène. Jamais de faux plats générés par IA : on améliore les vraies photos du client.
-- **Hébergement** : Cloudflare Pages (gratuit, usage commercial autorisé) ou Vercel Pro. Pas Vercel gratuit : usage commercial interdit.
+- **Hébergement** : Cloudflare (Workers, gratuit, usage commercial autorisé). Pas Vercel gratuit : usage commercial interdit.
 - **Objectif de temps** : 1 h par site avec le template, moins de 15 min par modification.
 - **Plan B** : quand je n'arrive plus à suivre, confier le template à des freelances.
 
@@ -67,7 +67,7 @@ Tous les sites sont codés par moi, sans freelance et sans Webflow, à partir d'
 
 - **Landing page** (v1, maquette faite) : fond noir avec grille de points, Inter très grasse, titre sur deux lignes (blanc puis gris), boutons en pastille blanche, bandeau de chiffres, étapes, inclus, FAQ en accordéon.
 - **Paiement** : Stripe Checkout pour l'abonnement avec engagement de 12 mois, portail client Stripe pour factures, carte et résiliation (résiliation bloquée pendant l'engagement).
-- **Espace client** (v2, après les premiers clients) : connexion par lien magique (Supabase Auth), aperçu et statut du site, formulaire d'envoi du contenu, demande de modification avec compteur, accès à l'abonnement.
+- **Espace client** (codé, à brancher sur un projet Supabase) : inscription par email + mot de passe avec code de vérification, dashboard repris de Revna avec suivi du site, envoi du contenu (photos, menu, horaires), retouches et modifications avec compteur, abonnement. Hébergé sur Cloudflare Workers (OpenNext). Détails et mise en place : `plateforme/README.md`.
 
 ## Marketing : les 10 premiers clients
 
