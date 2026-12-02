@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { Logo } from "@/components/brand/logo";
 import { basePath, site } from "@/config/site";
 import type { PhoneLayout, PhoneMode } from "./phone-scene";
 import "./landing.css";
@@ -245,9 +246,8 @@ export function Landing() {
       <div className="frame">
         <header className="hero" id="top">
           <nav className="nav">
-            <a className="logo" href="#top">
-              <i>35</i>
-              {site.name}
+            <a className="logo" href="#top" aria-label={site.name}>
+              <Logo />
             </a>
             <div className="links">
               {L.nav.map((n) => (
@@ -453,9 +453,8 @@ export function Landing() {
       </main>
 
       <footer>
-        <a className="logo" href="#top">
-          <i>35</i>
-          {site.name}
+        <a className="logo" href="#top" aria-label={site.name}>
+          <Logo />
         </a>
         <nav>
           <a href="#comment">Comment ça marche</a>

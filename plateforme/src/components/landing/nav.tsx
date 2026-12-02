@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Logo } from "@/components/brand/logo";
 import { ctaLink, site } from "@/config/site";
 import { cn } from "@/lib/utils";
 
@@ -31,9 +32,10 @@ export function Nav({ tone = "dark" }: { tone?: keyof typeof tones }) {
       >
         <Link
           href="/"
-          className={cn("rounded-md text-[26px] font-extrabold tracking-[-0.06em]", t.logo, focus)}
+          aria-label={site.name}
+          className={cn("rounded-md", t.logo, focus)}
         >
-          {site.name}
+          <Logo tone={tone} className="block h-8 w-auto" />
         </Link>
         <div className="flex items-center gap-6">
           <a
