@@ -17,11 +17,12 @@ export const site = {
 
   links: {
     /**
-     * Espace client (dashboard). Chemins internes à l'app ou adresses complètes
-     * (https://app.std35.com/…) si le dashboard est servi ailleurs.
+     * Espace client (dashboard). Connexion par lien magique : la même page sert à
+     * se connecter et à recevoir son premier accès. Chemins internes à l'app ou
+     * adresses complètes (https://app.std35.com/…) si le dashboard est servi ailleurs.
      */
-    signup: "/inscription",
-    login: "/connexion",
+    signup: "/dashboard/connexion",
+    login: "/dashboard/connexion",
     /** Lien de prise de rendez-vous (Cal.com par exemple). Décision encore ouverte. */
     booking: "",
     /** Laisser vide pour masquer le lien Instagram du pied de page. */
