@@ -1,6 +1,5 @@
 import type { Metadata, Viewport } from "next";
 import { Inter, Instrument_Serif } from "next/font/google";
-import { HeroCanvas } from "@/components/ui/hero-designali";
 import { site } from "@/config/site";
 import "./globals.css";
 
@@ -41,8 +40,6 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     >
       <body className="min-h-full">
         {children}
-        {/* Traînées colorées qui suivent la souris, sur tout le site (au-dessus du contenu, sans bloquer les clics) */}
-        <HeroCanvas className="fixed inset-0 z-50 size-full" />
       </body>
     </html>
   );
