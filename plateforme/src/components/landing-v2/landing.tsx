@@ -148,14 +148,27 @@ export function Landing() {
       sky.style.setProperty("--gap", `${gap}px`);
       sky.style.setProperty("--k", k.toFixed(3));
       // Mode zoom : téléphone de face, centré, le plus grand possible (largeur ≈ 48 % de la hauteur)
-      const zh = Math.min(ch * 0.78, (cw * (cw < 600 ? 0.5 : 0.58)) / 0.483); // sur mobile, place pour les flèches
-      const zw = zh * 0.483;
       const zx = cw / 2;
-      const zy = ch * 0.5;
-      const arrow = cw < 600 ? 30 : 64; // écart entre le téléphone et les flèches
-      sky.style.setProperty("--zy", `${zy}px`);
-      sky.style.setProperty("--zl", `${Math.max(34, zx - zw / 2 - arrow)}px`);
-      sky.style.setProperty("--zr", `${Math.min(cw - 34, zx + zw / 2 + arrow)}px`);
+      let zh: number;
+      let zy: number;
+      if (cw < 600) {
+        // Mobile : flèches sous le téléphone (côte à côte) → toute la largeur pour le téléphone
+        const top = 64; // sous le bouton play
+        const below = 150; // flèches + bouton « Je veux mon site »
+        zh = Math.min((cw * 0.74) / 0.483, ch - top - below);
+        zy = top + zh / 2;
+        const ay = zy + zh / 2 + 14 + 23; // centre des flèches
+        sky.style.setProperty("--zy", `${ay}px`);
+        sky.style.setProperty("--zl", `${zx - 34}px`);
+        sky.style.setProperty("--zr", `${zx + 34}px`);
+      } else {
+        zh = Math.min(ch * 0.78, (cw * 0.58) / 0.483);
+        zy = ch * 0.5;
+        const zw = zh * 0.483;
+        sky.style.setProperty("--zy", `${zy}px`);
+        sky.style.setProperty("--zl", `${Math.max(34, zx - zw / 2 - 64)}px`);
+        sky.style.setProperty("--zr", `${Math.min(cw - 34, zx + zw / 2 + 64)}px`);
+      }
       layoutRef.current = { px: S.x * cw, py, k, gap, zx, zy, zh };
     };
     const ro = new ResizeObserver(place);
