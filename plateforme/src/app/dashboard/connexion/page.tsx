@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { ArrowLeft, ArrowRight, CheckCircle2, Mail, ShieldCheck } from "lucide-react";
+import { LogoIcon } from "@/components/brand/logo";
 import { cloudflareApi } from "@/lib/dashboard/api";
 
 export default function DashboardLoginPage() {
@@ -53,9 +54,7 @@ export default function DashboardLoginPage() {
       {/* Carte centrale connexion par lien magique */}
       <div className="mx-auto my-10 w-full max-w-[400px]">
         <div className="mb-6 flex flex-col items-center text-center">
-          <div className="flex size-10 items-center justify-center rounded-xl bg-neutral-950 text-[13px] font-bold text-white shadow-xs">
-            35
-          </div>
+          <LogoIcon className="h-12 w-auto" />
           <h1 className="mt-4 text-[22px] font-semibold tracking-[-0.025em] text-neutral-950">
             Connexion à votre espace client
           </h1>

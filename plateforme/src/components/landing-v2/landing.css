@@ -216,3 +216,8 @@ html:has(.lp){scroll-behavior:smooth;scroll-padding-top:24px}
 .lp .zarrow:focus-visible{outline:3px solid #141414;outline-offset:3px}
 @media (max-width:600px){.lp .zarrow{width:46px;height:46px}.lp .zarrow svg{width:18px;height:18px}}
 @media (prefers-reduced-motion:reduce){.lp .veil,.lp .zarrow{transition:none}}
+
+/* Logo STD35 (composant Logo) */
+.lp .logo svg{display:block;height:30px;width:auto}
+.lp footer .logo svg{height:26px}
+@media (max-width:600px){.lp .logo svg{height:26px}}

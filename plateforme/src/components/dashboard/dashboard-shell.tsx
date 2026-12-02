@@ -23,6 +23,7 @@ import { useDashboard } from "@/lib/dashboard/store";
 import type { SiteStatus } from "@/lib/dashboard/types";
 import { cn } from "@/lib/utils";
 import { getSiteStageMeta } from "./status-meta";
+import { Logo } from "@/components/brand/logo";
 
 const NAV_ITEMS = [
   {
@@ -115,13 +116,8 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
       {/* En-tête marque */}
       <div className="flex h-14 items-center justify-between border-b border-neutral-200/80 px-4">
         <Link href="/dashboard" className="flex items-center gap-2.5">
-          <span className="flex size-7 items-center justify-center rounded-lg bg-neutral-950 text-[11px] font-bold tracking-tight text-white">
-            35
-          </span>
           <div className="flex items-center gap-2">
-            <span className="text-[15px] font-semibold tracking-[-0.02em] text-neutral-950">
-              STD35
-            </span>
+            <Logo className="block h-[22px] w-auto" />
             <span className="rounded-md border border-neutral-200 bg-neutral-50 px-1.5 py-0.5 text-[10px] font-medium text-neutral-500">
               Client
             </span>
