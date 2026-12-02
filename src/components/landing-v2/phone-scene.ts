@@ -75,7 +75,7 @@ export function createPhoneScene(o: Options) {
   const aniso = renderer.capabilities.getMaxAnisotropy();
   const tex: Record<string, THREE.Texture> = {};
   for (const k of o.keys) {
-    const t = loader.load(`${o.assets}/screen-${k}.jpg`);
+    const t = loader.load(`${o.assets}/screen-${k}.jpg?v=${process.env.NEXT_PUBLIC_ASSETS_V ?? ""}`);
     t.flipY = false;
     t.colorSpace = THREE.SRGBColorSpace;
     t.anisotropy = aniso;
@@ -90,7 +90,7 @@ export function createPhoneScene(o: Options) {
   let current = o.initial;
 
   new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).load(
-    `${o.assets}/phone.glb`,
+    `${o.assets}/phone.glb?v=${process.env.NEXT_PUBLIC_ASSETS_V ?? ""}`,
     (g) => {
       const m = g.scene;
       const box = new THREE.Box3().setFromObject(m);

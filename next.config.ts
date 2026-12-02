@@ -11,6 +11,9 @@ const nextConfig: NextConfig = {
   // Même préfixe, lisible côté navigateur (chemins des images et du modèle 3D de la landing).
   env: {
     NEXT_PUBLIC_BASE_PATH: process.env.PAGES_BASE_PATH || "",
+    // Change à chaque build : ajouté aux URL des images de la landing (?v=…) pour que
+    // navigateurs et CDN rechargent les nouvelles versions au lieu de garder l'ancienne en cache.
+    NEXT_PUBLIC_ASSETS_V: Date.now().toString(36),
   },
   turbopack: {
     rules: {

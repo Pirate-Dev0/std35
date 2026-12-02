@@ -10,6 +10,8 @@ import "./landing.css";
 const L = site.landing;
 const EX = L.examples;
 const ASSETS = `${basePath}/lp`;
+/** Version du build, ajoutée aux URL des images pour casser le cache après une mise en ligne. */
+const V = `?v=${process.env.NEXT_PUBLIC_ASSETS_V ?? ""}`;
 
 /**
  * Où se trouve le plateau du socle dans chaque fond (fractions de l'image), pour poser le téléphone dessus.
@@ -288,8 +290,8 @@ export function Landing() {
 
           <div className={`sky${three ? " three-on" : ""}${zoomed ? " zoom" : ""}`} ref={skyRef} aria-roledescription="carrousel" aria-label="Exemples de sites">
             <picture>
-              <source media={TALL_QUERY} srcSet={`${ASSETS}/hero-tall.jpg`} />
-              <img className="bg" ref={bgRef} src={`${ASSETS}/hero-wide.jpg`} alt="" fetchPriority="high" />
+              <source media={TALL_QUERY} srcSet={`${ASSETS}/hero-tall.jpg${V}`} />
+              <img className="bg" ref={bgRef} src={`${ASSETS}/hero-wide.jpg${V}`} alt="" fetchPriority="high" />
             </picture>
 
             <div className="over">{h.over}</div>
@@ -336,7 +338,7 @@ export function Landing() {
               {/* Téléphone de secours tant que la 3D n'est pas prête (ou si WebGL est indisponible) */}
               <div className="phf swap" key={EX[idx].key}>
                 {/* eslint-disable-next-line @next/next/no-img-element -- capture d'écran du site d'exemple, export statique */}
-                <img src={`${ASSETS}/screen-${EX[idx].key}.jpg`} alt={`Exemple de site : ${EX[idx].label}`} />
+                <img src={`${ASSETS}/screen-${EX[idx].key}.jpg${V}`} alt={`Exemple de site : ${EX[idx].label}`} />
               </div>
             </div>
 
