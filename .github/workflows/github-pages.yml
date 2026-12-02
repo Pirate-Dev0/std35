@@ -1,5 +1,5 @@
 # Aperçu de test sur GitHub Pages : https://pirate-dev0.github.io/std35/
-# Le vrai hébergement reste Cloudflare (voir plateforme/wrangler.jsonc).
+# Le vrai hébergement reste Cloudflare (voir wrangler.jsonc).
 name: GitHub Pages
 
 on:
@@ -19,23 +19,20 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: plateforme
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version-file: plateforme/.node-version
+          node-version-file: .node-version
           cache: npm
-          cache-dependency-path: plateforme/package-lock.json
+          cache-dependency-path: package-lock.json
       - run: npm ci
       - run: npm run build
         env:
           PAGES_BASE_PATH: /${{ github.event.repository.name }}
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: plateforme/out
+          path: out
 
   deploy:
     needs: build
