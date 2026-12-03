@@ -23,9 +23,7 @@ const SCENE = {
 };
 const TALL_QUERY = "(max-aspect-ratio: 4/5)";
 const REDUCE_QUERY = "(prefers-reduced-motion: reduce)";
-/** Remise en haut de page faite une seule fois par chargement (pas aux navigations internes). */
-let topDone = false;
-const subscribeReduce =(cb: () => void) => {
+const subscribeReduce = (cb: () => void) => {
   const mq = matchMedia(REDUCE_QUERY);
   mq.addEventListener("change", cb);
   return () => mq.removeEventListener("change", cb);
@@ -122,21 +120,6 @@ export function Landing() {
     }, 320);
   }, []);
   useEffect(() => () => clearTimeout(wordTimer.current), []);
-
-  // Ouverture de la page : toujours en haut (hero), pas là où on s'était arrêté.
-  // Sans ça, le navigateur (Safari surtout) ramène la page à l'ancienne position, souvent le footer.
-  // On garde le comportement normal pour un lien avec ancre (#tarif…) et pour le bouton « Retour ».
-  useEffect(() => {
-    if (topDone) return;
-    topDone = true;
-    const nav = performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming | undefined;
-    if (location.hash || nav?.type === "back_forward") return;
-    history.scrollRestoration = "manual";
-    const toTop = () => window.scrollTo({ top: 0, left: 0, behavior: "instant" });
-    toTop();
-    // Le navigateur peut encore restaurer l'ancienne position à la fin du chargement
-    if (document.readyState !== "complete") window.addEventListener("load", () => requestAnimationFrame(toTop), { once: true });
-  }, []);
 
   /** Sortie du zoom : le téléphone repart en haut et retombe sur son socle. */
   const exitZoom = useCallback(() => {
