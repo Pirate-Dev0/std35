@@ -5,7 +5,7 @@
  */
 html:has(.lp){scroll-behavior:smooth;scroll-padding-top:24px}
 /* Fond blanc derrière la landing : Safari colore la barre d'état (heure, batterie) avec, sinon elle sort noire */
-html:has(.lp),body:has(.lp){background:#fff}
+html:has(.lp),body:has(.lp){background:#fff;color-scheme:light}
 @media (prefers-reduced-motion:reduce){html:has(.lp){scroll-behavior:auto}}
 
 /* VOICE  : produit premium, aérien, tutoiement

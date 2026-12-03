@@ -9,9 +9,19 @@ const montserrat = Montserrat({
   subsets: ["latin"],
 });
 
-/** Barre d'état du téléphone en blanc sur la landing (le reste du site garde le noir du layout). */
+/**
+ * Barres du navigateur en blanc sur la landing (le reste du site garde le noir du layout).
+ * - theme-color blanc, même quand le téléphone est en mode sombre (Chrome/Samsung Android, Safari ≤ 18, Edge)
+ * - color-scheme light : la page se déclare claire uniquement (le navigateur ne passe pas son interface en sombre pour elle)
+ * Safari iOS 26 ignore theme-color et prend la couleur du fond de la page (blanc, voir landing.css).
+ * Chrome sur iPhone ne laisse aucun site colorer sa barre : elle suit le thème clair/sombre de Chrome / de l'iPhone.
+ */
 export const viewport: Viewport = {
-  themeColor: "#ffffff",
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#ffffff" },
+    { media: "(prefers-color-scheme: dark)", color: "#ffffff" },
+  ],
+  colorScheme: "light",
 };
 
 /**
