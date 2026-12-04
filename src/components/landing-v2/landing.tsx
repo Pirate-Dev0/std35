@@ -46,12 +46,12 @@ function AppLink({ to, className, children, ...rest }: { to: string; className?:
 }
 
 const Arrow = () => (
-  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
     <path d="M9 5l7 7-7 7" />
   </svg>
 );
 const Check = () => (
-  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
     <path d="M5 12l5 5 9-10" />
   </svg>
 );
@@ -273,16 +273,17 @@ export function Landing() {
             </div>
             <div className="icons">
               <AppLink to={site.links.login} aria-label={L.footer.account}>
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
                   <circle cx="12" cy="12" r="9.5" />
                   <circle cx="12" cy="10" r="3" />
                   <path d="M6.5 18.5c1.3-2.2 3.2-3.3 5.5-3.3s4.2 1.1 5.5 3.3" />
                 </svg>
               </AppLink>
               <a href="#contact" aria-label="Nous contacter">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                   <path d="M4 5h16v12H8l-4 4z" />
                 </svg>
+                <span className="badge" />
               </a>
             </div>
           </nav>
@@ -293,6 +294,7 @@ export function Landing() {
               <img className="bg" ref={bgRef} src={`${ASSETS}/hero-wide.jpg${V}`} alt="" fetchPriority="high" />
             </picture>
 
+            <div className="over">{h.over}</div>
             <h1 className={`word${wordOut ? " out" : ""}`} aria-label={h.wordLabel}>
               {word}
             </h1>
@@ -308,7 +310,7 @@ export function Landing() {
                 <span>{h.punch[0]}</span> <span>{h.punch[1]}</span>
               </strong>
               <b>
-                <span className="tag">{h.price}</span> <small>{h.per}</small>
+                {h.price} <small>{h.per}</small>
               </b>
               <span>{h.sub}</span>
             </div>
@@ -323,12 +325,12 @@ export function Landing() {
             <div className="veil" onClick={exitZoom} aria-hidden="true" />
             <canvas id="gl" ref={canvasRef} aria-hidden="true" />
             <button type="button" className="zarrow zl" onClick={() => go(idxRef.current - 1, true)} aria-label="Exemple précédent" tabIndex={zoomed ? 0 : -1}>
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                 <path d="M15 5l-7 7 7 7" />
               </svg>
             </button>
             <button type="button" className="zarrow zr" onClick={() => go(idxRef.current + 1, true)} aria-label="Exemple suivant" tabIndex={zoomed ? 0 : -1}>
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                 <path d="M9 5l7 7-7 7" />
               </svg>
             </button>
@@ -392,7 +394,7 @@ export function Landing() {
             <div className="incs">
               {L.included.items.map((it) => (
                 <div className="inc" key={it.title}>
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
                     {ICONS[it.icon]}
                   </svg>
                   <h3>{it.title}</h3>
@@ -407,11 +409,11 @@ export function Landing() {
           <div className="wrap pricing">
             <div className="pcard">
               <div className="big">
-                <span className="tag">{p.price}</span>
-                <small>{p.per}</small>
+                {p.price}
+                <small> {p.per}</small>
               </div>
               <div className="old">
-                {p.creation} <b>{p.free}</b>
+                <s>{p.strike}</s> <b>{p.free}</b>
               </div>
               <ul>
                 {p.items.map((it) => (
@@ -424,7 +426,7 @@ export function Landing() {
               <AppLink to={site.links.signup} className="cta">
                 {p.cta} <Arrow />
               </AppLink>
-              <p className="note">
+              <p className="note" style={{ marginTop: 14, color: "#3a1f33", opacity: 0.75 }}>
                 {p.note}
               </p>
             </div>
@@ -476,7 +478,7 @@ export function Landing() {
           <AppLink to={site.links.login}>{L.footer.account}</AppLink>
           <Link href="/mentions-legales">{L.footer.legal}</Link>
         </nav>
-        <span className="copy">© 2026 {site.name}</span>
+        <span style={{ opacity: 0.5 }}>© 2026 {site.name}</span>
       </footer>
     </div>
   );

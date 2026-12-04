@@ -46,6 +46,7 @@ export const site = {
       { href: "#contact", label: "Contact" },
     ],
     hero: {
+      over: "Création offerte · 35\u00a0€\u00a0HT par mois",
       kick: "Ton site",
       wordLabel: "STD35, le site de ton restaurant",
       punch: ["Tu cuisines.", "On gère ton site."],
@@ -78,7 +79,7 @@ export const site = {
     pricing: {
       price: "35\u00a0€",
       per: "HT/mois",
-      creation: "Création du site",
+      strike: "Création du site",
       free: "offerte",
       items: [
         "Création de ton site sur mesure",

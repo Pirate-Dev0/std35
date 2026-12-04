@@ -2,10 +2,10 @@ import type { Viewport } from "next";
 import { Montserrat } from "next/font/google";
 import { Landing } from "@/components/landing-v2/landing";
 
-/** Police de la landing v2 (700 pour le mot géant, 400 à 600 ailleurs). */
+/** Police de la landing v2 (titres très gras, texte courant). */
 const montserrat = Montserrat({
   variable: "--font-montserrat",
-  weight: ["400", "500", "600", "700"],
+  weight: ["400", "500", "600", "700", "800", "900"],
   subsets: ["latin"],
 });
 
