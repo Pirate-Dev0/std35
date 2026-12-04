@@ -35,7 +35,6 @@ html:has(.lp),body:has(.lp){background:#fff;color-scheme:light}
 .lp .icons{justify-self:end;display:flex;gap:14px;align-items:center}
 .lp .icons a{display:grid;place-items:center;width:36px;height:36px;position:relative}
 .lp .icons svg{width:19px;height:19px}
-.lp .icons .badge{position:absolute;top:4px;right:3px;width:9px;height:9px;border-radius:50%;background:var(--ac);border:2px solid #fff}
 
 .lp .sky{position:relative;border-radius:26px;overflow:hidden;min-height:max(620px,calc(100svh - 110px));background:#1f5bff;isolation:isolate;
   --px:50%;--py:68%;--k:.8;--pw:400px;--gap:36px}

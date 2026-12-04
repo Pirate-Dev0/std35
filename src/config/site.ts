@@ -52,7 +52,7 @@ export const site = {
       punch: ["Tu cuisines.", "On gère ton site."],
       price: "35\u00a0€\u00a0HT",
       per: "/mois",
-      sub: "Création offerte. Hébergement, nom de domaine et 1\u00a0modification par mois inclus.",
+      sub: "Création offerte. Hébergement, nom de domaine et modification par mois inclus.",
       cta: "Je veux mon site",
     },
     steps: {
