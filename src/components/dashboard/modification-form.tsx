@@ -69,7 +69,7 @@ export function ModificationForm({
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-4">
+    <form onSubmit={handleSubmit} className="space-y-6">
       {blocked && (
         <Notice tone="accent">
           {category === "retouche_apercu"
@@ -80,7 +80,7 @@ export function ModificationForm({
 
       <div>
         <FieldLabel>Type de modification</FieldLabel>
-        <div className="grid grid-cols-2 gap-2.5">
+        <div className="flex flex-wrap gap-2">
           {availableCategories.map((cat) => {
             const selected = category === cat;
             return (
@@ -90,10 +90,10 @@ export function ModificationForm({
                 onClick={() => setCategory(cat)}
                 aria-pressed={selected}
                 className={cn(
-                  "h-11 rounded-[12px] border px-3 text-left text-[13px] transition-all",
+                  "h-8 rounded-full border px-4 text-[13px] font-semibold transition-colors",
                   selected
-                    ? "border-dash-accent bg-dash-card font-semibold text-dash-fg ring-[3px] ring-dash-accent/12"
-                    : "border-dash-line bg-dash-card font-medium text-dash-fg-2 hover:border-dash-line-strong"
+                    ? "border-dash-ink bg-dash-ink text-dash-ink-fg"
+                    : "border-dash-line text-dash-fg-2 hover:border-dash-fg"
                 )}
               >
                 {MODIFICATION_CATEGORY_META[cat].label}
@@ -101,7 +101,7 @@ export function ModificationForm({
             );
           })}
         </div>
-        <p className="mt-2 text-[12px] text-dash-muted">{MODIFICATION_CATEGORY_META[category].helper}</p>
+        <p className="mt-2 text-[13px] text-dash-muted">{MODIFICATION_CATEGORY_META[category].helper}</p>
       </div>
 
       <div>
@@ -131,14 +131,14 @@ export function ModificationForm({
 
       <div>
         <div className="flex items-center justify-between">
-          <span className="text-[12.5px] font-medium text-dash-muted">Fichiers joints (optionnel)</span>
+          <span className="text-[13px] font-semibold text-dash-fg">Fichiers joints (optionnel)</span>
           <button
             type="button"
             disabled={blocked}
             onClick={() => fileRef.current?.click()}
-            className={buttonClass("ghost", "sm")}
+            className={buttonClass("secondary", "sm")}
           >
-            <Paperclip className="size-3.5" />
+            <Paperclip className="size-4" />
             Joindre
           </button>
           <input
@@ -155,15 +155,15 @@ export function ModificationForm({
             {attachments.map((name) => (
               <span
                 key={name}
-                className="inline-flex items-center gap-1 rounded-[8px] bg-dash-subtle px-2 py-1 text-[12px] text-dash-fg-2"
+                className="inline-flex items-center gap-2 rounded-[8px] bg-dash-subtle px-2 py-1 text-[13px] text-dash-fg-2"
               >
-                <Paperclip className="size-3 text-dash-faint" />
+                <Paperclip className="size-3 text-dash-muted" />
                 {name}
                 <button
                   type="button"
                   onClick={() => setAttachments((prev) => prev.filter((item) => item !== name))}
                   aria-label={`Retirer ${name}`}
-                  className="ml-0.5 text-dash-faint hover:text-dash-fg"
+                  className="text-dash-muted hover:text-dash-fg"
                 >
                   <X className="size-3" />
                 </button>
@@ -175,7 +175,7 @@ export function ModificationForm({
 
       {error && (
         <Notice tone="danger">
-          <AlertCircle className="mt-0.5 size-4 shrink-0" />
+          <AlertCircle className="mt-1 size-4 shrink-0" />
           <span>{error}</span>
         </Notice>
       )}

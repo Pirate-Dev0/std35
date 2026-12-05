@@ -1,21 +1,18 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { FileText, Image as ImageIcon, Send, Sparkles, Trash2 } from "lucide-react";
+import { FileText, Plus, Send, X } from "lucide-react";
 import { useDashboard } from "@/lib/dashboard/store";
 import type { MediaAsset, SiteContent } from "@/lib/dashboard/types";
 import { cn } from "@/lib/utils";
 import { useOverlays } from "./overlays";
 import {
-  Badge,
   buttonClass,
-  Card,
-  CardHint,
-  CardTitle,
   FieldLabel,
   inputClass,
   PageHeader,
   ProgressBar,
+  Section,
   textareaClass,
 } from "./ui";
 
@@ -95,10 +92,10 @@ export function InfosView() {
   }
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-12">
       <PageHeader
         title="Infos & photos"
-        subtitle="Ce qui s'affiche en haut de votre site, vos coordonnées et vos vraies photos."
+        subtitle="Le haut de votre site, vos coordonnées et vos vraies photos."
         actions={
           <>
             <button type="button" onClick={() => handleSave(false)} className={buttonClass("secondary")}>
@@ -112,26 +109,25 @@ export function InfosView() {
         }
       />
 
-      <Card>
-        <div className="flex items-center justify-between gap-3">
-          <CardTitle>Dossier complété</CardTitle>
-          <Badge tone={contentCompleteness === 100 ? "ok" : "warn"}>{contentCompleteness} %</Badge>
+      <div className="max-w-[384px]">
+        <div className="mb-2 flex items-baseline justify-between text-[13px]">
+          <span className="text-dash-muted">Dossier complété</span>
+          <span className="font-semibold text-dash-fg tabular-nums">{contentCompleteness} %</span>
         </div>
-        <ProgressBar value={contentCompleteness} className="mt-3" />
-      </Card>
+        <ProgressBar value={contentCompleteness} />
+      </div>
 
-      <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-2">
-        <div className="space-y-5">
-          <Card>
-            <CardTitle>Présentation</CardTitle>
-            <div className="mt-4 space-y-4">
+      <div className="grid grid-cols-1 gap-12 lg:grid-cols-2">
+        <div className="space-y-12">
+          <Section title="Présentation">
+            <div className="space-y-6">
               <div>
-                <FieldLabel htmlFor="tagline">Slogan</FieldLabel>
+                <FieldLabel htmlFor="tagline">Phrase d&apos;accroche</FieldLabel>
                 <input
                   id="tagline"
                   value={draft.tagline}
                   onChange={(e) => set("tagline", e.target.value)}
-                  placeholder="Cuisine de saison, fait maison"
+                  placeholder="Smash burgers cuits à la plancha, frites maison"
                   className={inputClass}
                 />
               </div>
@@ -156,11 +152,10 @@ export function InfosView() {
                 />
               </div>
             </div>
-          </Card>
+          </Section>
 
-          <Card>
-            <CardTitle>Coordonnées</CardTitle>
-            <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <Section title="Coordonnées">
+            <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
               <div>
                 <FieldLabel htmlFor="phone">Téléphone</FieldLabel>
                 <input
@@ -201,35 +196,36 @@ export function InfosView() {
                 />
               </div>
             </div>
-          </Card>
+          </Section>
 
-          <Card>
-            <CardTitle>Remarques pour STD35</CardTitle>
+          <Section title="Un mot pour nous" hint="Ambiance voulue, lien Uber Eats, plats à mettre en avant…">
             <textarea
               rows={3}
               value={draft.extraNotes}
               onChange={(e) => set("extraNotes", e.target.value)}
-              placeholder="Ambiance souhaitée, lien Uber Eats, spécialités à mettre en avant…"
-              className={cn(textareaClass, "mt-4")}
+              className={textareaClass}
             />
-          </Card>
+          </Section>
         </div>
 
-        <div className="space-y-5">
-          <Card>
-            <CardTitle>En-tête</CardTitle>
-
-            <FieldLabel className="mt-4">Logo</FieldLabel>
-            <div className="flex items-center gap-3">
+        <div className="space-y-12">
+          <Section title="Logo">
+            <div className="flex items-center gap-4">
               <MediaThumb asset={logo} size="lg" />
-              <button type="button" onClick={() => pick("logo")} className={buttonClass("secondary")}>
-                {logo ? "Remplacer" : "Ajouter"}
-              </button>
-              {logo && <span className="truncate text-[12.5px] text-dash-muted">{logo.filename}</span>}
+              <div className="min-w-0">
+                {logo && <p className="truncate text-[15px] text-dash-fg">{logo.filename}</p>}
+                <button type="button" onClick={() => pick("logo")} className={cn(buttonClass("ghost"), logo && "mt-1")}>
+                  {logo ? "Remplacer" : "Ajouter votre logo"}
+                </button>
+              </div>
             </div>
+          </Section>
 
-            <FieldLabel className="mt-5">Photos ({photos.length})</FieldLabel>
-            <div className="grid grid-cols-3 gap-2.5 sm:grid-cols-4">
+          <Section
+            title="Photos"
+            hint="Prises au téléphone, c'est parfait : on s'occupe du cadrage et de la retouche. Pas de faux plats générés par IA."
+          >
+            <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
               {photos.map((p) => (
                 <div key={p.id} className="group relative">
                   <MediaThumb asset={p} size="fill" />
@@ -237,68 +233,63 @@ export function InfosView() {
                     type="button"
                     onClick={() => removeMediaAsset(p.id)}
                     aria-label={`Supprimer ${p.filename}`}
-                    className="absolute top-1.5 right-1.5 flex size-6 items-center justify-center rounded-full bg-black/55 text-white opacity-0 transition-opacity group-hover:opacity-100 focus:opacity-100"
+                    className="absolute top-2 right-2 flex size-6 items-center justify-center rounded-full bg-dash-ink text-dash-ink-fg opacity-0 transition-opacity group-hover:opacity-100 focus:opacity-100"
                   >
-                    <Trash2 className="size-3" />
+                    <X className="size-3" />
                   </button>
-                  {p.retouched && (
-                    <span className="absolute bottom-1.5 left-1.5 rounded-full bg-black/55 px-1.5 py-[1px] text-[9.5px] font-medium text-white">
-                      Retouchée
-                    </span>
-                  )}
                 </div>
               ))}
               <button
                 type="button"
                 onClick={() => pick("photo")}
-                className="flex aspect-square flex-col items-center justify-center gap-1 rounded-[12px] border border-dashed border-dash-line-strong bg-dash-subtle text-[12px] font-medium text-dash-muted transition-colors hover:border-dash-accent hover:text-dash-accent-fg"
+                className="flex aspect-square flex-col items-center justify-center gap-2 rounded-[8px] border border-dashed border-dash-line-strong text-[13px] font-semibold text-dash-fg transition-colors hover:border-dash-fg"
               >
-                <ImageIcon className="size-4" />
+                <Plus className="size-4" />
                 Ajouter
               </button>
             </div>
-            <CardHint className="mt-3">
-              Pas de faux plats générés par IA : envoyez vos photos prises au téléphone, on s&apos;occupe
-              du détourage et de la retouche.
-            </CardHint>
-          </Card>
+            {photos.length === 0 && (
+              <p className="mt-4 text-[15px] text-dash-muted">
+                Aucune photo pour l&apos;instant. 5 ou 6 suffisent : la salle, la devanture, vos plats phares.
+              </p>
+            )}
+          </Section>
 
-          <Card>
-            <CardTitle
-              aside={
-                <button type="button" onClick={() => pick("menu_pdf")} className={buttonClass("secondary", "sm")}>
-                  Ajouter
-                </button>
-              }
-            >
-              Documents
-            </CardTitle>
-            <CardHint>Votre carte papier en PDF ou en photo, si vous préférez qu&apos;on la recopie.</CardHint>
-            <div className="mt-3 divide-y divide-dash-line">
-              {docs.length === 0 && <p className="py-2 text-[12.5px] text-dash-faint">Aucun document.</p>}
-              {docs.map((d) => (
-                <div key={d.id} className="flex items-center gap-3 py-2.5">
-                  <span className="flex size-9 items-center justify-center rounded-[10px] bg-dash-ok-soft text-dash-ok-fg">
-                    <FileText className="size-4" />
-                  </span>
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate text-[13px] font-medium text-dash-fg">{d.filename}</p>
-                    <p className="text-[11.5px] text-dash-muted">
-                      {d.sizeLabel} · {d.uploadedAt}
-                    </p>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => removeMediaAsset(d.id)}
-                    aria-label={`Supprimer ${d.filename}`}
-                    className="rounded-[8px] p-1.5 text-dash-faint hover:bg-dash-danger-soft hover:text-dash-danger-fg"
-                  >
-                    <Trash2 className="size-3.5" />
-                  </button>
-                </div>
-              ))}
-            </div>
-          </Card>
+          <Section
+            title="Documents"
+            hint="Votre carte papier en PDF ou en photo, si vous préférez qu'on la recopie pour vous."
+            aside={
+              <button type="button" onClick={() => pick("menu_pdf")} className={buttonClass("secondary", "sm")}>
+                Ajouter
+              </button>
+            }
+          >
+            {docs.length === 0 ? (
+              <p className="text-[15px] text-dash-muted">Aucun document.</p>
+            ) : (
+              <ul className="divide-y divide-dash-line">
+                {docs.map((d) => (
+                  <li key={d.id} className="flex items-center gap-4 py-2">
+                    <FileText className="size-4 shrink-0 text-dash-muted" />
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-[15px] text-dash-fg">{d.filename}</p>
+                      <p className="text-[13px] text-dash-muted">
+                        {d.sizeLabel} · {d.uploadedAt}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => removeMediaAsset(d.id)}
+                      aria-label={`Supprimer ${d.filename}`}
+                      className="text-dash-faint hover:text-dash-danger-fg"
+                    >
+                      <X className="size-4" />
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Section>
         </div>
       </div>
 
@@ -314,28 +305,28 @@ export function InfosView() {
   );
 }
 
+/* Vignette : la vraie image si on l'a, sinon un aplat neutre avec le nom du fichier. */
 function MediaThumb({ asset, size }: { asset?: MediaAsset; size: "lg" | "fill" }) {
-  const box = size === "lg" ? "size-14" : "aspect-square w-full";
+  const box = size === "lg" ? "size-16" : "aspect-square w-full";
   if (asset?.dataUrl) {
     return (
       // eslint-disable-next-line @next/next/no-img-element
       <img
         src={asset.dataUrl}
         alt={asset.caption || asset.filename}
-        className={cn(box, "rounded-[12px] border border-dash-line object-cover")}
+        className={cn(box, "rounded-[8px] border border-dash-line object-cover")}
       />
     );
   }
   if (!asset) {
-    return <span className={cn(box, "block rounded-[12px] bg-dash-accent-soft")} />;
+    return <span className={cn(box, "block rounded-[8px] border border-dashed border-dash-line-strong")} />;
   }
   return (
     <span
-      className={cn(box, "flex items-center justify-center rounded-[12px] text-white/90")}
-      style={{ backgroundColor: asset.previewColor }}
+      className={cn(box, "flex items-end overflow-hidden rounded-[8px] bg-dash-hover p-2")}
       title={asset.caption}
     >
-      {asset.kind === "logo" ? <Sparkles className="size-5" /> : <ImageIcon className="size-5" />}
+      <span className="truncate text-[13px] text-dash-muted">{asset.filename}</span>
     </span>
   );
 }

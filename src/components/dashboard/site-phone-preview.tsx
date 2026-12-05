@@ -53,7 +53,7 @@ export function SitePhonePreview({
 
   return (
     <div className={cn("mx-auto w-[290px] shrink-0", className)}>
-      <div className="relative rounded-[50px] bg-[#1b1b1c] p-[9px] shadow-[0_30px_60px_-20px_rgb(0_0_0/0.35),0_0_0_1.5px_#3a3a3c_inset]">
+      <div className="relative rounded-[50px] bg-[#1b1b1c] p-[9px] shadow-[0_0_0_1.5px_#3a3a3c_inset]">
         {/* Boutons latéraux */}
         <span className="absolute top-[120px] -left-[3px] h-[30px] w-[3px] rounded-l bg-[#2a2a2c]" />
         <span className="absolute top-[168px] -left-[3px] h-[52px] w-[3px] rounded-l bg-[#2a2a2c]" />

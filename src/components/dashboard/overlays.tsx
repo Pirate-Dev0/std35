@@ -46,7 +46,7 @@ export function OverlaysProvider({ children }: { children: React.ReactNode }) {
       {children}
 
       {modal.open && (
-        <Modal title="Nouvelle demande de modification" onClose={closeModal}>
+        <Modal title="Nouvelle demande" onClose={closeModal}>
           <ModificationForm
             key={modal.key}
             initialCategory={modal.category}
@@ -61,23 +61,23 @@ export function OverlaysProvider({ children }: { children: React.ReactNode }) {
       {/* Pile de toasts, en bas à droite (en bas au centre sur mobile) */}
       <div
         aria-live="polite"
-        className="pointer-events-none fixed inset-x-0 bottom-4 z-[80] flex flex-col items-center gap-2 px-4 sm:inset-x-auto sm:right-6 sm:bottom-6 sm:items-end"
+        className="pointer-events-none fixed inset-x-0 bottom-4 z-[80] flex flex-col items-center gap-2 px-4 sm:inset-x-auto sm:right-8 sm:bottom-8 sm:items-end"
       >
         {toasts.map((t) => (
           <div
             key={t.id}
             role={t.tone === "error" ? "alert" : "status"}
-            className="pointer-events-auto flex w-full max-w-[380px] animate-[dash-toast-in_.22s_ease-out] items-start gap-3 rounded-[14px] border border-dash-line bg-dash-card px-4 py-3 text-[13.5px] text-dash-fg shadow-[0_12px_32px_-8px_rgb(16_24_40/0.25)]"
+            className="pointer-events-auto flex w-full max-w-[384px] animate-[dash-toast-in_.22s_ease-out] items-start gap-2 rounded-[8px] bg-dash-ink px-4 py-4 text-[15px] text-dash-ink-fg"
           >
-            {t.tone === "ok" && <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-dash-ok" />}
-            {t.tone === "error" && <AlertCircle className="mt-0.5 size-4 shrink-0 text-dash-danger" />}
-            {t.tone === "info" && <Info className="mt-0.5 size-4 shrink-0 text-dash-accent" />}
+            {t.tone === "ok" && <CheckCircle2 className="mt-1 size-4 shrink-0 text-dash-ok" />}
+            {t.tone === "error" && <AlertCircle className="mt-1 size-4 shrink-0 text-dash-danger" />}
+            {t.tone === "info" && <Info className="mt-1 size-4 shrink-0 opacity-70" />}
             <p className="flex-1 leading-snug">{t.message}</p>
             <button
               type="button"
               onClick={() => setToasts((prev) => prev.filter((x) => x.id !== t.id))}
               aria-label="Fermer"
-              className="-mr-1 rounded-md p-0.5 text-dash-faint hover:text-dash-fg"
+              className="mt-1 opacity-60 hover:opacity-100"
             >
               <X className="size-3.5" />
             </button>
@@ -117,7 +117,7 @@ function Modal({
   return (
     <div className="fixed inset-0 z-[70] flex items-end justify-center sm:items-center sm:p-6">
       <div
-        className="absolute inset-0 animate-[dash-fade-in_.18s_ease-out] bg-black/35 backdrop-blur-[2px]"
+        className="absolute inset-0 animate-[dash-fade-in_.18s_ease-out] bg-black/40"
         onClick={onClose}
       />
       <div
@@ -126,11 +126,11 @@ function Modal({
         aria-label={title}
         className={cn(
           "relative flex max-h-[92vh] w-full max-w-[520px] animate-[dash-modal-in_.22s_ease-out] flex-col overflow-hidden",
-          "rounded-t-[22px] border border-dash-line bg-dash-card shadow-[0_24px_60px_-12px_rgb(0_0_0/0.35)] sm:rounded-[22px]"
+          "rounded-t-[16px] border border-dash-line bg-dash-card sm:rounded-[16px]"
         )}
       >
-        <div className="flex items-center justify-between gap-3 border-b border-dash-line px-5 py-4">
-          <h2 className="text-[15px] font-semibold tracking-[-0.01em] text-dash-fg">{title}</h2>
+        <div className="flex items-center justify-between gap-4 border-b border-dash-line px-6 py-4">
+          <h2 className="font-wide text-[20px] font-bold text-dash-fg">{title}</h2>
           <button
             type="button"
             onClick={onClose}
@@ -140,7 +140,7 @@ function Modal({
             <X className="size-4" />
           </button>
         </div>
-        <div className="overflow-y-auto px-5 py-5">{children}</div>
+        <div className="overflow-y-auto p-6">{children}</div>
       </div>
     </div>
   );

@@ -2,39 +2,18 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import {
-  ArrowRight,
-  ArrowUpRight,
-  Check,
-  Copy,
-  History,
-  Lock,
-  Plus,
-  Sparkles,
-} from "lucide-react";
-import { NEXT_QUOTA_RESET_LABEL } from "@/lib/dashboard/mock-data";
+import { ArrowUpRight, Check, Copy, Plus } from "lucide-react";
+import { CURRENT_BILLING_MONTH, NEXT_QUOTA_RESET_LABEL } from "@/lib/dashboard/mock-data";
 import { useDashboard } from "@/lib/dashboard/store";
 import { cn } from "@/lib/utils";
 import { useOverlays } from "./overlays";
 import { SitePhonePreview } from "./site-phone-preview";
 import { getSiteStageIndex, getSiteStageMeta, SITE_STAGES } from "./status-meta";
-import {
-  Badge,
-  buttonClass,
-  Card,
-  CardHint,
-  CardTitle,
-  EmptyState,
-  FieldLabel,
-  ProgressBar,
-  TONE_DOT,
-} from "./ui";
+import { buttonClass, EmptyState, ProgressBar, ReceiptRow, Section, Status } from "./ui";
 
-const QUALITY_CHECKS = [
-  "Affichage iPhone, Android & ordinateur",
-  "Bouton appeler / réserver vérifié",
-  "Domaine enregistré à votre nom",
-  "HTTPS & chargement rapide",
+const MONTHS_FR = [
+  "janvier", "février", "mars", "avril", "mai", "juin",
+  "juillet", "août", "septembre", "octobre", "novembre", "décembre",
 ];
 
 function useGreeting() {
@@ -42,16 +21,15 @@ function useGreeting() {
   useEffect(() => {
     const h = new Date().getHours();
     // eslint-disable-next-line react-hooks/set-state-in-effect -- heure lue côté navigateur (export statique)
-    setGreeting(h >= 18 || h < 5 ? "Bonsoir" : h >= 13 ? "Bon après-midi" : "Bonjour");
+    setGreeting(h >= 18 || h < 5 ? "Bonsoir" : "Bonjour");
   }, []);
   return greeting;
 }
 
 export function OverviewView() {
-  const { state, quotaRemainingThisMonth, contentCompleteness, validateSitePreview } =
-    useDashboard();
-  const greeting = useGreeting();
+  const { state, quotaRemainingThisMonth, contentCompleteness, validateSitePreview } = useDashboard();
   const { openModificationModal, toast } = useOverlays();
+  const greeting = useGreeting();
   const [copied, setCopied] = useState(false);
 
   const { client, content, activity } = state;
@@ -60,31 +38,39 @@ export function OverviewView() {
   const isLive = client.siteStatus === "live";
   const displayUrl = isLive ? `https://${client.liveDomain}` : client.previewUrl;
   const shortUrl = displayUrl.replace(/^https?:\/\//, "");
-  const commitmentPct = Math.round((client.monthsCompleted / client.commitmentMonths) * 100);
+  const monthName = MONTHS_FR[Number(CURRENT_BILLING_MONTH.split("-")[1]) - 1];
 
   function handleCopyUrl() {
     if (typeof navigator !== "undefined" && navigator.clipboard) {
-      void navigator.clipboard.writeText(displayUrl);
-      setCopied(true);
-      toast("Lien copié dans le presse-papiers.");
-      setTimeout(() => setCopied(false), 1800);
+      void navigator.clipboard.writeText(displayUrl).then(
+        () => {
+          setCopied(true);
+          toast("Lien copié.");
+          setTimeout(() => setCopied(false), 1800);
+        },
+        () => toast("Impossible de copier le lien ici.", "error")
+      );
     }
   }
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-12">
       {/* Accueil */}
-      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+      <header className="flex flex-col justify-between gap-6 sm:flex-row sm:items-end">
         <div>
-          <h1 className="text-[30px] leading-[1.1] font-semibold tracking-[-0.035em] text-dash-fg sm:text-[38px]">
-            {greeting} {client.ownerName.split(" ")[0]}{" "}
-            <span className="text-[0.85em] text-dash-fg">✦</span>
+          <h1 className="font-wide text-[32px] leading-[1.05] font-extrabold tracking-[-0.01em] text-dash-fg">
+            {greeting} {client.ownerName.split(" ")[0]}
           </h1>
-          <div className="mt-3 flex flex-wrap items-center gap-2 text-[13px] text-dash-muted">
-            <Badge tone={stageMeta.tone} dot>
-              {stageMeta.label}
-            </Badge>
-            <span>{shortUrl}</span>
+          <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-2 text-[15px] text-dash-muted">
+            <Status tone={stageMeta.tone}>{stageMeta.label}</Status>
+            <a
+              href={displayUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="underline decoration-dash-line-strong underline-offset-4 hover:text-dash-fg"
+            >
+              {shortUrl}
+            </a>
           </div>
         </div>
         <button
@@ -95,27 +81,29 @@ export function OverviewView() {
           <Plus className="size-4" />
           Demander une modification
         </button>
-      </div>
+      </header>
 
-      {/* Bandeau d'action selon l'étape */}
+      {/* Ce qui attend le client, selon l'étape */}
       {client.siteStatus === "content_pending" && (
-        <ActionBanner
-          title="Il ne manque que vos éléments pour démarrer la création"
-          text="Complétez votre carte, vos horaires et vos photos. Une fois transmis, votre site est en ligne en 7 jours maximum."
+        <NextStep
+          title="Il ne manque que vos éléments pour démarrer la création."
+          text="Votre carte, vos horaires et quelques vraies photos. Une fois envoyés, votre site est en ligne en 7 jours maximum."
           action={
             <Link href="/dashboard/infos" className={buttonClass("primary")}>
               Envoyer mon contenu
-              <ArrowRight className="size-4" />
             </Link>
           }
         />
       )}
       {client.siteStatus === "preview_ready" && (
-        <ActionBanner
-          title="Votre aperçu est prêt à être validé"
-          text={`Vérifiez textes, prix et horaires sur mobile. Dès votre feu vert, on connecte ${client.liveDomain} et on active le HTTPS. Retouches utilisées : ${client.previewRevisionsUsed}/${client.previewRevisionsMax}.`}
+        <NextStep
+          title="Votre aperçu est prêt : vérifiez-le sur votre téléphone."
+          text={`Textes, prix, horaires. Dès votre feu vert, on branche ${client.liveDomain}. Retouches utilisées : ${client.previewRevisionsUsed} sur ${client.previewRevisionsMax}.`}
           action={
             <>
+              <button type="button" onClick={validateSitePreview} className={buttonClass("primary")}>
+                Valider et mettre en ligne
+              </button>
               <button
                 type="button"
                 onClick={() => openModificationModal("retouche_apercu")}
@@ -123,259 +111,149 @@ export function OverviewView() {
               >
                 Demander une retouche
               </button>
-              <button type="button" onClick={validateSitePreview} className={buttonClass("primary")}>
-                <Check className="size-4" />
-                Valider et mettre en ligne
-              </button>
             </>
           }
         />
       )}
 
-      <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-2 xl:grid-cols-[minmax(0,1fr)_300px_minmax(0,1fr)]">
-        {/* Colonne gauche */}
-        <div className="order-1 space-y-5">
-          <Card>
-            <CardTitle
-              aside={
-                <span className="text-[12px] font-medium text-dash-faint tabular-nums">
-                  Étape {currentStageIndex + 1}/{SITE_STAGES.length}
-                </span>
-              }
-            >
-              Avancement du site
-            </CardTitle>
-            <CardHint>{stageMeta.description}</CardHint>
-
-            <ol className="mt-4 grid grid-cols-2 gap-2.5">
+      <div className="grid grid-cols-1 items-start gap-12 lg:grid-cols-[minmax(0,1fr)_288px]">
+        <div className="space-y-12">
+          {/* Frise des étapes */}
+          <Section title="Avancement" hint={stageMeta.description}>
+            <ol className="grid grid-cols-1 gap-4 sm:grid-cols-5 sm:gap-0">
               {SITE_STAGES.map((stage, index) => {
                 const done = index < currentStageIndex || isLive;
                 const current = index === currentStageIndex && !isLive;
+                const last = index === SITE_STAGES.length - 1;
                 return (
-                  <li
-                    key={stage.key}
-                    className={cn(
-                      "rounded-[14px] border p-3 transition-colors",
-                      index === SITE_STAGES.length - 1 && "col-span-2",
-                      current
-                        ? "border-dash-accent ring-[3px] ring-dash-accent/12"
-                        : "border-dash-line"
-                    )}
-                  >
-                    <div className="flex items-center gap-1.5">
+                  <li key={stage.key} className="flex items-center gap-4 sm:block">
+                    <div className="flex items-center">
                       <span
                         className={cn(
-                          "flex size-[18px] items-center justify-center rounded-full",
-                          done
-                            ? "bg-dash-ok text-white"
-                            : current
-                              ? "bg-dash-accent text-white"
-                              : "bg-dash-subtle"
+                          "flex size-6 shrink-0 items-center justify-center rounded-full border-2",
+                          done && "border-dash-fg bg-dash-fg text-dash-ink-fg",
+                          current && "border-dash-fg bg-dash-surface",
+                          !done && !current && "border-dash-line-strong bg-dash-surface"
                         )}
                       >
-                        {done ? (
-                          <Check className="size-3" strokeWidth={3} />
-                        ) : (
-                          <span
-                            className={cn(
-                              "size-1.5 rounded-full",
-                              current ? "bg-white" : "bg-dash-faint"
-                            )}
-                          />
-                        )}
+                        {done && <Check className="size-3" strokeWidth={3} />}
+                        {current && <span className="size-2 rounded-full bg-dash-fg" />}
                       </span>
-                      <span className="text-[11px] font-medium text-dash-faint tabular-nums">
-                        0{index + 1}
-                      </span>
+                      {!last && (
+                        <span
+                          className={cn(
+                            "hidden h-[2px] flex-1 sm:block",
+                            index < currentStageIndex || isLive ? "bg-dash-fg" : "bg-dash-line"
+                          )}
+                        />
+                      )}
                     </div>
-                    <p className="mt-2 text-[13.5px] font-medium text-dash-fg">{stage.shortLabel}</p>
+                    <p
+                      className={cn(
+                        "text-[15px] sm:mt-2 sm:pr-2",
+                        current || (isLive && last)
+                          ? "font-semibold text-dash-fg"
+                          : done
+                            ? "text-dash-fg-2"
+                            : "text-dash-faint"
+                      )}
+                    >
+                      {stage.shortLabel}
+                    </p>
                   </li>
                 );
               })}
             </ol>
-          </Card>
+          </Section>
 
-          <Card>
-            <CardTitle
-              aside={
-                client.plan === "fondateur" ? (
-                  <Badge tone="accent">
-                    <Sparkles className="size-3" />
-                    Tarif fondateur
-                  </Badge>
-                ) : null
-              }
-            >
-              Votre formule
-            </CardTitle>
-            <p className="mt-3 text-[30px] font-semibold tracking-[-0.035em] text-dash-fg tabular-nums">
-              {client.monthlyPriceHt} €
-              <span className="ml-1.5 text-[13px] font-normal tracking-normal text-dash-muted">
-                HT / mois
-              </span>
-            </p>
-            <CardHint className="mt-0.5">Création offerte · hébergement, domaine et 1 modif/mois inclus</CardHint>
-
-            <div className="mt-4">
-              <div className="mb-1.5 flex items-center justify-between text-[12.5px]">
-                <span className="text-dash-muted">Engagement</span>
-                <span className="font-medium text-dash-fg tabular-nums">
-                  Mois {client.monthsCompleted} / {client.commitmentMonths}
-                </span>
-              </div>
-              <ProgressBar value={commitmentPct} />
-            </div>
-
-            <Link href="/dashboard/factures" className={cn(buttonClass("secondary", "sm"), "mt-4 w-full")}>
-              Voir mes factures
-              <ArrowRight className="size-3.5 text-dash-faint" />
-            </Link>
-          </Card>
-        </div>
-
-        {/* Aperçu téléphone */}
-        <div className="order-2 lg:order-3 lg:col-span-2 xl:order-2 xl:col-span-1">
-          <SitePhonePreview client={client} content={content} />
-          <div className="mt-4 flex items-center justify-center gap-2">
-            <button type="button" onClick={handleCopyUrl} className={buttonClass("secondary", "sm")}>
-              {copied ? (
+          <Section title="Ce mois-ci">
+            <p className="text-[15px] text-dash-fg">
+              {quotaRemainingThisMonth > 0 ? (
                 <>
-                  <Check className="size-3.5 text-dash-ok" />
-                  Copié
+                  Votre modification de {monthName} est <strong>disponible</strong>.
                 </>
               ) : (
-                <>
-                  <Copy className="size-3.5 text-dash-faint" />
-                  Copier le lien
-                </>
+                <>Votre modification de {monthName} est utilisée.</>
               )}
+            </p>
+            <p className="mt-2 text-[15px] text-dash-muted">
+              Prochaine remise à zéro le {NEXT_QUOTA_RESET_LABEL}. Une demande est en ligne en 15 minutes en
+              moyenne.
+            </p>
+            <div className="mt-6 max-w-[384px]">
+              <div className="mb-2 flex items-baseline justify-between text-[13px]">
+                <span className="text-dash-muted">Contenu du site complété</span>
+                <span className="font-semibold text-dash-fg tabular-nums">{contentCompleteness} %</span>
+              </div>
+              <ProgressBar value={contentCompleteness} />
+            </div>
+            <Link href="/dashboard/modifications" className={cn(buttonClass("ghost"), "mt-6")}>
+              Voir mes demandes
+            </Link>
+          </Section>
+
+          <Section title="Votre abonnement">
+            <div className="max-w-[480px] space-y-2">
+              <ReceiptRow label="Forfait STD35" value={`${client.monthlyPriceHt},00 € HT / mois`} />
+              <ReceiptRow label="Engagement" value={`mois ${client.monthsCompleted} sur ${client.commitmentMonths}`} />
+              <ReceiptRow label="Prochain prélèvement" value="1er janv. 2027" />
+            </div>
+            <Link href="/dashboard/factures" className={cn(buttonClass("ghost"), "mt-6")}>
+              Factures et détail
+            </Link>
+          </Section>
+
+          <Section title="Activité récente">
+            {activity.length === 0 ? (
+              <EmptyState
+                className="py-0"
+                title="Rien pour l'instant."
+                text="Vos demandes, mises en ligne et factures s'afficheront ici."
+              />
+            ) : (
+              <ol className="divide-y divide-dash-line">
+                {activity.slice(0, 4).map((item) => (
+                  <li
+                    key={item.id}
+                    className="grid grid-cols-1 gap-2 py-4 first:pt-0 sm:grid-cols-[136px_1fr] sm:gap-6"
+                  >
+                    <p className="text-[13px] text-dash-muted">{item.timestamp}</p>
+                    <div>
+                      <p className="text-[15px] font-semibold text-dash-fg">{item.title}</p>
+                      <p className="mt-1 text-[15px] leading-relaxed text-dash-muted">{item.description}</p>
+                    </div>
+                  </li>
+                ))}
+              </ol>
+            )}
+          </Section>
+        </div>
+
+        {/* Le site du client, tel que ses clients le verront */}
+        <aside className="lg:sticky lg:top-24">
+          <SitePhonePreview client={client} content={content} />
+          <div className="mt-6 flex items-center justify-center gap-6">
+            <button type="button" onClick={handleCopyUrl} className={buttonClass("ghost")}>
+              {copied ? <Check className="size-4" /> : <Copy className="size-4" />}
+              Copier le lien
             </button>
-            <a
-              href={displayUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className={buttonClass("secondary", "sm")}
-            >
+            <a href={displayUrl} target="_blank" rel="noopener noreferrer" className={buttonClass("ghost")}>
               Ouvrir
-              <ArrowUpRight className="size-3.5 text-dash-faint" />
+              <ArrowUpRight className="size-4" />
             </a>
           </div>
-        </div>
-
-        {/* Colonne droite */}
-        <div className="order-3 space-y-5 lg:order-2 xl:order-3">
-          <Card>
-            <CardTitle>Ce mois-ci</CardTitle>
-            <FieldLabel className="mt-4">Modification incluse</FieldLabel>
-            <div className="flex items-baseline gap-2">
-              <span className="text-[26px] font-semibold tracking-[-0.03em] text-dash-fg tabular-nums">
-                {quotaRemainingThisMonth} / 1
-              </span>
-              <Badge tone={quotaRemainingThisMonth > 0 ? "ok" : "neutral"}>
-                {quotaRemainingThisMonth > 0 ? "Disponible" : "Utilisée"}
-              </Badge>
-            </div>
-            <CardHint>Remise à zéro le {NEXT_QUOTA_RESET_LABEL}</CardHint>
-
-            <FieldLabel className="mt-4">Contenu du site</FieldLabel>
-            <div className="flex items-center gap-3">
-              <ProgressBar value={contentCompleteness} />
-              <span className="shrink-0 text-[12.5px] font-medium text-dash-fg tabular-nums">
-                {contentCompleteness} %
-              </span>
-            </div>
-
-            <Link
-              href="/dashboard/modifications"
-              className={cn(buttonClass("secondary"), "mt-5 w-full")}
-            >
-              Voir mes demandes
-              <ArrowRight className="size-4 text-dash-faint" />
-            </Link>
-          </Card>
-
-          <Card>
-            <CardTitle
-              aside={
-                <Badge tone={client.sslActive ? "ok" : "neutral"}>
-                  <Lock className="size-3" />
-                  {client.sslActive ? "HTTPS" : "En attente"}
-                </Badge>
-              }
-            >
-              Votre site
-            </CardTitle>
-            <div className="mt-4 rounded-[12px] border border-dash-line bg-dash-subtle px-3 py-2.5 text-[13.5px] font-medium text-dash-fg">
-              <span className="block truncate">{shortUrl}</span>
-            </div>
-            <ul className="mt-4 space-y-2">
-              {QUALITY_CHECKS.map((label) => (
-                <li key={label} className="flex items-center gap-2.5 text-[13px] text-dash-fg-2">
-                  <span className="flex size-[18px] shrink-0 items-center justify-center rounded-full bg-dash-ok-soft text-dash-ok-fg">
-                    <Check className="size-3" strokeWidth={3} />
-                  </span>
-                  {label}
-                </li>
-              ))}
-            </ul>
-          </Card>
-
-          <Card>
-            <CardTitle>Activité récente</CardTitle>
-            {activity.length === 0 && (
-              <EmptyState
-                icon={History}
-                title="Rien pour l'instant"
-                text="Vos demandes, mises en ligne et factures apparaîtront ici."
-                className="py-6"
-              />
-            )}
-            <ol className="mt-4 space-y-4">
-              {activity.slice(0, 4).map((item) => (
-                <li key={item.id} className="flex gap-3">
-                  <span
-                    className={cn(
-                      "mt-[7px] size-2 shrink-0 rounded-full",
-                      item.kind === "site"
-                        ? TONE_DOT.ok
-                        : item.kind === "modification"
-                          ? TONE_DOT.accent
-                          : item.kind === "billing"
-                            ? TONE_DOT.neutral
-                            : TONE_DOT.warn
-                    )}
-                  />
-                  <div className="min-w-0">
-                    <p className="text-[13.5px] font-medium text-dash-fg">{item.title}</p>
-                    <p className="mt-0.5 text-[12.5px] leading-relaxed text-dash-muted">
-                      {item.description}
-                    </p>
-                    <p className="mt-1 text-[11.5px] text-dash-faint">{item.timestamp}</p>
-                  </div>
-                </li>
-              ))}
-            </ol>
-          </Card>
-        </div>
+        </aside>
       </div>
     </div>
   );
 }
 
-function ActionBanner({
-  title,
-  text,
-  action,
-}: {
-  title: string;
-  text: string;
-  action: React.ReactNode;
-}) {
+function NextStep({ title, text, action }: { title: string; text: string; action: React.ReactNode }) {
   return (
-    <div className="flex flex-col items-start justify-between gap-4 rounded-[18px] border border-dash-accent/25 bg-dash-accent-soft p-5 sm:flex-row sm:items-center">
-      <div className="space-y-1">
-        <p className="text-[14.5px] font-semibold text-dash-fg">{title}</p>
-        <p className="text-[13px] leading-relaxed text-dash-fg-2">{text}</p>
+    <div className="flex flex-col items-start justify-between gap-6 rounded-[16px] border border-dash-fg p-6 sm:flex-row sm:items-center">
+      <div>
+        <p className="text-[15px] font-semibold text-dash-fg">{title}</p>
+        <p className="mt-2 max-w-[560px] text-[15px] leading-relaxed text-dash-muted">{text}</p>
       </div>
       <div className="flex shrink-0 flex-wrap items-center gap-2">{action}</div>
     </div>

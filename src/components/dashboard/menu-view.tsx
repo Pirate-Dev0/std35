@@ -1,27 +1,26 @@
 "use client";
 
 import { useState } from "react";
-import { NotebookText, Plus, Trash2 } from "lucide-react";
+import { Plus, X } from "lucide-react";
 import { useDashboard } from "@/lib/dashboard/store";
 import type { SiteContent } from "@/lib/dashboard/types";
+import { cn } from "@/lib/utils";
 import { useOverlays } from "./overlays";
-import { SitePhonePreview } from "./site-phone-preview";
 import {
   buttonClass,
-  Card,
-  CardHint,
-  CardTitle,
   EmptyState,
   FieldLabel,
   inputClass,
   PageHeader,
+  Panel,
   Segmented,
   textareaClass,
 } from "./ui";
 
+/** La carte, présentée comme une vraie carte de restaurant (plat ……… prix). */
 export function MenuView() {
   const { state, updateContent } = useDashboard();
-  const { client, content } = state;
+  const { content } = state;
   const { toast } = useOverlays();
 
   const [mode, setMode] = useState<"plat" | "categorie">("plat");
@@ -49,17 +48,12 @@ export function MenuView() {
               ...cat,
               items: [
                 ...cat.items,
-                {
-                  id: `item_${Date.now()}`,
-                  name: name.trim(),
-                  price: price.trim() || "—",
-                  description: description.trim(),
-                },
+                { id: `item_${Date.now()}`, name: name.trim(), price: price.trim() || "—", description: description.trim() },
               ],
             }
           : cat
       ),
-      "Plat ajouté à votre carte."
+      `« ${name.trim()} » ajouté à la carte.`
     );
     setName("");
     setPrice("");
@@ -70,21 +64,16 @@ export function MenuView() {
     e.preventDefault();
     if (!categoryTitle.trim()) return;
     const id = `cat_${Date.now()}`;
-    commit(
-      [...content.menu, { id, title: categoryTitle.trim(), items: [] }],
-      "Catégorie créée."
-    );
+    commit([...content.menu, { id, title: categoryTitle.trim(), items: [] }], `Catégorie « ${categoryTitle.trim()} » créée.`);
     setCategoryId(id);
     setCategoryTitle("");
     setMode("plat");
   }
 
-  function removeItem(catId: string, itemId: string) {
+  function removeItem(catId: string, itemId: string, itemName: string) {
     commit(
-      content.menu.map((cat) =>
-        cat.id === catId ? { ...cat, items: cat.items.filter((i) => i.id !== itemId) } : cat
-      ),
-      "Plat retiré."
+      content.menu.map((cat) => (cat.id === catId ? { ...cat, items: cat.items.filter((i) => i.id !== itemId) } : cat)),
+      `« ${itemName} » retiré de la carte.`
     );
   }
 
@@ -96,194 +85,168 @@ export function MenuView() {
   }
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-12">
       <PageHeader
         title="Menu"
-        subtitle={`${content.menu.length} catégories · ${totalItems} plats affichés sur votre site`}
+        subtitle={`${content.menu.length} catégories, ${totalItems} plats. Les changements partent sur votre site à la prochaine mise à jour.`}
       />
 
-      <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-2 xl:grid-cols-[minmax(0,1fr)_300px_minmax(0,1fr)]">
-        {/* Carte actuelle */}
-        <div className="order-1 space-y-5">
+      <div className="grid grid-cols-1 items-start gap-12 lg:grid-cols-[minmax(0,1fr)_352px]">
+        {/* La carte */}
+        <div className="space-y-12">
           {content.menu.length === 0 && (
-            <Card flush>
-              <EmptyState
-                icon={NotebookText}
-                title="Votre carte est vide"
-                text="Créez une première catégorie (Entrées, Burgers, Boissons…) puis ajoutez vos plats avec leur prix."
-                action={
-                  <button type="button" onClick={() => setMode("categorie")} className={buttonClass("primary", "sm")}>
-                    <Plus className="size-3.5" />
-                    Créer une catégorie
-                  </button>
-                }
-              />
-            </Card>
+            <EmptyState
+              title="Votre carte est vide."
+              text="Commencez par une catégorie (Entrées, Burgers, Boissons…), puis ajoutez vos plats avec leur prix."
+              action={
+                <button type="button" onClick={() => setMode("categorie")} className={buttonClass("primary", "sm")}>
+                  Créer une catégorie
+                </button>
+              }
+            />
           )}
+
           {content.menu.map((cat) => (
-            <Card key={cat.id} flush>
-              <div className="flex items-center justify-between gap-3 px-5 pt-5 pb-3">
-                <div className="min-w-0">
-                  <h2 className="truncate text-[14.5px] font-semibold text-dash-fg">{cat.title}</h2>
-                  <p className="text-[12px] text-dash-muted tabular-nums">
-                    {cat.items.length} plat{cat.items.length > 1 ? "s" : ""}
-                  </p>
-                </div>
-                {cat.items.length === 0 && (
-                  <button
-                    type="button"
-                    onClick={() => removeCategory(cat.id)}
-                    className={buttonClass("ghost", "sm")}
-                  >
-                    <Trash2 className="size-3.5" />
+            <section key={cat.id}>
+              <div className="flex items-baseline justify-between gap-4 border-b-2 border-dash-fg pb-2">
+                <h2 className="font-wide text-[20px] font-bold text-dash-fg">{cat.title}</h2>
+                {cat.items.length === 0 ? (
+                  <button type="button" onClick={() => removeCategory(cat.id)} className={buttonClass("ghost")}>
                     Supprimer
                   </button>
+                ) : (
+                  <span className="text-[13px] text-dash-muted tabular-nums">
+                    {cat.items.length} plat{cat.items.length > 1 ? "s" : ""}
+                  </span>
                 )}
               </div>
-              <div className="divide-y divide-dash-line border-t border-dash-line">
+
+              <ul className="divide-y divide-dash-line">
                 {cat.items.map((item) => (
-                  <div key={item.id} className="group flex items-start gap-3 px-5 py-3.5">
+                  <li key={item.id} className="group flex items-start gap-4 py-4">
                     <div className="min-w-0 flex-1">
-                      <div className="flex items-baseline justify-between gap-3">
-                        <p className="text-[13.5px] font-semibold text-dash-fg">{item.name}</p>
-                        <p className="shrink-0 text-[13px] font-semibold text-dash-fg tabular-nums">
-                          {item.price}
-                        </p>
+                      <div className="flex items-baseline gap-2">
+                        <p className="shrink-0 text-[15px] font-semibold text-dash-fg">{item.name}</p>
+                        <span aria-hidden className="mb-1 flex-1 border-b border-dotted border-dash-line-strong" />
+                        <p className="shrink-0 text-[15px] font-semibold text-dash-fg tabular-nums">{item.price}</p>
                       </div>
                       {item.description && (
-                        <p className="mt-0.5 text-[12.5px] leading-relaxed text-dash-muted">
-                          {item.description}
-                        </p>
+                        <p className="mt-1 text-[15px] leading-relaxed text-dash-muted">{item.description}</p>
                       )}
                     </div>
                     <button
                       type="button"
-                      onClick={() => removeItem(cat.id, item.id)}
+                      onClick={() => removeItem(cat.id, item.id, item.name)}
                       title="Retirer ce plat"
                       aria-label={`Retirer ${item.name}`}
-                      className="rounded-[8px] p-1.5 text-dash-faint transition-colors hover:bg-dash-danger-soft hover:text-dash-danger-fg"
+                      className="mt-1 rounded-full text-dash-faint transition-colors hover:text-dash-danger-fg"
                     >
-                      <Trash2 className="size-3.5" />
+                      <X className="size-4" />
                     </button>
-                  </div>
+                  </li>
                 ))}
                 {cat.items.length === 0 && (
-                  <p className="px-5 py-4 text-[12.5px] text-dash-faint">
-                    Aucun plat dans cette catégorie.
-                  </p>
+                  <li className="py-4 text-[15px] text-dash-muted">Aucun plat dans cette catégorie.</li>
                 )}
-              </div>
-            </Card>
+              </ul>
+            </section>
           ))}
         </div>
 
-        {/* Aperçu en direct */}
-        <div className="order-2 lg:order-3 lg:col-span-2 xl:order-2 xl:col-span-1">
-          <SitePhonePreview client={client} content={content} initialTab="menu" />
-        </div>
-
         {/* Ajout */}
-        <div className="order-3 space-y-5 lg:order-2 xl:order-3">
-          <Card>
-            <CardTitle>Ajouter</CardTitle>
-            <Segmented
-              className="mt-4"
-              ariaLabel="Type d'ajout"
-              value={mode}
-              onChange={setMode}
-              options={[
-                { value: "plat", label: "Un plat" },
-                { value: "categorie", label: "Une catégorie" },
-              ]}
-            />
+        <Panel className="lg:sticky lg:top-24">
+          <h2 className="font-wide text-[20px] font-bold text-dash-fg">Ajouter</h2>
+          <Segmented
+            className="mt-4"
+            ariaLabel="Type d'ajout"
+            value={mode}
+            onChange={setMode}
+            options={[
+              { value: "plat", label: "Un plat" },
+              { value: "categorie", label: "Une catégorie" },
+            ]}
+          />
 
-            {mode === "plat" ? (
-              <form onSubmit={handleAddItem} className="mt-4 space-y-4">
+          {mode === "plat" ? (
+            <form onSubmit={handleAddItem} className="mt-6 space-y-4">
+              <div>
+                <FieldLabel htmlFor="item-cat">Catégorie</FieldLabel>
+                <select
+                  id="item-cat"
+                  value={categoryId}
+                  onChange={(e) => setCategoryId(e.target.value)}
+                  className={inputClass}
+                >
+                  {content.menu.map((cat) => (
+                    <option key={cat.id} value={cat.id}>
+                      {cat.title}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className="grid grid-cols-[1fr_104px] gap-2">
                 <div>
-                  <FieldLabel htmlFor="item-cat">Catégorie</FieldLabel>
-                  <select
-                    id="item-cat"
-                    value={categoryId}
-                    onChange={(e) => setCategoryId(e.target.value)}
-                    className={inputClass}
-                  >
-                    {content.menu.map((cat) => (
-                      <option key={cat.id} value={cat.id}>
-                        {cat.title}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                <div className="grid grid-cols-[1fr_110px] gap-3">
-                  <div>
-                    <FieldLabel htmlFor="item-name">Nom</FieldLabel>
-                    <input
-                      id="item-name"
-                      required
-                      value={name}
-                      onChange={(e) => setName(e.target.value)}
-                      placeholder="Burrata crémeuse"
-                      className={inputClass}
-                    />
-                  </div>
-                  <div>
-                    <FieldLabel htmlFor="item-price">Prix</FieldLabel>
-                    <input
-                      id="item-price"
-                      value={price}
-                      onChange={(e) => setPrice(e.target.value)}
-                      placeholder="12,00 €"
-                      className={inputClass}
-                    />
-                  </div>
-                </div>
-                <div>
-                  <FieldLabel htmlFor="item-desc">Description</FieldLabel>
-                  <textarea
-                    id="item-desc"
-                    rows={2}
-                    value={description}
-                    onChange={(e) => setDescription(e.target.value)}
-                    placeholder="Tomates anciennes, basilic, huile d'olive"
-                    className={textareaClass}
-                  />
-                </div>
-                <button type="submit" className={buttonClass("primary") + " w-full"}>
-                  <Plus className="size-4" />
-                  Ajouter à la carte
-                </button>
-              </form>
-            ) : (
-              <form onSubmit={handleAddCategory} className="mt-4 space-y-4">
-                <div>
-                  <FieldLabel htmlFor="cat-title">Nom de la catégorie</FieldLabel>
+                  <FieldLabel htmlFor="item-name">Nom</FieldLabel>
                   <input
-                    id="cat-title"
+                    id="item-name"
                     required
-                    value={categoryTitle}
-                    onChange={(e) => setCategoryTitle(e.target.value)}
-                    placeholder="Desserts"
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                    placeholder="Le Double Cheddar"
                     className={inputClass}
                   />
                 </div>
-                <button type="submit" className={buttonClass("primary") + " w-full"}>
-                  <Plus className="size-4" />
-                  Créer la catégorie
-                </button>
-              </form>
-            )}
+                <div>
+                  <FieldLabel htmlFor="item-price">Prix</FieldLabel>
+                  <input
+                    id="item-price"
+                    value={price}
+                    onChange={(e) => setPrice(e.target.value)}
+                    placeholder="12,90 €"
+                    className={inputClass}
+                  />
+                </div>
+              </div>
+              <div>
+                <FieldLabel htmlFor="item-desc">Description</FieldLabel>
+                <textarea
+                  id="item-desc"
+                  rows={2}
+                  value={description}
+                  onChange={(e) => setDescription(e.target.value)}
+                  placeholder="Deux steaks, cheddar affiné, oignons confits"
+                  className={textareaClass}
+                />
+              </div>
+              <button type="submit" className={cn(buttonClass("primary"), "w-full")}>
+                <Plus className="size-4" />
+                Ajouter à la carte
+              </button>
+            </form>
+          ) : (
+            <form onSubmit={handleAddCategory} className="mt-6 space-y-4">
+              <div>
+                <FieldLabel htmlFor="cat-title">Nom de la catégorie</FieldLabel>
+                <input
+                  id="cat-title"
+                  required
+                  value={categoryTitle}
+                  onChange={(e) => setCategoryTitle(e.target.value)}
+                  placeholder="Desserts"
+                  className={inputClass}
+                />
+              </div>
+              <button type="submit" className={cn(buttonClass("primary"), "w-full")}>
+                <Plus className="size-4" />
+                Créer la catégorie
+              </button>
+            </form>
+          )}
 
-          </Card>
-
-          <Card>
-            <CardTitle>Bon à savoir</CardTitle>
-            <CardHint>
-              Les changements de carte sont enregistrés tout de suite et repris sur votre site lors de la
-              prochaine mise à jour. Pour une carte saisonnière complète, envoyez plutôt une demande de
-              modification avec votre PDF.
-            </CardHint>
-          </Card>
-        </div>
+          <p className="mt-6 text-[13px] leading-relaxed text-dash-muted">
+            Nouvelle carte de saison complète ? Envoyez plutôt votre PDF dans une demande de modification.
+          </p>
+        </Panel>
       </div>
     </div>
   );

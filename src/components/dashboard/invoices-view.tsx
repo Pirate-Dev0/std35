@@ -1,18 +1,17 @@
 "use client";
 
-import { Check, Download, FileText, Sparkles } from "lucide-react";
+import { Download } from "lucide-react";
 import { useDashboard } from "@/lib/dashboard/store";
 import type { InvoiceRecord } from "@/lib/dashboard/types";
-import { cn } from "@/lib/utils";
-import { Badge, buttonClass, Card, CardHint, CardTitle, EmptyState, PageHeader, ProgressBar } from "./ui";
+import { buttonClass, EmptyState, PageHeader, PriceSticker, ProgressBar, ReceiptRow, Section, Status } from "./ui";
 
-const INCLUDED_FEATURES = [
-  "Création complète offerte",
-  "Hébergement rapide et sécurisé",
-  "Nom de domaine à votre nom",
-  "Certificat HTTPS inclus",
-  "Adapté iPhone, Android & ordinateur",
-  "1 modification par mois",
+/* Le forfait présenté comme une addition de restaurant, comme sur la landing. */
+const INCLUDED_LINES: [string, string][] = [
+  ["Création du site", "offerte"],
+  ["Hébergement", "compris"],
+  ["Nom de domaine à votre nom", "compris"],
+  ["HTTPS", "compris"],
+  ["1 modification par mois", "comprise"],
 ];
 
 const INVOICE_STATUS = {
@@ -56,131 +55,99 @@ export function InvoicesView() {
   }
 
   return (
-    <div className="space-y-8">
-      <PageHeader title="Factures" subtitle="Votre abonnement STD35 et toutes vos factures mensuelles." />
+    <div className="space-y-12">
+      <PageHeader title="Factures" subtitle="Votre forfait et toutes vos factures mensuelles." />
 
-      <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-12">
-        <Card className="lg:col-span-7">
-          <CardTitle
-            aside={
-              <div className="flex flex-wrap justify-end gap-1.5">
-                <Badge tone="ok" dot>
-                  Actif
-                </Badge>
-                {client.plan === "fondateur" && (
-                  <Badge tone="accent">
-                    <Sparkles className="size-3" />
-                    Tarif bloqué à vie
-                  </Badge>
-                )}
-              </div>
-            }
-          >
-            Forfait STD35 tout compris
-          </CardTitle>
-          <p className="mt-3 text-[34px] font-semibold tracking-[-0.035em] text-dash-fg tabular-nums">
-            {client.monthlyPriceHt} €
-            <span className="ml-1.5 text-[13px] font-normal tracking-normal text-dash-muted">HT / mois</span>
-          </p>
-          <CardHint className="mt-0">TVA non applicable, art. 293 B du CGI</CardHint>
-
-          <div className="mt-5 grid grid-cols-1 gap-2.5 border-t border-dash-line pt-5 sm:grid-cols-2">
-            {INCLUDED_FEATURES.map((feat) => (
-              <div key={feat} className="flex items-center gap-2.5 text-[13px] text-dash-fg-2">
-                <span className="flex size-[18px] shrink-0 items-center justify-center rounded-full bg-dash-ok-soft text-dash-ok-fg">
-                  <Check className="size-3" strokeWidth={3} />
-                </span>
-                {feat}
-              </div>
+      <div className="grid grid-cols-1 gap-12 lg:grid-cols-2">
+        <Section title="Votre forfait">
+          <div className="space-y-2">
+            {INCLUDED_LINES.map(([label, value]) => (
+              <ReceiptRow key={label} label={label} value={value} />
             ))}
           </div>
-        </Card>
+          <div className="mt-4 flex items-center justify-between gap-6 border-t-2 border-dash-fg pt-4">
+            <div>
+              <p className="text-[15px] font-bold text-dash-fg">Total par mois</p>
+              <p className="mt-1 text-[13px] text-dash-muted">TVA non applicable, art. 293 B du CGI</p>
+              {client.plan === "fondateur" && (
+                <p className="mt-1 text-[13px] font-semibold text-dash-fg">Tarif fondateur, bloqué à vie</p>
+              )}
+            </div>
+            <PriceSticker amount={`${client.monthlyPriceHt} €`} unit="HT / mois" />
+          </div>
+        </Section>
 
-        <Card className="lg:col-span-5">
-          <CardTitle>Engagement</CardTitle>
-          <div className="mt-4 mb-1.5 flex items-baseline justify-between text-[12.5px]">
-            <span className="text-dash-muted">{client.commitmentMonths} mois</span>
-            <span className="font-medium text-dash-fg tabular-nums">
-              Mois {client.monthsCompleted} / {client.commitmentMonths}
-            </span>
-          </div>
-          <ProgressBar value={commitmentPct} />
-          <CardHint className="mt-3">
-            Début le 1er octobre 2026 · fin d&apos;engagement le 1er octobre 2027
-            {monthsRemaining > 0 ? ` (${monthsRemaining} mois restants).` : "."} Ensuite, résiliable en un clic
-            chaque mois.
-          </CardHint>
-          <div className="mt-4 grid grid-cols-2 gap-2.5 border-t border-dash-line pt-4">
-            <div>
-              <p className="text-[12px] text-dash-muted">Prochain prélèvement</p>
-              <p className="mt-0.5 text-[14px] font-semibold text-dash-fg">1er janv. 2027</p>
+        <Section title="Engagement">
+          <div className="max-w-[384px]">
+            <div className="mb-2 flex items-baseline justify-between text-[13px]">
+              <span className="text-dash-muted">{client.commitmentMonths} mois</span>
+              <span className="font-semibold text-dash-fg tabular-nums">
+                mois {client.monthsCompleted} sur {client.commitmentMonths}
+              </span>
             </div>
-            <div>
-              <p className="text-[12px] text-dash-muted">Total payé</p>
-              <p className="mt-0.5 text-[14px] font-semibold text-dash-fg tabular-nums">{euros(totalPaid)}</p>
-            </div>
+            <ProgressBar value={commitmentPct} />
           </div>
-        </Card>
+          <p className="mt-4 max-w-[480px] text-[15px] leading-relaxed text-dash-muted">
+            Commencé le 1er octobre 2026, jusqu&apos;au 1er octobre 2027
+            {monthsRemaining > 0 ? ` (encore ${monthsRemaining} mois)` : ""}. Ensuite, résiliable chaque mois en un
+            clic.
+          </p>
+          <div className="mt-6 max-w-[384px] space-y-2">
+            <ReceiptRow label="Prochain prélèvement" value="1er janv. 2027" />
+            <ReceiptRow label="Déjà payé" value={euros(totalPaid)} />
+          </div>
+        </Section>
       </div>
 
-      <Card flush>
-        <div className="flex items-center justify-between gap-3 px-5 pt-5 pb-4">
-          <div>
-            <CardTitle>Historique</CardTitle>
-            <CardHint className="mt-0.5">Au format comptable, à transmettre tel quel.</CardHint>
-          </div>
-          <Badge>{invoices.length} factures</Badge>
+      <section>
+        <div className="flex items-baseline justify-between gap-4 border-b-2 border-dash-fg pb-2">
+          <h2 className="font-wide text-[20px] font-bold text-dash-fg">Historique</h2>
+          <span className="text-[13px] text-dash-muted">
+            {invoices.length} facture{invoices.length > 1 ? "s" : ""}
+          </span>
         </div>
 
-        {invoices.length === 0 && (
-          <div className="border-t border-dash-line">
-            <EmptyState
-              icon={FileText}
-              title="Aucune facture pour l'instant"
-              text="Votre première facture apparaîtra ici le jour du premier prélèvement."
-            />
+        {invoices.length === 0 ? (
+          <EmptyState
+            title="Aucune facture pour l'instant."
+            text="La première arrivera ici le jour du premier prélèvement."
+          />
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[640px] text-left text-[15px]">
+              <thead>
+                <tr className="border-b border-dash-line text-[13px] text-dash-muted">
+                  <th className="py-2 pr-6 font-semibold">Numéro</th>
+                  <th className="py-2 pr-6 font-semibold">Période</th>
+                  <th className="py-2 pr-6 font-semibold">Date</th>
+                  <th className="py-2 pr-6 text-right font-semibold">Montant HT</th>
+                  <th className="py-2 pr-6 font-semibold">Statut</th>
+                  <th className="py-2" />
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-dash-line">
+                {invoices.map((inv) => (
+                  <tr key={inv.id}>
+                    <td className="py-4 pr-6 font-semibold text-dash-fg tabular-nums">{inv.number}</td>
+                    <td className="py-4 pr-6 text-dash-fg-2">{inv.periodLabel}</td>
+                    <td className="py-4 pr-6 text-dash-muted tabular-nums">{inv.issuedAt}</td>
+                    <td className="py-4 pr-6 text-right font-semibold text-dash-fg tabular-nums">{euros(inv.amountHt)}</td>
+                    <td className="py-4 pr-6">
+                      <Status tone={INVOICE_STATUS[inv.status].tone}>{INVOICE_STATUS[inv.status].label}</Status>
+                    </td>
+                    <td className="py-4 text-right">
+                      <button type="button" onClick={() => handleDownload(inv)} className={buttonClass("ghost")}>
+                        <Download className="size-4" />
+                        Télécharger
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
         )}
-        <div className={cn("overflow-x-auto border-t border-dash-line", invoices.length === 0 && "hidden")}>
-          <table className="w-full min-w-[640px] text-left text-[13px]">
-            <thead>
-              <tr className="border-b border-dash-line text-[11px] tracking-[0.12em] text-dash-faint uppercase">
-                <th className="px-5 py-2.5 font-medium">Numéro</th>
-                <th className="px-5 py-2.5 font-medium">Période</th>
-                <th className="px-5 py-2.5 font-medium">Date</th>
-                <th className="px-5 py-2.5 font-medium">Montant HT</th>
-                <th className="px-5 py-2.5 font-medium">Statut</th>
-                <th className="px-5 py-2.5" />
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-dash-line">
-              {invoices.map((inv) => (
-                <tr key={inv.id} className="transition-colors hover:bg-dash-hover/60">
-                  <td className="px-5 py-3.5 font-medium text-dash-fg tabular-nums">{inv.number}</td>
-                  <td className="px-5 py-3.5 text-dash-fg-2">{inv.periodLabel}</td>
-                  <td className="px-5 py-3.5 text-dash-muted tabular-nums">{inv.issuedAt}</td>
-                  <td className="px-5 py-3.5 font-semibold text-dash-fg tabular-nums">{euros(inv.amountHt)}</td>
-                  <td className="px-5 py-3.5">
-                    <Badge tone={INVOICE_STATUS[inv.status].tone} dot>
-                      {INVOICE_STATUS[inv.status].label}
-                    </Badge>
-                  </td>
-                  <td className="px-5 py-3.5 text-right">
-                    <button
-                      type="button"
-                      onClick={() => handleDownload(inv)}
-                      className={cn(buttonClass("secondary", "sm"))}
-                    >
-                      <Download className="size-3.5 text-dash-faint" />
-                      Télécharger
-                    </button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </Card>
+      </section>
     </div>
   );
 }

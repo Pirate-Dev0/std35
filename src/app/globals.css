@@ -237,61 +237,66 @@
   background-size: 20px 20px;
 }
 
-/* ───────────── Espace client (dashboard) — style calqué sur Revna ─────────────
-   Jetons de couleur propres au dashboard, clair par défaut, sombre via `dash-dark`.
-   Utilisés avec les classes bg-dash-*, text-dash-*, border-dash-* (voir @theme inline plus bas). */
+/* ───────────── Espace client (dashboard) ─────────────
+   Mêmes règles « anti AI slop » que la landing (déc. 2026) :
+   COULEUR : base neutre, encre #141414. Le bleu #1F5BFF ne sert qu'à ce qu'on clique (boutons, liens)
+             et à la pastille prix (forme du logo). Pas de dégradé, pas d'ombre décorative.
+   TYPO    : une seule famille, Archivo. Titres en largeur étendue (wdth 125), 4 tailles : 32 / 20 / 15 / 13.
+   ESPACES : multiples de 8 px. Texte aligné à gauche, pas de grilles de cartes identiques.
+   Jetons utilisés via bg-dash-*, text-dash-*, border-dash-* (voir @theme inline plus bas). */
 @utility dash-light {
-  --dash-canvas: #f7f7f8;
+  --dash-canvas: #ffffff;
   --dash-surface: #ffffff;
   --dash-card: #ffffff;
-  --dash-subtle: #f5f5f6;
-  --dash-hover: #f4f4f5;
-  --dash-line: #ececee;
-  --dash-line-strong: #dedee2;
+  --dash-subtle: #f5f7fa;
+  --dash-hover: #eef2fa;
+  --dash-line: #dde1e9;
+  --dash-line-strong: #c4cad6;
   --dash-fg: #141414;
-  --dash-fg-2: #3f3f46;
-  --dash-muted: #6b6b73;
-  --dash-faint: #a1a1aa;
+  --dash-fg-2: #2b2f37;
+  --dash-muted: #575d6b;
+  --dash-faint: #8a909c;
   --dash-accent: #1f5bff;
-  --dash-accent-hover: #164ae0;
-  --dash-accent-soft: #edf2ff;
-  --dash-accent-fg: #1a4fe6;
+  --dash-accent-hover: #1748d6;
+  --dash-accent-soft: #eef2fa;
+  --dash-accent-fg: #1f5bff;
   --dash-seg: #eef2fa;
   --dash-ink: #141414;
   --dash-ink-fg: #ffffff;
   --dash-ok: #16a34a;
   --dash-ok-soft: #ecfdf3;
   --dash-ok-fg: #15803d;
-  --dash-warn: #f59e0b;
+  --dash-warn: #d97706;
   --dash-warn-soft: #fff8eb;
   --dash-warn-fg: #b45309;
-  --dash-danger: #ef4444;
+  --dash-danger: #dc2626;
   --dash-danger-soft: #fef2f2;
   --dash-danger-fg: #dc2626;
-  --dash-switch: #22c55e;
-  --dash-shadow: 0 1px 2px rgb(16 24 40 / 0.04), 0 1px 3px rgb(16 24 40 / 0.03);
+  --dash-switch: #141414;
+  --dash-shadow: none;
   color-scheme: light;
+  font-family: var(--font-archivo), system-ui, sans-serif;
 }
 
 @utility dash-dark {
-  --dash-canvas: #0a0a0b;
-  --dash-surface: #0f0f10;
-  --dash-card: #151517;
-  --dash-subtle: #1c1c1f;
-  --dash-hover: #1c1c1f;
-  --dash-line: #26262a;
-  --dash-line-strong: #34343a;
-  --dash-fg: #f5f5f6;
-  --dash-fg-2: #d4d4d8;
-  --dash-muted: #9b9ba3;
-  --dash-faint: #6b6b73;
-  --dash-accent: #4d7dff;
-  --dash-accent-hover: #6b93ff;
-  --dash-accent-soft: rgb(77 125 255 / 0.14);
-  --dash-accent-fg: #8eabff;
-  --dash-seg: #1c1c20;
-  --dash-ink: #f5f5f6;
-  --dash-ink-fg: #0f0f10;
+  --dash-canvas: #0e0f11;
+  --dash-surface: #0e0f11;
+  --dash-card: #15171a;
+  --dash-subtle: #181a1e;
+  --dash-hover: #1d2026;
+  --dash-line: #2a2e35;
+  --dash-line-strong: #3a3f48;
+  --dash-fg: #f3f4f6;
+  --dash-fg-2: #d6d9df;
+  --dash-muted: #9aa0ab;
+  --dash-faint: #6c727d;
+  --dash-accent: #3f74ff;
+  --dash-accent-hover: #5c89ff;
+  --dash-accent-soft: #1d2026;
+  --dash-accent-fg: #7d9fff;
+  --dash-seg: #1d2026;
+  --dash-ink: #f3f4f6;
+  --dash-ink-fg: #0e0f11;
   --dash-ok: #22c55e;
   --dash-ok-soft: rgb(34 197 94 / 0.12);
   --dash-ok-fg: #4ade80;
@@ -301,9 +306,15 @@
   --dash-danger: #f87171;
   --dash-danger-soft: rgb(248 113 113 / 0.12);
   --dash-danger-fg: #f87171;
-  --dash-switch: #22c55e;
-  --dash-shadow: 0 1px 2px rgb(0 0 0 / 0.3);
+  --dash-switch: #f3f4f6;
+  --dash-shadow: none;
   color-scheme: dark;
+  font-family: var(--font-archivo), system-ui, sans-serif;
+}
+
+/* Titres en largeur étendue (comme les titres de la landing) */
+@utility font-wide {
+  font-variation-settings: "wdth" 125;
 }
 
 @theme inline {

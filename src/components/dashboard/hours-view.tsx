@@ -1,13 +1,13 @@
 "use client";
 
 import { useState } from "react";
-import { ArrowRight, CalendarOff, Check, CopyCheck, RotateCcw } from "lucide-react";
+import { Check } from "lucide-react";
 import { useDashboard } from "@/lib/dashboard/store";
 import type { OpeningHour } from "@/lib/dashboard/types";
 import { cn } from "@/lib/utils";
 import { useOverlays } from "./overlays";
 import { formatDayHours, SitePhonePreview } from "./site-phone-preview";
-import { buttonClass, Card, CardHint, CardTitle, PageHeader, Switch } from "./ui";
+import { buttonClass, PageHeader, Section, Switch } from "./ui";
 
 /* Les créneaux sont stockés en texte (« 11:45 – 14:30 ») : on les découpe pour les champs heure. */
 function slotParts(slot: string): [string, string] {
@@ -62,17 +62,18 @@ export function HoursView() {
   }
 
   const firstOpenIndex = draft.findIndex((d) => !d.closed);
+  const timeInput =
+    "h-10 w-full min-w-0 rounded-[8px] border border-dash-line bg-dash-surface px-2 text-[15px] text-dash-fg tabular-nums outline-none focus:border-dash-fg";
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-12">
       <PageHeader
         title="Horaires"
-        subtitle={`Ouvert ${openDays} jour${openDays > 1 ? "s" : ""} sur 7 · affichés sur votre site et dans le bloc contact`}
+        subtitle={`Ouvert ${openDays} jour${openDays > 1 ? "s" : ""} sur 7. Affichés sur votre site et dans le bloc contact.`}
         actions={
           <>
             {dirty && (
-              <button type="button" onClick={() => setDraft(content.hours)} className={buttonClass("ghost")}>
-                <RotateCcw className="size-4" />
+              <button type="button" onClick={() => setDraft(content.hours)} className={buttonClass("secondary")}>
                 Annuler
               </button>
             )}
@@ -84,24 +85,19 @@ export function HoursView() {
         }
       />
 
-      <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-[minmax(0,1fr)_300px]">
-        <div className="space-y-5">
-          <Card flush>
-            <div className="flex flex-wrap items-center justify-between gap-3 px-5 pt-5 pb-4">
-              <div>
-                <CardTitle>Semaine type</CardTitle>
-                <CardHint className="mt-0.5">Laissez un service vide si vous n&apos;ouvrez que le midi ou le soir.</CardHint>
-              </div>
+      <div className="grid grid-cols-1 items-start gap-12 lg:grid-cols-[minmax(0,1fr)_288px]">
+        <div className="space-y-12">
+          <section>
+            <div className="flex flex-wrap items-baseline justify-between gap-4 border-b-2 border-dash-fg pb-2">
+              <h2 className="font-wide text-[20px] font-bold text-dash-fg">Semaine type</h2>
               {firstOpenIndex >= 0 && (
-                <button type="button" onClick={() => copyToOpenDays(firstOpenIndex)} className={buttonClass("secondary", "sm")}>
-                  <CopyCheck className="size-3.5 text-dash-faint" />
-                  Copier le {draft[firstOpenIndex].day.toLowerCase()} partout
+                <button type="button" onClick={() => copyToOpenDays(firstOpenIndex)} className={buttonClass("ghost")}>
+                  Copier le {draft[firstOpenIndex].day.toLowerCase()} sur tous les jours ouverts
                 </button>
               )}
             </div>
 
-            {/* En-têtes de colonnes (ordinateur) */}
-            <div className="hidden grid-cols-[150px_1fr_1fr] gap-4 border-y border-dash-line bg-dash-subtle/60 px-5 py-2 text-[11px] font-medium tracking-[0.12em] text-dash-faint uppercase md:grid">
+            <div className="hidden grid-cols-[160px_1fr_1fr] gap-6 py-2 text-[13px] font-semibold text-dash-muted md:grid">
               <span>Jour</span>
               <span>Midi</span>
               <span>Soir</span>
@@ -111,10 +107,10 @@ export function HoursView() {
               {draft.map((row, index) => (
                 <div
                   key={row.day}
-                  className="grid grid-cols-1 gap-3 px-5 py-3.5 md:grid-cols-[150px_1fr_1fr] md:items-center md:gap-4"
+                  className="grid grid-cols-1 gap-4 py-4 md:grid-cols-[160px_1fr_1fr] md:items-center md:gap-6"
                 >
-                  <div className="flex items-center justify-between gap-3 md:justify-start">
-                    <span className={cn("w-[76px] text-[14px] font-medium", row.closed ? "text-dash-faint" : "text-dash-fg")}>
+                  <div className="flex items-center justify-between gap-4 md:justify-start">
+                    <span className={cn("w-24 text-[15px] font-semibold", row.closed ? "text-dash-faint" : "text-dash-fg")}>
                       {row.day}
                     </span>
                     <Switch
@@ -125,29 +121,30 @@ export function HoursView() {
                   </div>
 
                   {row.closed ? (
-                    <p className="text-[13px] text-dash-faint md:col-span-2">Fermé toute la journée</p>
+                    <p className="text-[15px] text-dash-faint md:col-span-2">Fermé</p>
                   ) : (
                     (["lunch", "dinner"] as Service[]).map((service) => {
                       const [rawFrom, rawTo] = slotParts(row[service]);
+                      const label = service === "lunch" ? "midi" : "soir";
                       return (
                         <div key={service} className="flex items-center gap-2">
-                          <span className="w-10 text-[12px] text-dash-muted md:hidden">
+                          <span className="w-12 text-[13px] text-dash-muted md:hidden">
                             {service === "lunch" ? "Midi" : "Soir"}
                           </span>
                           <input
                             type="time"
-                            aria-label={`${row.day} ${service === "lunch" ? "midi" : "soir"} ouverture`}
+                            aria-label={`${row.day} ${label}, ouverture`}
                             value={rawFrom}
                             onChange={(e) => setSlot(index, service, 0, e.target.value)}
-                            className="h-9 w-full min-w-0 rounded-[10px] border border-dash-line bg-dash-surface px-2.5 text-[13px] text-dash-fg tabular-nums outline-none focus:border-dash-accent focus:ring-[3px] focus:ring-dash-accent/15"
+                            className={timeInput}
                           />
-                          <span className="text-dash-faint">–</span>
+                          <span className="text-dash-faint">à</span>
                           <input
                             type="time"
-                            aria-label={`${row.day} ${service === "lunch" ? "midi" : "soir"} fermeture`}
+                            aria-label={`${row.day} ${label}, fermeture`}
                             value={rawTo}
                             onChange={(e) => setSlot(index, service, 1, e.target.value)}
-                            className="h-9 w-full min-w-0 rounded-[10px] border border-dash-line bg-dash-surface px-2.5 text-[13px] text-dash-fg tabular-nums outline-none focus:border-dash-accent focus:ring-[3px] focus:ring-dash-accent/15"
+                            className={timeInput}
                           />
                         </div>
                       );
@@ -156,39 +153,27 @@ export function HoursView() {
                 </div>
               ))}
             </div>
-          </Card>
+            <p className="mt-4 text-[13px] text-dash-muted">
+              Laissez un service vide si vous n&apos;ouvrez que le midi ou que le soir.
+            </p>
+          </section>
 
-          <Card>
-            <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-              <div className="flex items-start gap-3">
-                <span className="flex size-9 shrink-0 items-center justify-center rounded-[10px] bg-dash-warn-soft text-dash-warn-fg">
-                  <CalendarOff className="size-[18px]" />
-                </span>
-                <div>
-                  <CardTitle>Fermeture exceptionnelle ou congés</CardTitle>
-                  <CardHint className="mt-0.5">
-                    Jours fériés, vacances, travaux : on ajoute un bandeau d&apos;info sur votre site.
-                  </CardHint>
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => openModificationModal("horaires")}
-                className={buttonClass("secondary", "sm")}
-              >
-                Prévenir STD35
-                <ArrowRight className="size-3.5 text-dash-faint" />
-              </button>
-            </div>
-          </Card>
+          <Section
+            title="Fermeture exceptionnelle ou congés"
+            hint="Jours fériés, vacances, travaux : prévenez-nous et on ajoute un bandeau d'information sur votre site."
+          >
+            <button type="button" onClick={() => openModificationModal("horaires")} className={buttonClass("secondary")}>
+              Prévenir STD35
+            </button>
+          </Section>
         </div>
 
-        <div className="xl:sticky xl:top-24">
+        <aside className="lg:sticky lg:top-24">
           <SitePhonePreview client={client} content={{ ...content, hours: draft }} initialTab="horaires" />
-          <p className="mt-4 text-center text-[12px] text-dash-muted">
-            {dirty ? "Aperçu de vos changements, pas encore enregistrés" : "Aperçu en direct"}
+          <p className="mt-4 text-center text-[13px] text-dash-muted">
+            {dirty ? "Vos changements, pas encore enregistrés" : "Ce que voient vos clients"}
           </p>
-        </div>
+        </aside>
       </div>
     </div>
   );

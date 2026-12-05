@@ -1,7 +1,15 @@
 import type { Metadata } from "next";
+import { Archivo } from "next/font/google";
 import { DashboardShell } from "@/components/dashboard/dashboard-shell";
 import { site } from "@/config/site";
 import { DashboardProvider } from "@/lib/dashboard/store";
+
+/** Même police que la landing : Archivo seule (titres en largeur étendue via la classe font-wide). */
+const archivo = Archivo({
+  variable: "--font-archivo",
+  axes: ["wdth"],
+  subsets: ["latin"],
+});
 
 export const metadata: Metadata = {
   title: `Espace client — ${site.name}`,
@@ -15,8 +23,10 @@ export default function DashboardLayout({
   children: React.ReactNode;
 }) {
   return (
-    <DashboardProvider>
-      <DashboardShell>{children}</DashboardShell>
-    </DashboardProvider>
+    <div className={archivo.variable}>
+      <DashboardProvider>
+        <DashboardShell>{children}</DashboardShell>
+      </DashboardProvider>
+    </div>
   );
 }

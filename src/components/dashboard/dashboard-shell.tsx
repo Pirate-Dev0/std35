@@ -4,7 +4,6 @@ import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
-  ChevronRight,
   Clock,
   CreditCard,
   FileText,
@@ -19,7 +18,7 @@ import {
   Sun,
   X,
 } from "lucide-react";
-import { LogoIcon } from "@/components/brand/logo";
+import { Logo } from "@/components/brand/logo";
 import { useDashboard } from "@/lib/dashboard/store";
 import type { BusinessType } from "@/lib/dashboard/types";
 import { cn } from "@/lib/utils";
@@ -93,17 +92,11 @@ function ShellInner({ children }: { children: React.ReactNode }) {
 
   // L'écran de connexion par lien magique s'affiche en pleine page épurée, sans barre latérale.
   if (pathname?.endsWith("/connexion")) {
-    return (
-      <div className="light relative z-[60] min-h-screen bg-[#f7f7f8] text-neutral-950">
-        {children}
-      </div>
-    );
+    return <div className="light relative z-[60] min-h-screen bg-white text-neutral-950">{children}</div>;
   }
 
   const normalizedPath =
-    pathname && pathname.length > 1 && pathname.endsWith("/")
-      ? pathname.slice(0, -1)
-      : pathname || "/dashboard";
+    pathname && pathname.length > 1 && pathname.endsWith("/") ? pathname.slice(0, -1) : pathname || "/dashboard";
 
   const isActive = (item: NavItem) =>
     item.exact ? normalizedPath === item.href : normalizedPath.startsWith(item.href);
@@ -123,21 +116,19 @@ function ShellInner({ children }: { children: React.ReactNode }) {
         onClick={() => setMobileNavOpen(false)}
         aria-current={active ? "page" : undefined}
         className={cn(
-          "flex h-[38px] items-center gap-3 rounded-[12px] px-3 text-[14.5px] transition-colors",
-          active
-            ? "bg-dash-accent-soft font-medium text-dash-accent-fg"
-            : "text-dash-fg-2 hover:bg-dash-hover hover:text-dash-fg"
+          "flex h-10 items-center gap-2 rounded-[8px] px-2 text-[15px] transition-colors",
+          active ? "bg-dash-hover font-semibold text-dash-fg" : "text-dash-fg-2 hover:bg-dash-hover/60 hover:text-dash-fg"
         )}
       >
         <Icon
-          strokeWidth={1.75}
-          className={cn("size-[18px] shrink-0", active ? "text-dash-accent-fg" : "text-dash-muted")}
+          strokeWidth={active ? 2.25 : 1.75}
+          className={cn("size-[18px] shrink-0", active ? "text-dash-fg" : "text-dash-muted")}
         />
         <span className="flex-1">{item.label}</span>
         {item.href === "/dashboard/modifications" && quotaRemainingThisMonth > 0 && (
           <span
             title="Modification du mois disponible"
-            className="flex h-5 min-w-5 items-center justify-center rounded-full bg-dash-accent px-1.5 text-[11px] font-semibold text-white tabular-nums"
+            className="flex size-6 items-center justify-center rounded-full bg-dash-ink text-[13px] font-semibold text-dash-ink-fg tabular-nums"
           >
             {quotaRemainingThisMonth}
           </span>
@@ -147,41 +138,29 @@ function ShellInner({ children }: { children: React.ReactNode }) {
   };
 
   const sectionLabel = (label: string) => (
-    <p className="px-3 pt-6 pb-2 text-[11px] font-medium tracking-[0.16em] text-dash-faint uppercase">
-      {label}
-    </p>
+    <p className="px-2 pt-6 pb-2 text-[13px] font-semibold text-dash-muted">{label}</p>
   );
 
   const sidebarContent = (
-    <div className="flex h-full flex-col overflow-y-auto px-4 pt-5 pb-6">
+    <div className="flex h-full flex-col overflow-y-auto px-4 py-6">
       {/* Marque + bascule clair / sombre */}
-      <div className="flex items-center justify-between px-1">
-        <Link href="/dashboard" className="flex items-center gap-3" onClick={() => setMobileNavOpen(false)}>
-          <span className="flex size-10 items-center justify-center rounded-[12px] border border-dash-line bg-dash-card shadow-dash">
-            <LogoIcon className="size-7" />
-          </span>
-          <span className="leading-none">
-            <span className="block text-[16px] font-semibold tracking-[-0.02em] text-dash-fg">
-              STD35
-            </span>
-            <span className="mt-1 block font-mono text-[10.5px] tracking-[0.08em] text-dash-muted uppercase">
-              Workspace
-            </span>
-          </span>
+      <div className="flex items-center justify-between px-2">
+        <Link href="/dashboard" onClick={() => setMobileNavOpen(false)} aria-label="STD35, vue d'ensemble">
+          <Logo tone={theme === "dark" ? "dark" : "light"} className="h-8 w-auto" />
         </Link>
-        <div className="flex items-center gap-1">
+        <div className="flex items-center gap-2">
           <button
             type="button"
             onClick={toggleTheme}
             aria-label={theme === "dark" ? "Passer en mode clair" : "Passer en mode sombre"}
-            className="flex size-9 items-center justify-center rounded-full border border-dash-line bg-dash-card text-dash-fg-2 shadow-dash transition-colors hover:bg-dash-hover"
+            className="flex size-8 items-center justify-center rounded-full text-dash-muted transition-colors hover:bg-dash-hover hover:text-dash-fg"
           >
             {theme === "dark" ? <Sun className="size-4" /> : <Moon className="size-4" />}
           </button>
           <button
             type="button"
             onClick={() => setMobileNavOpen(false)}
-            className="flex size-9 items-center justify-center rounded-full text-dash-muted hover:bg-dash-hover lg:hidden"
+            className="flex size-8 items-center justify-center rounded-full text-dash-muted hover:bg-dash-hover lg:hidden"
             aria-label="Fermer le menu"
           >
             <X className="size-4" />
@@ -189,93 +168,77 @@ function ShellInner({ children }: { children: React.ReactNode }) {
         </div>
       </div>
 
-      {/* Carte du commerce */}
+      {/* Le commerce */}
       <Link
         href="/dashboard/infos"
         onClick={() => setMobileNavOpen(false)}
-        className="mt-6 flex items-center gap-3 rounded-[16px] border border-dash-line bg-dash-card p-3 shadow-dash transition-colors hover:bg-dash-hover"
+        className="mt-6 block rounded-[8px] p-2 transition-colors hover:bg-dash-hover/60"
       >
-        <span className="flex size-10 shrink-0 items-center justify-center rounded-[12px] bg-gradient-to-b from-[#3d78ff] to-[#1f5bff] text-[14px] font-semibold text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.25)]">
-          {initials(client.businessName)}
+        <span className="block truncate text-[15px] font-semibold text-dash-fg">{client.businessName}</span>
+        <span className="block truncate text-[13px] text-dash-muted">
+          {businessLabel} · {client.city}
         </span>
-        <span className="min-w-0 flex-1">
-          <span className="block truncate text-[14.5px] font-semibold text-dash-fg">
-            {client.businessName}
-          </span>
-          <span className="block truncate text-[12.5px] text-dash-muted">{businessLabel}</span>
-        </span>
-        <ChevronRight className="size-4 shrink-0 text-dash-faint" />
       </Link>
 
       {/* Navigation principale */}
-      <nav className="mt-5" aria-label="Navigation espace client">
+      <nav className="mt-2" aria-label="Navigation espace client">
         {navLink(OVERVIEW)}
 
         {sectionLabel(businessLabel)}
-        <div className="space-y-0.5">{RESTAURANT_NAV.map(navLink)}</div>
+        <div>{RESTAURANT_NAV.map(navLink)}</div>
 
         {sectionLabel("Portefeuille")}
-        <div className="space-y-0.5">{WALLET_NAV.map(navLink)}</div>
+        <div>{WALLET_NAV.map(navLink)}</div>
       </nav>
 
       {/* Peu utilisés : envoyés tout en bas */}
       <div className="mt-auto pt-6">
-        {sectionLabel("Workspace")}
-        <div className="space-y-0.5">
-          {WORKSPACE_NAV.map(navLink)}
-          <Link
-            href="/dashboard/connexion"
-            className="flex h-[38px] items-center gap-3 rounded-[12px] px-3 text-[14.5px] text-dash-danger-fg transition-colors hover:bg-dash-danger-soft"
-          >
-            <LogOut strokeWidth={1.75} className="size-[18px] shrink-0" />
-            Déconnexion
-          </Link>
-        </div>
+        {sectionLabel("Compte")}
+        {WORKSPACE_NAV.map(navLink)}
+        <Link
+          href="/dashboard/connexion"
+          className="flex h-10 items-center gap-2 rounded-[8px] px-2 text-[15px] text-dash-fg-2 transition-colors hover:bg-dash-hover/60 hover:text-dash-danger-fg"
+        >
+          <LogOut strokeWidth={1.75} className="size-[18px] shrink-0 text-dash-muted" />
+          Déconnexion
+        </Link>
       </div>
     </div>
   );
 
   return (
-    <div
-      className={cn(
-        themeClass,
-        "light relative z-[60] min-h-screen bg-dash-surface text-dash-fg antialiased"
-      )}
-    >
+    <div className={cn(themeClass, "light relative z-[60] min-h-screen bg-dash-surface text-dash-fg antialiased")}>
       <OverlaysProvider>
         {/* Barre latérale fixe (ordinateur) */}
-        <aside className="fixed inset-y-0 left-0 z-30 hidden w-[264px] border-r border-dash-line bg-dash-surface lg:block">
+        <aside className="fixed inset-y-0 left-0 z-30 hidden w-[256px] border-r border-dash-line bg-dash-subtle lg:block">
           {sidebarContent}
         </aside>
 
         {/* Tiroir mobile */}
         {mobileNavOpen && (
           <div className="fixed inset-0 z-50 lg:hidden">
-            <div
-              className="fixed inset-0 bg-black/30 backdrop-blur-[2px]"
-              onClick={() => setMobileNavOpen(false)}
-            />
-            <aside className="fixed inset-y-0 left-0 z-10 w-[284px] border-r border-dash-line bg-dash-surface shadow-xl">
+            <div className="fixed inset-0 bg-black/40" onClick={() => setMobileNavOpen(false)} />
+            <aside className="fixed inset-y-0 left-0 z-10 w-[280px] border-r border-dash-line bg-dash-subtle">
               {sidebarContent}
             </aside>
           </div>
         )}
 
-        <div className="flex min-h-screen flex-col lg:pl-[264px]">
-          {/* Barre du haut : fil d'Ariane + avatar */}
-          <header className="sticky top-0 z-20 flex h-16 items-center justify-between gap-4 border-b border-dash-line bg-dash-surface/85 px-4 backdrop-blur-md sm:px-6 lg:px-8">
-            <div className="flex min-w-0 items-center gap-3">
+        <div className="flex min-h-screen flex-col lg:pl-[256px]">
+          {/* Barre du haut : fil d'Ariane + compte */}
+          <header className="sticky top-0 z-20 flex h-16 items-center justify-between gap-4 border-b border-dash-line bg-dash-surface px-4 sm:px-6 lg:px-12">
+            <div className="flex min-w-0 items-center gap-4">
               <button
                 type="button"
                 onClick={() => setMobileNavOpen(true)}
-                className="flex size-9 items-center justify-center rounded-[10px] border border-dash-line bg-dash-card text-dash-fg-2 lg:hidden"
+                className="flex size-10 items-center justify-center rounded-full border border-dash-line text-dash-fg lg:hidden"
                 aria-label="Ouvrir la navigation"
               >
                 <MenuIcon className="size-4" />
               </button>
-              <p className="truncate font-mono text-[12.5px] tracking-[0.08em] uppercase">
-                <span className="text-dash-muted">Workspace</span>
-                <span className="mx-2.5 text-dash-faint">/</span>
+              <p className="truncate text-[13px]">
+                <span className="text-dash-muted">Espace client</span>
+                <span className="mx-2 text-dash-faint">/</span>
                 <span className="font-semibold text-dash-fg">{currentItem.label}</span>
               </p>
             </div>
@@ -284,14 +247,14 @@ function ShellInner({ children }: { children: React.ReactNode }) {
               href="/dashboard/parametres"
               aria-label="Mon compte"
               title={`${client.ownerName} · ${client.email}`}
-              className="flex size-10 shrink-0 items-center justify-center rounded-[13px] bg-gradient-to-b from-[#3d78ff] to-[#1f5bff] text-[13.5px] font-semibold text-white shadow-[0_4px_12px_rgb(31_91_255/0.3),inset_0_1px_0_rgb(255_255_255/0.25)] transition-transform hover:scale-[1.03]"
+              className="flex size-10 shrink-0 items-center justify-center rounded-full bg-dash-hover text-[13px] font-semibold text-dash-fg transition-colors hover:bg-dash-line"
             >
               {initials(client.ownerName)}
             </Link>
           </header>
 
-          <main className="w-full flex-1 px-4 py-8 sm:px-6 sm:py-10 lg:px-8">
-            <div className="mx-auto w-full max-w-[1240px]">{children}</div>
+          <main className="w-full flex-1 px-4 py-8 sm:px-6 sm:py-12 lg:px-12">
+            <div className="w-full max-w-[1120px]">{children}</div>
           </main>
         </div>
       </OverlaysProvider>
