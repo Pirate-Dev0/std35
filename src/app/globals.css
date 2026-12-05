@@ -236,3 +236,120 @@
   background-image: radial-gradient(circle, var(--color-edge) 1px, transparent 1px);
   background-size: 20px 20px;
 }
+
+/* ───────────── Espace client (dashboard) — style calqué sur Revna ─────────────
+   Jetons de couleur propres au dashboard, clair par défaut, sombre via `dash-dark`.
+   Utilisés avec les classes bg-dash-*, text-dash-*, border-dash-* (voir @theme inline plus bas). */
+@utility dash-light {
+  --dash-canvas: #f7f7f8;
+  --dash-surface: #ffffff;
+  --dash-card: #ffffff;
+  --dash-subtle: #f5f5f6;
+  --dash-hover: #f4f4f5;
+  --dash-line: #ececee;
+  --dash-line-strong: #dedee2;
+  --dash-fg: #141414;
+  --dash-fg-2: #3f3f46;
+  --dash-muted: #6b6b73;
+  --dash-faint: #a1a1aa;
+  --dash-accent: #1f5bff;
+  --dash-accent-hover: #164ae0;
+  --dash-accent-soft: #edf2ff;
+  --dash-accent-fg: #1a4fe6;
+  --dash-seg: #eef2fa;
+  --dash-ink: #141414;
+  --dash-ink-fg: #ffffff;
+  --dash-ok: #16a34a;
+  --dash-ok-soft: #ecfdf3;
+  --dash-ok-fg: #15803d;
+  --dash-warn: #f59e0b;
+  --dash-warn-soft: #fff8eb;
+  --dash-warn-fg: #b45309;
+  --dash-danger: #ef4444;
+  --dash-danger-soft: #fef2f2;
+  --dash-danger-fg: #dc2626;
+  --dash-switch: #22c55e;
+  --dash-shadow: 0 1px 2px rgb(16 24 40 / 0.04), 0 1px 3px rgb(16 24 40 / 0.03);
+  color-scheme: light;
+}
+
+@utility dash-dark {
+  --dash-canvas: #0a0a0b;
+  --dash-surface: #0f0f10;
+  --dash-card: #151517;
+  --dash-subtle: #1c1c1f;
+  --dash-hover: #1c1c1f;
+  --dash-line: #26262a;
+  --dash-line-strong: #34343a;
+  --dash-fg: #f5f5f6;
+  --dash-fg-2: #d4d4d8;
+  --dash-muted: #9b9ba3;
+  --dash-faint: #6b6b73;
+  --dash-accent: #4d7dff;
+  --dash-accent-hover: #6b93ff;
+  --dash-accent-soft: rgb(77 125 255 / 0.14);
+  --dash-accent-fg: #8eabff;
+  --dash-seg: #1c1c20;
+  --dash-ink: #f5f5f6;
+  --dash-ink-fg: #0f0f10;
+  --dash-ok: #22c55e;
+  --dash-ok-soft: rgb(34 197 94 / 0.12);
+  --dash-ok-fg: #4ade80;
+  --dash-warn: #f59e0b;
+  --dash-warn-soft: rgb(245 158 11 / 0.12);
+  --dash-warn-fg: #fbbf24;
+  --dash-danger: #f87171;
+  --dash-danger-soft: rgb(248 113 113 / 0.12);
+  --dash-danger-fg: #f87171;
+  --dash-switch: #22c55e;
+  --dash-shadow: 0 1px 2px rgb(0 0 0 / 0.3);
+  color-scheme: dark;
+}
+
+@theme inline {
+  --color-dash-canvas: var(--dash-canvas);
+  --color-dash-surface: var(--dash-surface);
+  --color-dash-card: var(--dash-card);
+  --color-dash-subtle: var(--dash-subtle);
+  --color-dash-hover: var(--dash-hover);
+  --color-dash-line: var(--dash-line);
+  --color-dash-line-strong: var(--dash-line-strong);
+  --color-dash-fg: var(--dash-fg);
+  --color-dash-fg-2: var(--dash-fg-2);
+  --color-dash-muted: var(--dash-muted);
+  --color-dash-faint: var(--dash-faint);
+  --color-dash-accent: var(--dash-accent);
+  --color-dash-accent-hover: var(--dash-accent-hover);
+  --color-dash-accent-soft: var(--dash-accent-soft);
+  --color-dash-accent-fg: var(--dash-accent-fg);
+  --color-dash-seg: var(--dash-seg);
+  --color-dash-ink: var(--dash-ink);
+  --color-dash-ink-fg: var(--dash-ink-fg);
+  --color-dash-ok: var(--dash-ok);
+  --color-dash-ok-soft: var(--dash-ok-soft);
+  --color-dash-ok-fg: var(--dash-ok-fg);
+  --color-dash-warn: var(--dash-warn);
+  --color-dash-warn-soft: var(--dash-warn-soft);
+  --color-dash-warn-fg: var(--dash-warn-fg);
+  --color-dash-danger: var(--dash-danger);
+  --color-dash-danger-soft: var(--dash-danger-soft);
+  --color-dash-danger-fg: var(--dash-danger-fg);
+  --color-dash-switch: var(--dash-switch);
+  --shadow-dash: var(--dash-shadow);
+}
+
+@keyframes dash-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes dash-modal-in {
+  from { opacity: 0; transform: translateY(12px) scale(0.98); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes dash-toast-in {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  [class*="animate-[dash-"] { animation: none !important; }
+}
