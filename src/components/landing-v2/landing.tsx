@@ -50,35 +50,6 @@ const Arrow = () => (
     <path d="M9 5l7 7-7 7" />
   </svg>
 );
-const Check = () => (
-  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-    <path d="M5 12l5 5 9-10" />
-  </svg>
-);
-const ICONS: Record<string, ReactNode> = {
-  star: <path d="M12 3l2.5 5.5L20 9l-4 4 1 6-5-3-5 3 1-6-4-4 5.5-.5z" />,
-  phone: (
-    <>
-      <rect x="7" y="2" width="10" height="20" rx="3" />
-      <path d="M11 18h2" />
-    </>
-  ),
-  menu: <path d="M4 6h16M4 12h16M4 18h10" />,
-  pin: (
-    <>
-      <path d="M12 21s-7-6.2-7-12a7 7 0 0 1 14 0c0 5.8-7 12-7 12z" />
-      <circle cx="12" cy="9" r="2.5" />
-    </>
-  ),
-  refresh: (
-    <>
-      <path d="M3 12a9 9 0 1 0 3-6.7" />
-      <path d="M3 4v5h5" />
-    </>
-  ),
-  shield: <path d="M12 3l8 3v6c0 4.5-3.4 8.2-8 9-4.6-.8-8-4.5-8-9V6z" />,
-};
-
 export function Landing() {
   const skyRef = useRef<HTMLDivElement>(null);
   const bgRef = useRef<HTMLImageElement>(null);
@@ -288,25 +259,20 @@ export function Landing() {
               <img className="bg" ref={bgRef} src={`${ASSETS}/hero-wide.jpg${V}`} alt="" fetchPriority="high" />
             </picture>
 
-            <div className="over">{h.over}</div>
             <h1 className={`word${wordOut ? " out" : ""}`} aria-label={h.wordLabel}>
               {word}
             </h1>
-            <div className="kick">
-              {h.kick}{" "}
-              <svg viewBox="0 0 60 20" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" aria-hidden="true">
-                <path d="M2 14c14 6 34 2 56-12" />
-              </svg>
-            </div>
+            <div className="kick">{h.kick}</div>
 
             <div className="info">
-              <strong>
+              <p className="punch">
                 <span>{h.punch[0]}</span> <span>{h.punch[1]}</span>
-              </strong>
-              <b>
-                {h.price} <small>{h.per}</small>
-              </b>
-              <span>{h.sub}</span>
+              </p>
+              <p className="sticker" aria-label={`${h.sticker[0]} ${h.sticker[1]}`}>
+                <b>{h.sticker[0]}</b>
+                <small>{h.sticker[1]}</small>
+              </p>
+              <p className="sub">{h.sub}</p>
             </div>
             <AppLink to={site.links.signup} className="cta">
               {h.cta} <Arrow />
@@ -367,65 +333,64 @@ export function Landing() {
       <main>
         <section className="band" id="comment">
           <div className="wrap">
-            <h2>{L.steps.title}</h2>
-            <p className="sub">{L.steps.sub}</p>
-            <div className="steps">
-              {L.steps.items.map((s, n) => (
-                <div className="step" key={s.title}>
-                  <div className="n">{n + 1}</div>
+            <header className="head">
+              <h2>{L.steps.title}</h2>
+              <p>{L.steps.sub}</p>
+            </header>
+            <ol className="timeline">
+              {L.steps.items.map((s) => (
+                <li key={s.title}>
+                  <span className="when">{s.when}</span>
                   <h3>{s.title}</h3>
                   <p>{s.text}</p>
-                </div>
+                </li>
               ))}
-            </div>
+            </ol>
           </div>
         </section>
 
-        <section className="band" style={{ paddingTop: 0 }}>
-          <div className="wrap">
-            <h2>{L.included.title}</h2>
-            <p className="sub">{L.included.sub}</p>
-            <div className="incs">
-              {L.included.items.map((it) => (
-                <div className="inc" key={it.title}>
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
-                    {ICONS[it.icon]}
-                  </svg>
-                  <h3>{it.title}</h3>
-                  <p>{it.text}</p>
-                </div>
-              ))}
-            </div>
-          </div>
-        </section>
-
-        <section className="band" id="tarif" style={{ paddingTop: 0 }}>
+        <section className="band tint" id="tarif">
           <div className="wrap pricing">
-            <div className="pcard">
-              <div className="big">
-                {p.price}
-                <small> {p.per}</small>
-              </div>
-              <div className="old">
-                <s>{p.strike}</s> <b>{p.free}</b>
-              </div>
-              <ul>
-                {p.items.map((it) => (
-                  <li key={it}>
-                    <Check />
-                    {it}
-                  </li>
-                ))}
-              </ul>
+            <header className="head">
+              <h2>{p.title}</h2>
+              <p>{p.sub}</p>
               <AppLink to={site.links.signup} className="cta">
                 {p.cta} <Arrow />
               </AppLink>
-              <p className="note" style={{ marginTop: 14, color: "#3a1f33", opacity: 0.75 }}>
-                {p.note}
-              </p>
+              <aside className="launch">
+                <h3>{p.launch.title}</h3>
+                <p>{p.launch.text}</p>
+              </aside>
+            </header>
+            <div className="billwrap">
+            <div className="bill">
+              <h3>{p.cardTitle}</h3>
+              <ul>
+                {p.items.map((it) => (
+                  <li key={it.label}>
+                    <span>{it.label}</span>
+                    <i aria-hidden="true" />
+                    <b className={it.value === "offerte" ? "free" : undefined}>{it.value}</b>
+                  </li>
+                ))}
+              </ul>
+              <div className="total">
+                <span>{p.total}</span>
+                <p className="sticker">
+                  <b>{p.price}</b>
+                  <small>{p.per}</small>
+                </p>
+              </div>
+              <p className="fine">{p.note}</p>
             </div>
-            <div className="faq" id="faq">
-              <h3>{L.faq.title}</h3>
+            </div>
+          </div>
+        </section>
+
+        <section className="band" id="faq">
+          <div className="wrap faq">
+            <h2>{L.faq.title}</h2>
+            <div>
               {L.faq.items.map((f) => (
                 <details key={f.q}>
                   <summary>{f.q}</summary>
@@ -436,27 +401,23 @@ export function Landing() {
           </div>
         </section>
 
-        <section className="band" id="contact" style={{ paddingTop: 0 }}>
-          <div className="wrap contact">
-            <div>
-              <h2>{c.title}</h2>
-              <p className="sub" style={{ marginBottom: 16 }}>
-                {c.sub}
-              </p>
-              {site.links.email ? (
-                <p className="note">
-                  {c.emailLabel} <a href={`mailto:${site.links.email}`}>{site.links.email}</a>
-                </p>
-              ) : null}
-            </div>
+        <section className="band last" id="contact">
+          <div className="wrap closing">
+            <h2>{c.title}</h2>
+            <p>{c.sub}</p>
             <div className="ctas">
               <AppLink to={site.links.signup} className="cta">
                 {c.cta} <Arrow />
               </AppLink>
-              <AppLink to={site.links.login} className="cta ghost">
+              <AppLink to={site.links.login} className="textlink">
                 {c.login}
               </AppLink>
             </div>
+            {site.links.email ? (
+              <p className="fine">
+                {c.emailLabel} <a href={`mailto:${site.links.email}`}>{site.links.email}</a>
+              </p>
+            ) : null}
           </div>
         </section>
       </main>
@@ -468,7 +429,7 @@ export function Landing() {
         <nav>
           <a href="#comment">Comment ça marche</a>
           <a href="#tarif">Tarif</a>
-          <a href="#faq">FAQ</a>
+          <a href="#faq">Questions</a>
           <AppLink to={site.links.login}>{L.footer.account}</AppLink>
           <Link href="/mentions-legales">{L.footer.legal}</Link>
         </nav>
