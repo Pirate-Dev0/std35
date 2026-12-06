@@ -8,6 +8,26 @@
 /** Préfixe d'URL (GitHub Pages sert le site sous /std35/). Vide sur Cloudflare et en local. */
 export const basePath = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
 
+/** Un avis client affiché dans la section « Avis » de la landing. */
+export type Review = {
+  /** Le texte de l'avis, tel que le client l'a écrit. */
+  quote: string;
+  /** Prénom (et initiale du nom) de la personne. */
+  name: string;
+  /** Son rôle : « Gérante », « Chef et patron »… */
+  role: string;
+  /** Nom du restaurant. */
+  resto: string;
+  /** Ville du restaurant. */
+  city: string;
+  /** Note sur 5 (entier). Laisser vide pour ne pas afficher d'étoiles. */
+  rating?: 1 | 2 | 3 | 4 | 5;
+  /** Photo (portrait ou devanture), carrée, dans public/lp/avis/ : « avis/nom.jpg ». Optionnelle. */
+  photo?: string;
+  /** Adresse du site qu'on a fait pour lui : affiche un lien « Voir son site ». Optionnelle. */
+  url?: string;
+};
+
 export const site = {
   /** Nom provisoire : à changer ici quand le nom définitif est choisi. */
   name: "STD35",
@@ -84,6 +104,20 @@ export const site = {
         title: "Offre de lancement",
         text: "Pour les 10 premiers restaurants : 35\u00a0€ HT/mois bloqué à vie, et rien à payer tant que ton site n'est pas en ligne et validé.",
       },
+    },
+    reviews: {
+      navLabel: "Avis",
+      title: "Ce qu'en disent les restos",
+      sub: "Ils ont confié leur site à STD35.",
+      /** Lien vers les avis Google ou autre page publique d'avis. Laisser vide pour le masquer. */
+      allLink: "",
+      allLabel: "Voir tous les avis",
+      siteLabel: "Voir son site",
+      /**
+       * La section (et son lien dans le menu) n'apparaît que s'il y a au moins un avis.
+       * Le premier est mis en avant en grand. 3 ou 4 au total, c'est l'idéal.
+       */
+      items: [] as Review[],
     },
     faq: {
       title: "Questions",
