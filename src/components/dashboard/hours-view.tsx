@@ -1,13 +1,14 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { ArrowRight, Check, Copy, Plus, X } from "lucide-react";
+import { Copy, Plus, X } from "lucide-react";
 import { useDashboard } from "@/lib/dashboard/store";
 import type { OpeningHour } from "@/lib/dashboard/types";
 import { cn } from "@/lib/utils";
+import { plural } from "./format";
 import { useOverlays } from "./overlays";
 import { formatDayHours, SitePhonePreview } from "./site-phone-preview";
-import { buttonClass, PageHeader, Section, Switch } from "./ui";
+import { buttonClass, PageHeader, SaveBar, Section, SectionTitle, Switch } from "./ui";
 
 /* Les créneaux sont stockés en texte (« 11:45 – 14:30 ») : on les découpe pour les champs heure. */
 function slotParts(slot: string): [string, string] {
@@ -21,6 +22,8 @@ function slotParts(slot: string): [string, string] {
 
 type Service = "lunch" | "dinner";
 
+const SERVICE_LABEL: Record<Service, string> = { lunch: "Midi", dinner: "Soir" };
+
 /** Créneaux proposés quand on rajoute un service. */
 const DEFAULT_SLOTS: Record<Service, string> = { lunch: "12:00 – 14:30", dinner: "19:00 – 22:30" };
 
@@ -33,6 +36,9 @@ function openPicker(e: React.MouseEvent<HTMLInputElement>) {
 }
 
 const DAYS_FR = ["Dimanche", "Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi", "Samedi"];
+
+/** Grille commune aux en-têtes et aux lignes (ordinateur) : jour + interrupteur, midi, soir. */
+const ROW_GRID = "md:grid-cols-[152px_minmax(0,1fr)_minmax(0,1fr)]";
 
 export function HoursView() {
   const { state, updateContent } = useDashboard();
@@ -67,59 +73,38 @@ export function HoursView() {
         i === sourceIndex || row.closed ? row : { ...row, lunch: source.lunch, dinner: source.dinner }
       )
     );
-    flash(`Horaires du ${source.day.toLowerCase()} copiés sur les autres jours ouverts.`);
-  }
-
-  function flash(message: string) {
-    toast(message);
+    toast(`Horaires du ${source.day.toLowerCase()} copiés sur les autres jours ouverts. Pensez à enregistrer.`, "info");
   }
 
   function handleSave() {
     updateContent((prev) => ({ ...prev, hours: draft }));
-    flash("Horaires enregistrés.");
+    toast("Horaires enregistrés.");
   }
 
-  const firstOpenIndex = draft.findIndex((d) => !d.closed);
-  // Champs heure sans bordure, posés dans la pastille bleu clair ; un clic ouvre le sélecteur du navigateur.
+  // Le jour modèle doit avoir au moins un créneau : copier un jour vide effacerait toute la semaine.
+  const firstOpenIndex = draft.findIndex((d) => !d.closed && (d.lunch.trim() !== "" || d.dinner.trim() !== ""));
+  // Champs heure sans bordure, posés dans le créneau ; un clic ouvre le sélecteur du navigateur.
+  // Largeur naturelle (w-auto) : « 11:45 » en 24 h comme « 11:45 AM » en 12 h s'affichent en entier.
   const timeInput =
-    "h-8 w-full min-w-0 cursor-pointer bg-transparent text-center text-[15px] font-semibold text-dash-fg tabular-nums outline-none [&::-webkit-calendar-picker-indicator]:hidden";
+    "h-9 w-auto min-w-0 flex-none cursor-pointer bg-transparent px-1 text-base font-semibold text-dash-fg tabular-nums outline-none sm:text-ui [&::-webkit-calendar-picker-indicator]:hidden";
 
   return (
-    <div className="space-y-12">
+    <div className="space-y-8">
       <PageHeader
         title="Horaires"
-        subtitle={`Ouvert ${openDays} jour${openDays > 1 ? "s" : ""} sur 7. Affichés sur votre site et dans le bloc contact.`}
-        actions={
-          <>
-            {dirty && (
-              <button type="button" onClick={() => setDraft(content.hours)} className={buttonClass("secondary")}>
-                Annuler
-              </button>
-            )}
-            <button type="button" onClick={handleSave} disabled={!dirty} className={buttonClass("primary")}>
-              <Check className="size-4" />
-              Enregistrer
-            </button>
-          </>
-        }
+        subtitle={`Ouvert ${openDays} ${plural(openDays, "jour")} sur 7. Affichés sur votre site et dans le bloc contact.`}
       />
 
-      <div className="grid grid-cols-1 items-start gap-12 lg:grid-cols-[minmax(0,1fr)_288px]">
-        <div className="space-y-12">
-          {/* Semaine type : carte blanche, ombre bleutée, chaque service dans une pastille bleu clair */}
-          <section className="overflow-hidden rounded-[20px] border border-dash-line bg-dash-card shadow-[0_12px_32px_-16px_rgb(31_91_255/0.35)]">
-            <div className="flex flex-wrap items-center justify-between gap-4 border-b border-dash-line px-6 py-4">
-              <div className="flex items-center gap-4">
-                <h2 className="font-wide text-[20px] font-bold text-dash-fg">Semaine type</h2>
-                <span className="rounded-full bg-dash-accent/10 px-2 py-1 text-[13px] font-semibold text-dash-accent tabular-nums">
-                  Ouvert {openDays} j / 7
-                </span>
-              </div>
+      <div className="grid grid-cols-1 items-start gap-10 xl:grid-cols-[minmax(0,1fr)_300px]">
+        <div className="space-y-10">
+          <section className="overflow-hidden rounded-[12px] border border-dash-line bg-dash-card">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-dash-line px-4 py-3 sm:px-5">
+              <SectionTitle>Semaine type</SectionTitle>
               {firstOpenIndex >= 0 && (
                 <button
                   type="button"
                   onClick={() => copyToOpenDays(firstOpenIndex)}
-                  className="inline-flex items-center gap-2 rounded-full px-2 py-1 text-[13px] font-semibold text-dash-accent transition-colors hover:bg-dash-accent/10"
+                  className={buttonClass("secondary", "sm")}
                 >
                   <Copy className="size-4" />
                   Copier le {draft[firstOpenIndex].day.toLowerCase()} partout
@@ -127,23 +112,33 @@ export function HoursView() {
               )}
             </div>
 
-            <ul>
+            {/* En-têtes de colonnes (à partir de la tablette) : « Midi » et « Soir » ne sont plus répétés 12 fois */}
+            <div
+              aria-hidden
+              className={cn(
+                "hidden gap-3 border-b border-dash-line bg-dash-subtle px-5 py-2 text-meta font-semibold text-dash-muted md:grid",
+                ROW_GRID
+              )}
+            >
+              <span>Jour</span>
+              <span>{SERVICE_LABEL.lunch}</span>
+              <span>{SERVICE_LABEL.dinner}</span>
+            </div>
+
+            <ul className="divide-y divide-dash-line">
               {draft.map((row, index) => {
                 const isToday = row.day === todayName;
                 return (
                   <li
                     key={row.day}
-                    className={cn(
-                      "grid grid-cols-1 gap-4 border-b border-dash-line px-6 py-4 last:border-b-0 md:grid-cols-[160px_1fr] md:items-center",
-                      isToday && "bg-dash-accent/[0.04]"
-                    )}
+                    className={cn("grid grid-cols-1 gap-3 px-4 py-3 sm:px-5 md:items-center", ROW_GRID)}
                   >
-                    <div className="flex items-center justify-between gap-4 md:justify-start">
-                      <div className="w-24">
-                        <p className={cn("text-[15px] font-semibold", row.closed ? "text-dash-faint" : "text-dash-fg")}>
+                    <div className="flex items-center justify-between gap-3 md:pr-3">
+                      <div className="min-w-0">
+                        <p className={cn("text-ui font-semibold", row.closed ? "text-dash-muted" : "text-dash-fg")}>
                           {row.day}
                         </p>
-                        {isToday && <p className="text-[13px] font-semibold text-dash-accent">Aujourd&apos;hui</p>}
+                        {isToday && <p className="text-meta text-dash-muted">Aujourd&apos;hui</p>}
                       </div>
                       <Switch
                         checked={!row.closed}
@@ -153,64 +148,62 @@ export function HoursView() {
                     </div>
 
                     {row.closed ? (
-                      <div>
-                        <span className="inline-flex h-10 items-center rounded-[12px] bg-dash-subtle px-4 text-[15px] text-dash-faint">
-                          Fermé toute la journée
-                        </span>
-                      </div>
+                      <p className="flex h-10 items-center text-ui text-dash-muted md:col-span-2">
+                        Fermé toute la journée
+                      </p>
                     ) : (
-                      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                        {(["lunch", "dinner"] as Service[]).map((service) => {
-                          const [from, to] = slotParts(row[service]);
-                          const label = service === "lunch" ? "Midi" : "Soir";
-                          if (!from && !to) {
-                            return (
-                              <button
-                                key={service}
-                                type="button"
-                                onClick={() => patchDay(index, { [service]: DEFAULT_SLOTS[service] })}
-                                className="inline-flex h-12 items-center justify-center gap-2 rounded-[12px] border border-dashed border-dash-accent/40 text-[13px] font-semibold text-dash-accent transition-colors hover:bg-dash-accent/[0.06]"
-                              >
-                                <Plus className="size-4" />
-                                Ajouter le service du {label.toLowerCase()}
-                              </button>
-                            );
-                          }
+                      (["lunch", "dinner"] as Service[]).map((service) => {
+                        const [from, to] = slotParts(row[service]);
+                        const label = SERVICE_LABEL[service];
+                        if (!from && !to) {
                           return (
-                            <div
+                            <button
                               key={service}
-                              className="group flex h-12 items-center gap-2 rounded-[12px] bg-dash-accent/[0.08] pr-2 pl-4 focus-within:ring-2 focus-within:ring-dash-accent/40"
+                              type="button"
+                              onClick={() => patchDay(index, { [service]: DEFAULT_SLOTS[service] })}
+                              className="inline-flex h-11 items-center justify-center gap-2 rounded-[8px] border border-dashed border-dash-line-strong text-ui font-medium text-dash-muted transition-colors hover:border-dash-fg hover:text-dash-fg sm:h-10"
                             >
-                              <span className="w-8 shrink-0 text-[13px] font-semibold text-dash-accent">{label}</span>
-                              <input
-                                type="time"
-                                aria-label={`${row.day} ${label.toLowerCase()}, ouverture`}
-                                value={from}
-                                onChange={(e) => setSlot(index, service, 0, e.target.value)}
-                                onClick={openPicker}
-                                className={timeInput}
-                              />
-                              <ArrowRight className="size-4 shrink-0 text-dash-accent/60" />
-                              <input
-                                type="time"
-                                aria-label={`${row.day} ${label.toLowerCase()}, fermeture`}
-                                value={to}
-                                onChange={(e) => setSlot(index, service, 1, e.target.value)}
-                                onClick={openPicker}
-                                className={timeInput}
-                              />
-                              <button
-                                type="button"
-                                onClick={() => patchDay(index, { [service]: "" })}
-                                aria-label={`Retirer le service du ${label.toLowerCase()} du ${row.day.toLowerCase()}`}
-                                className="flex size-8 shrink-0 items-center justify-center rounded-full text-dash-accent/50 transition-colors hover:bg-dash-accent/10 hover:text-dash-accent"
-                              >
-                                <X className="size-4" />
-                              </button>
-                            </div>
+                              <Plus className="size-4" />
+                              Ajouter le {label.toLowerCase()}
+                            </button>
                           );
-                        })}
-                      </div>
+                        }
+                        return (
+                          <div
+                            key={service}
+                            className="flex h-11 items-center gap-1 rounded-[8px] border border-dash-line bg-dash-subtle pr-1 pl-3 transition-[border-color,box-shadow] focus-within:border-dash-accent focus-within:ring-4 focus-within:ring-dash-accent/15 sm:h-10"
+                          >
+                            <span className="w-10 shrink-0 text-meta font-semibold text-dash-muted md:hidden">{label}</span>
+                            <input
+                              type="time"
+                              aria-label={`${row.day} ${label.toLowerCase()}, ouverture`}
+                              value={from}
+                              onChange={(e) => setSlot(index, service, 0, e.target.value)}
+                              onClick={openPicker}
+                              className={timeInput}
+                            />
+                            <span aria-hidden className="text-ui text-dash-faint">
+                              –
+                            </span>
+                            <input
+                              type="time"
+                              aria-label={`${row.day} ${label.toLowerCase()}, fermeture`}
+                              value={to}
+                              onChange={(e) => setSlot(index, service, 1, e.target.value)}
+                              onClick={openPicker}
+                              className={timeInput}
+                            />
+                            <button
+                              type="button"
+                              onClick={() => patchDay(index, { [service]: "" })}
+                              aria-label={`Retirer le service du ${label.toLowerCase()} du ${row.day.toLowerCase()}`}
+                              className="ml-auto flex size-8 shrink-0 items-center justify-center rounded-full text-dash-muted transition-colors hover:bg-dash-hover hover:text-dash-fg"
+                            >
+                              <X className="size-4" />
+                            </button>
+                          </div>
+                        );
+                      })
                     )}
                   </li>
                 );
@@ -222,19 +215,26 @@ export function HoursView() {
             title="Fermeture exceptionnelle ou congés"
             hint="Jours fériés, vacances, travaux : prévenez-nous et on ajoute un bandeau d'information sur votre site."
           >
-            <button type="button" onClick={() => openModificationModal("Bandeau de fermeture exceptionnelle")} className={buttonClass("secondary")}>
+            <button
+              type="button"
+              onClick={() => openModificationModal("Bandeau de fermeture exceptionnelle")}
+              className={buttonClass("secondary")}
+            >
               Prévenir STD35
             </button>
           </Section>
         </div>
 
-        <aside className="lg:sticky lg:top-24">
+        {/* Aperçu en direct, sur grand écran seulement (sur mobile, c'est un téléphone dans un téléphone) */}
+        <aside className="hidden xl:sticky xl:top-6 xl:block">
           <SitePhonePreview client={client} content={{ ...content, hours: draft }} initialTab="horaires" />
-          <p className="mt-4 text-center text-[13px] text-dash-muted">
+          <p className="mt-3 text-center text-meta text-dash-muted">
             {dirty ? "Vos changements, pas encore enregistrés" : "Ce que voient vos clients"}
           </p>
         </aside>
       </div>
+
+      <SaveBar visible={dirty} onSave={handleSave} onDiscard={() => setDraft(content.hours)} />
     </div>
   );
 }

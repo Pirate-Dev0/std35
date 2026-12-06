@@ -2,7 +2,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useState } from "react";
 
-/** Thème clair / sombre de l'espace client (bouton lune de la barre latérale + Paramètres). */
+/** Thème clair / sombre de l'espace client (réglé dans Paramètres, gardé dans ce navigateur). */
 type DashTheme = "light" | "dark";
 
 const STORAGE_KEY = "std35_dash_theme";

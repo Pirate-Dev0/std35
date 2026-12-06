@@ -87,9 +87,9 @@ export function SitePreviewCanvas({
 
   return (
     <>
-      <div className={cn("flex flex-col overflow-hidden rounded-[16px] border border-dash-line bg-dash-subtle", className)}>
+      <div className={cn("flex flex-col overflow-hidden rounded-[12px] border border-dash-line bg-dash-subtle", className)}>
         {/* Barre d'outils du plan */}
-        <div className="flex items-center justify-between gap-2 border-b border-dash-line bg-dash-surface px-2 py-2">
+        <div className="flex items-center justify-between gap-2 border-b border-dash-line bg-dash-surface px-2 py-1.5">
           <DevicePicker device={device} onChange={setDevice} />
           <button
             type="button"
@@ -167,7 +167,7 @@ function DevicePicker({ device, onChange }: { device: Device; onChange: (d: Devi
             onClick={() => onChange(d.key)}
             className={cn(
               "flex size-8 items-center justify-center rounded-[8px] transition-colors",
-              active ? "bg-dash-accent text-white" : "text-dash-muted hover:bg-dash-accent/10 hover:text-dash-accent"
+              active ? "bg-dash-hover text-dash-fg" : "text-dash-muted hover:bg-dash-hover hover:text-dash-fg"
             )}
           >
             <Icon className="size-4" />
@@ -303,7 +303,7 @@ function FullscreenPreview({
         <div className={cn("pointer-events-auto flex items-center gap-4", closing ? leave : enter)}>
           {small && <ArrowButton side="left" onClick={() => go(-1)} small />}
           <div className="flex flex-col items-center gap-2">
-            <span className="text-[15px] font-semibold text-dash-fg">{DEVICES[index].label}</span>
+            <span className="text-ui font-semibold text-dash-fg">{DEVICES[index].label}</span>
             <span className="flex gap-2">
               {DEVICES.map((d, i) => (
                 <span

@@ -1,44 +1,33 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
+  ArrowUpRight,
   Clock,
   CreditCard,
-  FileText,
   House,
   LogOut,
-  Moon,
   NotebookText,
   PencilLine,
   Settings,
-  UserRound,
   Store,
-  Sun,
   X,
 } from "lucide-react";
 import { Logo } from "@/components/brand/logo";
 import { useDashboard } from "@/lib/dashboard/store";
-import type { BusinessType } from "@/lib/dashboard/types";
 import { cn } from "@/lib/utils";
 import { OverlaysProvider } from "./overlays";
+import { getSiteStageMeta } from "./status-meta";
 import { DashThemeProvider, useDashTheme } from "./theme";
+import { iconButtonClass, TONE_DOT } from "./ui";
 
 type NavItem = {
   href: string;
   label: string;
   icon: React.ComponentType<{ className?: string; strokeWidth?: number }>;
   exact?: boolean;
-};
-
-const BUSINESS_LABELS: Record<BusinessType, string> = {
-  restaurant: "Restaurant",
-  cafe: "Café",
-  boulangerie: "Boulangerie",
-  coiffeur: "Salon",
-  artisan: "Artisan",
-  commerce: "Commerce",
 };
 
 const OVERVIEW: NavItem = {
@@ -48,24 +37,21 @@ const OVERVIEW: NavItem = {
   exact: true,
 };
 
-const RESTAURANT_NAV: NavItem[] = [
+/** Ce que le client gère lui-même, plus ses demandes de design. */
+const SITE_NAV: NavItem[] = [
   { href: "/dashboard/menu", label: "Menu", icon: NotebookText },
   { href: "/dashboard/horaires", label: "Horaires", icon: Clock },
   { href: "/dashboard/infos", label: "Infos & photos", icon: Store },
   { href: "/dashboard/modifications", label: "Modifications", icon: PencilLine },
 ];
 
-const WALLET_NAV: NavItem[] = [
-  { href: "/dashboard/factures", label: "Factures", icon: FileText },
-  { href: "/dashboard/paiement", label: "Moyens de paiement", icon: CreditCard },
+const ACCOUNT_NAV: NavItem[] = [
+  { href: "/dashboard/abonnement", label: "Abonnement", icon: CreditCard },
+  { href: "/dashboard/parametres", label: "Paramètres", icon: Settings },
 ];
 
-const WORKSPACE_NAV: NavItem[] = [{ href: "/dashboard/profil", label: "Profil", icon: UserRound }];
-
-/** Dans la catégorie Compte, après Profil. */
-const SETTINGS_NAV: NavItem = { href: "/dashboard/parametres", label: "Paramètres", icon: Settings };
-
-const ALL_NAV = [OVERVIEW, ...RESTAURANT_NAV, ...WALLET_NAV, ...WORKSPACE_NAV, SETTINGS_NAV];
+/** Largeur de la barre latérale (ordinateur) : reprise par la barre d'enregistrement (ui.tsx). */
+const SIDEBAR_W = "w-60";
 
 function initials(value: string) {
   return value
@@ -87,14 +73,27 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
 
 function ShellInner({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
-  const { state, quotaRemainingToday } = useDashboard();
-  const { theme, toggleTheme } = useDashTheme();
+  const { state } = useDashboard();
+  const { theme } = useDashTheme();
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
+
+  // Tiroir mobile : Échap le ferme, la page ne défile plus derrière.
+  useEffect(() => {
+    if (!mobileNavOpen) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setMobileNavOpen(false);
+    document.addEventListener("keydown", onKey);
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.body.style.overflow = prevOverflow;
+    };
+  }, [mobileNavOpen]);
 
   // L'écran de connexion par lien magique s'affiche en pleine page épurée, sans barre latérale.
   if (pathname?.endsWith("/connexion")) {
     return (
-      <div id="dash-root" className="light relative z-[60] min-h-screen bg-white text-neutral-950">
+      <div id="dash-root" className="dash-light light relative z-[60] min-h-screen bg-dash-surface text-dash-fg antialiased">
         {children}
       </div>
     );
@@ -106,9 +105,9 @@ function ShellInner({ children }: { children: React.ReactNode }) {
   const isActive = (item: NavItem) =>
     item.exact ? normalizedPath === item.href : normalizedPath.startsWith(item.href);
 
-  const currentItem = ALL_NAV.find(isActive) ?? OVERVIEW;
   const { client } = state;
-  const businessLabel = BUSINESS_LABELS[client.businessType];
+  const stage = getSiteStageMeta(client.siteStatus);
+  const siteUrl = client.siteStatus === "live" ? `https://${client.liveDomain}` : client.previewUrl;
   const themeClass = theme === "dark" ? "dash-dark" : "dash-light";
 
   const navLink = (item: NavItem) => {
@@ -121,98 +120,99 @@ function ShellInner({ children }: { children: React.ReactNode }) {
         onClick={() => setMobileNavOpen(false)}
         aria-current={active ? "page" : undefined}
         className={cn(
-          "flex h-9 items-center gap-2 rounded-[8px] px-2 text-[15px] transition-colors",
-          active
-            ? "bg-dash-accent/10 font-semibold text-dash-accent"
-            : "text-dash-fg-2 hover:bg-dash-hover/60 hover:text-dash-fg"
+          "flex h-9 items-center gap-2.5 rounded-[8px] px-2.5 text-ui font-medium transition-colors",
+          active ? "bg-dash-accent/10 text-dash-accent-fg" : "text-dash-fg-2 hover:bg-dash-hover hover:text-dash-fg"
         )}
       >
         <Icon
           strokeWidth={active ? 2.25 : 1.75}
-          className={cn("size-[18px] shrink-0", active ? "text-dash-accent" : "text-dash-muted")}
+          className={cn("size-4 shrink-0", active ? "text-dash-accent-fg" : "text-dash-muted")}
         />
-        <span className="flex-1">{item.label}</span>
-        {item.href === "/dashboard/modifications" && quotaRemainingToday > 0 && (
-          <span
-            title="Demandes de modification disponibles aujourd'hui"
-            className="flex size-6 items-center justify-center rounded-full bg-dash-accent text-[13px] font-semibold text-white tabular-nums"
-          >
-            {quotaRemainingToday}
-          </span>
-        )}
+        {item.label}
       </Link>
     );
   };
 
-  const sectionLabel = (label: string) => (
-    <p className="px-2 pt-4 pb-1 text-[13px] font-semibold text-dash-muted">{label}</p>
+  const groupLabel = (label: string) => (
+    <p className="px-2.5 pb-1 text-meta font-medium text-dash-muted">{label}</p>
   );
 
   const sidebarContent = (
-    <div className="flex h-full flex-col overflow-hidden px-4 py-6">
-      {/* Marque + bascule clair / sombre */}
-      <div className="flex items-center justify-between px-2">
+    <div className="flex h-full flex-col overflow-y-auto px-3 pt-4 pb-3">
+      {/* Marque */}
+      <div className="flex h-10 items-center justify-between pl-2.5">
         <Link href="/dashboard" onClick={() => setMobileNavOpen(false)} aria-label="STD35, vue d'ensemble">
-          <Logo tone={theme === "dark" ? "dark" : "light"} className="h-8 w-auto" />
+          <Logo tone={theme === "dark" ? "dark" : "light"} className="h-7 w-auto" />
         </Link>
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={toggleTheme}
-            aria-label={theme === "dark" ? "Passer en mode clair" : "Passer en mode sombre"}
-            className="flex size-8 items-center justify-center rounded-full text-dash-muted transition-colors hover:bg-dash-hover hover:text-dash-fg"
-          >
-            {theme === "dark" ? <Sun className="size-4" /> : <Moon className="size-4" />}
-          </button>
-          <button
-            type="button"
-            onClick={() => setMobileNavOpen(false)}
-            className="flex size-8 items-center justify-center rounded-full text-dash-muted hover:bg-dash-hover lg:hidden"
-            aria-label="Fermer le menu"
-          >
-            <X className="size-4" />
-          </button>
-        </div>
+        <button
+          type="button"
+          onClick={() => setMobileNavOpen(false)}
+          className={cn(iconButtonClass(), "lg:hidden")}
+          aria-label="Fermer le menu"
+        >
+          <X className="size-4" />
+        </button>
       </div>
 
-      {/* Le commerce */}
-      <Link
-        href="/dashboard/infos"
-        onClick={() => setMobileNavOpen(false)}
-        className="mt-4 block rounded-[8px] p-2 transition-colors hover:bg-dash-hover/60"
-      >
-        <span className="block truncate text-[15px] font-semibold text-dash-fg">{client.businessName}</span>
-        <span className="block truncate text-[13px] text-dash-muted">
-          {businessLabel} · {client.city}
-        </span>
-      </Link>
+      {/* Le commerce : son état et un accès direct au site, depuis toutes les pages */}
+      <div className="mt-4 flex items-center gap-2 rounded-[12px] border border-dash-line bg-dash-card py-2 pr-1.5 pl-3">
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-ui font-semibold text-dash-fg">{client.businessName}</p>
+          <p className="flex items-center gap-1.5 truncate text-meta text-dash-muted">
+            <span className={cn("size-1.5 shrink-0 rounded-full", TONE_DOT[stage.tone])} />
+            {stage.label}
+          </p>
+        </div>
+        <a
+          href={siteUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label="Voir mon site (nouvel onglet)"
+          title="Voir mon site"
+          className={iconButtonClass()}
+        >
+          <ArrowUpRight className="size-4" />
+        </a>
+      </div>
 
       {/* Navigation principale */}
-      <nav className="mt-2" aria-label="Navigation espace client">
-        {navLink(OVERVIEW)}
-
-        {sectionLabel(businessLabel)}
-        <div>{RESTAURANT_NAV.map(navLink)}</div>
-
-        {sectionLabel("Portefeuille")}
-        <div>{WALLET_NAV.map(navLink)}</div>
-
-        {sectionLabel("Compte")}
+      <nav className="mt-5 space-y-5" aria-label="Navigation espace client">
+        <div>{navLink(OVERVIEW)}</div>
         <div>
-          {WORKSPACE_NAV.map(navLink)}
-          {navLink(SETTINGS_NAV)}
+          {groupLabel("Mon site")}
+          {SITE_NAV.map(navLink)}
+        </div>
+        <div>
+          {groupLabel("Compte")}
+          {ACCOUNT_NAV.map(navLink)}
         </div>
       </nav>
 
-      {/* Déconnexion seule, tout en bas */}
-      <div className="mt-auto pt-4">
-        <Link
-          href="/dashboard/connexion"
-          className="flex h-9 items-center gap-2 rounded-[8px] px-2 text-[15px] font-medium text-dash-danger-fg transition-colors hover:bg-dash-danger-soft"
-        >
-          <LogOut strokeWidth={1.75} className="size-[18px] shrink-0" />
-          Déconnexion
-        </Link>
+      {/* Compte, tout en bas : qui est connecté, et la déconnexion (en gris : rien de dangereux) */}
+      <div className="mt-auto border-t border-dash-line pt-3">
+        <div className="flex items-center gap-1">
+          <Link
+            href="/dashboard/parametres"
+            onClick={() => setMobileNavOpen(false)}
+            className="flex min-w-0 flex-1 items-center gap-2.5 rounded-[8px] p-1.5 transition-colors hover:bg-dash-hover"
+          >
+            <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-dash-hover text-meta font-semibold text-dash-fg">
+              {initials(client.ownerName)}
+            </span>
+            <span className="min-w-0">
+              <span className="block truncate text-ui font-medium text-dash-fg">{client.ownerName}</span>
+              <span className="block truncate text-meta text-dash-muted">{client.email}</span>
+            </span>
+          </Link>
+          <Link
+            href="/dashboard/connexion"
+            aria-label="Se déconnecter"
+            title="Se déconnecter"
+            className={iconButtonClass()}
+          >
+            <LogOut className="size-4" />
+          </Link>
+        </div>
       </div>
     </div>
   );
@@ -220,56 +220,56 @@ function ShellInner({ children }: { children: React.ReactNode }) {
   return (
     <div id="dash-root" className={cn(themeClass, "light relative z-[60] min-h-screen bg-dash-surface text-dash-fg antialiased")}>
       <OverlaysProvider>
-        {/* Barre latérale fixe (ordinateur) */}
-        <aside className="fixed inset-y-0 left-0 z-30 hidden w-[256px] border-r border-dash-line bg-dash-surface lg:block">
+        {/* Barre latérale fixe (ordinateur) : pas de barre du haut, le contenu commence en haut de l'écran */}
+        <aside className={cn("fixed inset-y-0 left-0 z-30 hidden border-r border-dash-line bg-dash-surface lg:block", SIDEBAR_W)}>
           {sidebarContent}
         </aside>
 
         {/* Tiroir mobile */}
         {mobileNavOpen && (
-          <div className="fixed inset-0 z-50 lg:hidden">
-            <div className="fixed inset-0 bg-black/40" onClick={() => setMobileNavOpen(false)} />
-            <aside className="fixed inset-y-0 left-0 z-10 w-[280px] border-r border-dash-line bg-dash-surface">
+          <div className="fixed inset-0 z-50 lg:hidden" role="dialog" aria-modal="true" aria-label="Navigation">
+            <div
+              className="fixed inset-0 animate-[dash-fade-in_.18s_ease-out] bg-black/40"
+              onClick={() => setMobileNavOpen(false)}
+            />
+            <aside className="fixed inset-y-0 left-0 z-10 w-[288px] max-w-[85vw] animate-[dash-drawer-in_.22s_cubic-bezier(.16,1,.3,1)] border-r border-dash-line bg-dash-surface">
               {sidebarContent}
             </aside>
           </div>
         )}
 
-        <div className="flex min-h-screen flex-col lg:pl-[256px]">
-          {/* Barre du haut : fil d'Ariane + compte */}
-          <header className="sticky top-0 z-20 flex h-16 items-center justify-between gap-4 border-b border-dash-line bg-dash-surface px-4 sm:px-6 lg:px-12">
-            <div className="flex min-w-0 items-center gap-4">
-              <button
-                type="button"
-                onClick={() => setMobileNavOpen(true)}
-                className="-ml-2 flex size-10 items-center justify-center rounded-full text-dash-fg transition-colors active:bg-dash-hover lg:hidden"
-                aria-label="Ouvrir la navigation"
-              >
-                {/* Deux traits arrondis, celui du bas plus court : plus léger que les trois barres classiques. */}
-                <svg viewBox="0 0 24 24" fill="none" aria-hidden="true" className="size-6">
-                  <path d="M4 8.5h16" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" />
-                  <path d="M4 15.5h10" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" />
-                </svg>
-              </button>
-              <p className="truncate text-[13px]">
-                <span className="text-dash-muted">Espace client</span>
-                <span className="mx-2 text-dash-faint">/</span>
-                <span className="font-semibold text-dash-fg">{currentItem.label}</span>
-              </p>
-            </div>
-
-            <Link
-              href="/dashboard/profil"
-              aria-label="Mon compte"
-              title={`${client.ownerName} · ${client.email}`}
-              className="flex size-10 shrink-0 items-center justify-center rounded-full bg-dash-hover text-[13px] font-semibold text-dash-fg transition-colors hover:bg-dash-line"
+        <div className="flex min-h-screen flex-col lg:pl-60">
+          {/* Barre du haut, mobile seulement : menu, logo, compte */}
+          <header className="sticky top-0 z-20 flex h-14 items-center justify-between gap-2 border-b border-dash-line bg-dash-surface px-2 lg:hidden">
+            <button
+              type="button"
+              onClick={() => setMobileNavOpen(true)}
+              className="flex size-10 items-center justify-center rounded-full text-dash-fg transition-colors active:bg-dash-hover"
+              aria-label="Ouvrir la navigation"
+              aria-expanded={mobileNavOpen}
             >
-              {initials(client.ownerName)}
+              {/* Deux traits arrondis, celui du bas plus court : plus léger que les trois barres classiques. */}
+              <svg viewBox="0 0 24 24" fill="none" aria-hidden="true" className="size-6">
+                <path d="M4 8.5h16" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" />
+                <path d="M4 15.5h10" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" />
+              </svg>
+            </button>
+            <Link href="/dashboard" aria-label="STD35, vue d'ensemble">
+              <Logo tone={theme === "dark" ? "dark" : "light"} className="h-6 w-auto" />
+            </Link>
+            <Link
+              href="/dashboard/parametres"
+              aria-label="Mon compte"
+              className="flex size-10 items-center justify-center rounded-full"
+            >
+              <span className="flex size-8 items-center justify-center rounded-full bg-dash-hover text-meta font-semibold text-dash-fg">
+                {initials(client.ownerName)}
+              </span>
             </Link>
           </header>
 
-          <main className="w-full flex-1 px-4 py-8 sm:px-6 sm:py-12 lg:px-12">
-            <div className="w-full max-w-[1120px]">{children}</div>
+          <main className="w-full flex-1 px-4 pt-6 pb-12 sm:px-6 sm:pt-8 lg:px-10 lg:pt-10">
+            <div className="mx-auto w-full max-w-[1200px]">{children}</div>
           </main>
         </div>
       </OverlaysProvider>
