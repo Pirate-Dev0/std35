@@ -135,12 +135,15 @@ export function Segmented<T extends string>({
   onChange,
   options,
   className,
+  itemClassName,
   ariaLabel,
 }: {
   value: T;
   onChange: (value: T) => void;
   options: { value: T; label: React.ReactNode }[];
   className?: string;
+  /** Classes en plus sur chaque pastille (ex. plus d'espace intérieur). */
+  itemClassName?: string;
   ariaLabel?: string;
 }) {
   return (
@@ -158,7 +161,8 @@ export function Segmented<T extends string>({
               "h-8 rounded-full border px-4 text-[13px] font-semibold whitespace-nowrap transition-colors",
               active
                 ? "border-dash-accent bg-dash-accent text-white"
-                : "border-dash-line text-dash-muted hover:border-dash-accent hover:text-dash-accent"
+                : "border-dash-line text-dash-muted hover:border-dash-accent hover:text-dash-accent",
+              itemClassName
             )}
           >
             {opt.label}

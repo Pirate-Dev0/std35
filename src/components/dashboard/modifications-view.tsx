@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Paperclip, Plus } from "lucide-react";
 import { DAILY_MODIFICATION_LIMIT } from "@/lib/dashboard/mock-data";
 import { useDashboard } from "@/lib/dashboard/store";
+import { cn } from "@/lib/utils";
 import type { ModificationStatus } from "@/lib/dashboard/types";
 import { useOverlays } from "./overlays";
 import { MODIFICATION_CATEGORY_META, MODIFICATION_STATUS_META } from "./status-meta";
@@ -36,7 +37,7 @@ export function ModificationsView() {
         title="Modifications"
         subtitle={`${DAILY_MODIFICATION_LIMIT} demandes comprises chaque jour. Le compteur repart à zéro à minuit.`}
         actions={
-          <button type="button" onClick={() => openModificationModal()} className={buttonClass("primary")}>
+          <button type="button" onClick={() => openModificationModal()} className={cn(buttonClass("primary"), "h-12 w-full sm:h-10 sm:w-auto")}>
             <Plus className="size-4" />
             Nouvelle demande
           </button>
@@ -77,6 +78,8 @@ export function ModificationsView() {
         <div className="flex flex-col justify-between gap-4 border-b-2 border-dash-fg pb-2 sm:flex-row sm:items-end">
           <h2 className="font-wide text-[20px] font-bold text-dash-fg">Historique</h2>
           <Segmented
+            className="justify-center gap-3 sm:justify-start"
+            itemClassName="px-5"
             ariaLabel="Filtrer les demandes"
             value={filter}
             onChange={setFilter}

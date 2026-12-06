@@ -98,10 +98,10 @@ export function InfosView() {
         subtitle="Le haut de votre site, vos coordonnées et vos vraies photos."
         actions={
           <>
-            <button type="button" onClick={() => handleSave(false)} className={buttonClass("secondary")}>
+            <button type="button" onClick={() => handleSave(false)} className={cn(buttonClass("secondary"), "h-12 sm:h-10")}>
               Enregistrer
             </button>
-            <button type="button" onClick={() => handleSave(true)} className={buttonClass("primary")}>
+            <button type="button" onClick={() => handleSave(true)} className={cn(buttonClass("primary"), "h-12 flex-1 sm:h-10 sm:flex-none")}>
               <Send className="size-4" />
               Transmettre à STD35
             </button>
