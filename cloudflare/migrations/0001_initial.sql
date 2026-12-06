@@ -1,14 +1,66 @@
 -- Schéma Cloudflare D1 (SQLite) pour l'Espace Client STD35
--- Commandes de déploiement :
---   wrangler d1 create std35-db
---   wrangler d1 execute std35-db --file=./cloudflare/schema.sql
+-- Appliqué avec les migrations Wrangler (dossier cloudflare/migrations, voir wrangler.jsonc) :
+--   npm run db:migrate:local   (base locale de développement)
+--   npm run db:migrate:remote  (base de production std35-db)
 
-PRAGMA foreign_keys = ON;
 
--- 1. Comptes clients (commerces abonnés STD35)
+-- 0. Comptes de connexion (tables de Better Auth, noms de colonnes imposés par la librairie)
+--    Généré avec getMigrations() de better-auth (email + mot de passe, Google).
+CREATE TABLE IF NOT EXISTS "user" (
+  "id" TEXT NOT NULL PRIMARY KEY,
+  "name" TEXT NOT NULL,
+  "email" TEXT NOT NULL UNIQUE,
+  "emailVerified" INTEGER NOT NULL,
+  "image" TEXT,
+  "createdAt" DATE NOT NULL,
+  "updatedAt" DATE NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS "session" (
+  "id" TEXT NOT NULL PRIMARY KEY,
+  "expiresAt" DATE NOT NULL,
+  "token" TEXT NOT NULL UNIQUE,
+  "createdAt" DATE NOT NULL,
+  "updatedAt" DATE NOT NULL,
+  "ipAddress" TEXT,
+  "userAgent" TEXT,
+  "userId" TEXT NOT NULL REFERENCES "user" ("id") ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS "account" (
+  "id" TEXT NOT NULL PRIMARY KEY,
+  "accountId" TEXT NOT NULL,
+  "providerId" TEXT NOT NULL, -- 'credential' (email + mot de passe) | 'google'
+  "userId" TEXT NOT NULL REFERENCES "user" ("id") ON DELETE CASCADE,
+  "accessToken" TEXT,
+  "refreshToken" TEXT,
+  "idToken" TEXT,
+  "accessTokenExpiresAt" DATE,
+  "refreshTokenExpiresAt" DATE,
+  "scope" TEXT,
+  "password" TEXT,
+  "createdAt" DATE NOT NULL,
+  "updatedAt" DATE NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS "verification" (
+  "id" TEXT NOT NULL PRIMARY KEY,
+  "identifier" TEXT NOT NULL,
+  "value" TEXT NOT NULL,
+  "expiresAt" DATE NOT NULL,
+  "createdAt" DATE NOT NULL,
+  "updatedAt" DATE NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS "session_userId_idx" ON "session" ("userId");
+CREATE INDEX IF NOT EXISTS "account_userId_idx" ON "account" ("userId");
+CREATE INDEX IF NOT EXISTS "verification_identifier_idx" ON "verification" ("identifier");
+
+-- 1. Fiches commerce (1 par compte, créée à l'onboarding après l'inscription)
+--    L'email et le nom de connexion vivent dans "user".
 CREATE TABLE IF NOT EXISTS clients (
   id TEXT PRIMARY KEY,
-  email TEXT NOT NULL UNIQUE,
+  user_id TEXT NOT NULL UNIQUE REFERENCES "user" ("id") ON DELETE CASCADE,
   owner_name TEXT NOT NULL,
   business_name TEXT NOT NULL,
   business_type TEXT NOT NULL, -- 'restaurant' | 'cafe' | 'boulangerie' | 'coiffeur' | 'artisan' | 'commerce'
@@ -27,25 +79,14 @@ CREATE TABLE IF NOT EXISTS clients (
   stripe_customer_id TEXT,
   stripe_subscription_id TEXT,
   payment_method_label TEXT,
-  commitment_start_date TEXT NOT NULL, -- ISO YYYY-MM-DD
+  commitment_start_date TEXT,          -- ISO YYYY-MM-DD, vide tant que l'abonnement n'a pas démarré
   commitment_months INTEGER NOT NULL DEFAULT 12,
-  next_billing_date TEXT NOT NULL,     -- ISO YYYY-MM-DD
+  next_billing_date TEXT,              -- ISO YYYY-MM-DD, vide tant que l'abonnement n'a pas démarré
   created_at TEXT NOT NULL DEFAULT (datetime('now')),
   updated_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
 
--- 2. Jetons de connexion par lien magique (Cloudflare Workers + Resend/MailChannels)
-CREATE TABLE IF NOT EXISTS magic_links (
-  token_hash TEXT PRIMARY KEY,
-  client_id TEXT NOT NULL REFERENCES clients(id) ON DELETE CASCADE,
-  expires_at TEXT NOT NULL,
-  used_at TEXT,
-  created_at TEXT NOT NULL DEFAULT (datetime('now'))
-);
-
-CREATE INDEX IF NOT EXISTS idx_magic_links_client ON magic_links(client_id);
-
--- 3. Contenu du site envoyé par le commerçant (1 fiche structurée par client)
+-- 2. Contenu du site envoyé par le commerçant (1 fiche structurée par client)
 CREATE TABLE IF NOT EXISTS site_contents (
   client_id TEXT PRIMARY KEY REFERENCES clients(id) ON DELETE CASCADE,
   tagline TEXT NOT NULL DEFAULT '',
@@ -63,7 +104,7 @@ CREATE TABLE IF NOT EXISTS site_contents (
   updated_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
 
--- 4. Fichiers médias stockés sur Cloudflare R2 (logo, photos réelles, PDF carte)
+-- 3. Fichiers médias stockés sur Cloudflare R2 (logo, photos réelles, PDF carte)
 CREATE TABLE IF NOT EXISTS media_assets (
   id TEXT PRIMARY KEY,
   client_id TEXT NOT NULL REFERENCES clients(id) ON DELETE CASCADE,
@@ -79,11 +120,12 @@ CREATE TABLE IF NOT EXISTS media_assets (
 
 CREATE INDEX IF NOT EXISTS idx_media_client ON media_assets(client_id, kind);
 
--- 5. Demandes de modification mensuelles (1 incluse / mois : menu, horaires, photos)
+-- 4. Demandes de modification (3 par jour, design ou code du site)
 CREATE TABLE IF NOT EXISTS modification_requests (
   id TEXT PRIMARY KEY,
   client_id TEXT NOT NULL REFERENCES clients(id) ON DELETE CASCADE,
-  billing_month TEXT NOT NULL, -- 'YYYY-MM' (facturation) ; quota = 3 demandes par jour, calculé sur created_at
+  billing_month TEXT NOT NULL, -- 'YYYY-MM' (facturation)
+  day TEXT NOT NULL,           -- 'YYYY-MM-DD' heure de Paris : sert au quota de 3 demandes par jour
   category TEXT NOT NULL,      -- 'design' | 'retouche_apercu' (anciennes : 'menu' | 'horaires' | 'photos' | 'coordonnees')
   title TEXT NOT NULL,
   details TEXT NOT NULL,
@@ -96,10 +138,10 @@ CREATE TABLE IF NOT EXISTS modification_requests (
   completed_at TEXT
 );
 
-CREATE INDEX IF NOT EXISTS idx_modifs_client_month
-  ON modification_requests(client_id, billing_month);
+CREATE INDEX IF NOT EXISTS idx_modifs_client_day
+  ON modification_requests(client_id, day);
 
--- 6. Factures synchronisées via webhook Stripe -> Cloudflare Worker
+-- 5. Factures synchronisées via webhook Stripe -> Cloudflare Worker
 CREATE TABLE IF NOT EXISTS invoices (
   id TEXT PRIMARY KEY,
   client_id TEXT NOT NULL REFERENCES clients(id) ON DELETE CASCADE,
@@ -114,7 +156,7 @@ CREATE TABLE IF NOT EXISTS invoices (
 
 CREATE INDEX IF NOT EXISTS idx_invoices_client ON invoices(client_id, issued_at DESC);
 
--- 7. Journal d'activité affiché sur la vue d'ensemble
+-- 6. Journal d'activité affiché sur la vue d'ensemble
 CREATE TABLE IF NOT EXISTS activity_logs (
   id TEXT PRIMARY KEY,
   client_id TEXT NOT NULL REFERENCES clients(id) ON DELETE CASCADE,

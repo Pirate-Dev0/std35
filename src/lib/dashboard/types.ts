@@ -46,6 +46,8 @@ export interface ClientProfile {
   nextBillingDate: string; // YYYY-MM-DD
   stripePortalUrl: string | null;
   lastUpdatedAt: string;
+  /** Mois de création de l'espace, déjà mis en forme (« décembre 2026 »). */
+  memberSince: string;
 }
 
 export interface OpeningHour {

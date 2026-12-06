@@ -3,7 +3,7 @@
 import { useRef, useState } from "react";
 import Link from "next/link";
 import { AlertCircle, Paperclip, Send, X } from "lucide-react";
-import { DAILY_MODIFICATION_LIMIT } from "@/lib/dashboard/mock-data";
+import { DAILY_MODIFICATION_LIMIT } from "@/lib/dashboard/constants";
 import { useDashboard } from "@/lib/dashboard/store";
 import { cn } from "@/lib/utils";
 import { buttonClass, FieldLabel, inputClass, Notice, textareaClass } from "./ui";
@@ -33,6 +33,7 @@ export function ModificationForm({
   const [details, setDetails] = useState("");
   const [attachments, setAttachments] = useState<string[]>([]);
   const [error, setError] = useState<string | null>(null);
+  const [sending, setSending] = useState(false);
   const fileRef = useRef<HTMLInputElement | null>(null);
 
   const blocked =
@@ -46,13 +47,16 @@ export function ModificationForm({
     e.target.value = "";
   }
 
-  function handleSubmit(e: React.FormEvent) {
+  async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    if (sending) return;
     if (!title.trim() || !details.trim()) {
       setError("Indiquez un objet court et le détail de la modification souhaitée.");
       return;
     }
-    const res = submitModification({ category, title, details, attachments });
+    setSending(true);
+    const res = await submitModification({ title, details, attachments });
+    setSending(false);
     if (!res.ok) {
       setError(res.error ?? "Impossible d'envoyer cette demande.");
       return;

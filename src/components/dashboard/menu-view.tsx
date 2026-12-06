@@ -32,9 +32,9 @@ export function MenuView() {
 
   const totalItems = content.menu.reduce((sum, c) => sum + c.items.length, 0);
 
-  function commit(next: SiteContent["menu"], message: string) {
-    updateContent((prev) => ({ ...prev, menu: next }));
-    toast(message);
+  async function commit(next: SiteContent["menu"], message: string) {
+    const res = await updateContent((prev) => ({ ...prev, menu: next }));
+    toast(res.ok ? message : res.error, res.ok ? "ok" : "error");
   }
 
   function handleAddItem(e: React.FormEvent) {

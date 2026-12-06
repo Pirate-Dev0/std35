@@ -28,6 +28,7 @@ export function InfosView() {
   const [draft, setDraft] = useState<SiteContent>(state.content);
   const { toast } = useOverlays();
   const [uploadKind, setUploadKind] = useState<MediaAsset["kind"]>("photo");
+  const [uploading, setUploading] = useState(false);
   const fileRef = useRef<HTMLInputElement | null>(null);
 
   const logo = state.media.find((m) => m.kind === "logo");
@@ -42,9 +43,9 @@ export function InfosView() {
     toast(message);
   }
 
-  function handleSave(submit: boolean) {
+  async function handleSave(submit: boolean) {
     // On ne reprend que les champs de cette page : la carte et les horaires ont leur propre page.
-    updateContent(
+    const res = await updateContent(
       (prev) => ({
         ...prev,
         tagline: draft.tagline,
@@ -58,37 +59,46 @@ export function InfosView() {
       }),
       submit
     );
+    if (!res.ok) {
+      toast(res.error, "error");
+      return;
+    }
     flash(submit ? "Contenu transmis à l'équipe STD35. Merci !" : "Modifications enregistrées.");
   }
 
   function pick(kind: MediaAsset["kind"]) {
+    if (uploading) return;
     setUploadKind(kind);
     fileRef.current?.click();
   }
 
-  function handleFiles(e: React.ChangeEvent<HTMLInputElement>) {
-    const files = e.target.files;
-    if (!files?.length) return;
-    Array.from(files).forEach((file) => {
-      const base = {
-        kind: uploadKind,
-        filename: file.name,
-        sizeLabel: formatFileSize(file.size),
-        caption:
-          uploadKind === "logo" ? "Logo importé" : uploadKind === "menu_pdf" ? "Carte PDF" : "Photo réelle ajoutée",
-        previewColor: uploadKind === "menu_pdf" ? "#16a34a" : "#1f5bff",
-      };
-      if (file.type.startsWith("image/") && file.size < 1_500_000) {
-        const reader = new FileReader();
-        reader.onload = () =>
-          addMediaAsset({ ...base, dataUrl: typeof reader.result === "string" ? reader.result : undefined });
-        reader.readAsDataURL(file);
-      } else {
-        addMediaAsset(base);
-      }
-    });
+  async function handleFiles(e: React.ChangeEvent<HTMLInputElement>) {
+    const files = Array.from(e.target.files ?? []);
     e.target.value = "";
-    flash("Fichier ajouté.");
+    if (files.length === 0) return;
+    const tooBig = files.find((file) => file.size > 10 * 1024 * 1024);
+    if (tooBig) {
+      toast(`${tooBig.name} dépasse 10 Mo.`, "error");
+      return;
+    }
+    setUploading(true);
+    toast(files.length > 1 ? `Envoi de ${files.length} fichiers…` : "Envoi en cours…", "info");
+    let added = 0;
+    for (const file of files) {
+      const res = await addMediaAsset(file, uploadKind);
+      if (!res.ok) {
+        toast(res.error, "error");
+        break;
+      }
+      added += 1;
+    }
+    setUploading(false);
+    if (added > 0) flash(added > 1 ? `${added} fichiers ajoutés.` : `Fichier ajouté (${formatFileSize(files[0].size)}).`);
+  }
+
+  async function handleRemove(id: string) {
+    const res = await removeMediaAsset(id);
+    if (!res.ok) toast(res.error, "error");
   }
 
   return (
@@ -231,7 +241,7 @@ export function InfosView() {
                   <MediaThumb asset={p} size="fill" />
                   <button
                     type="button"
-                    onClick={() => removeMediaAsset(p.id)}
+                    onClick={() => handleRemove(p.id)}
                     aria-label={`Supprimer ${p.filename}`}
                     className="absolute top-2 right-2 flex size-6 items-center justify-center rounded-full bg-dash-ink text-dash-ink-fg opacity-0 transition-opacity group-hover:opacity-100 focus:opacity-100"
                   >
@@ -279,7 +289,7 @@ export function InfosView() {
                     </div>
                     <button
                       type="button"
-                      onClick={() => removeMediaAsset(d.id)}
+                      onClick={() => handleRemove(d.id)}
                       aria-label={`Supprimer ${d.filename}`}
                       className="text-dash-faint hover:text-dash-danger-fg"
                     >

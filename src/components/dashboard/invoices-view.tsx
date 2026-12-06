@@ -2,6 +2,7 @@
 
 import { Check, Download, FileText } from "lucide-react";
 import { useDashboard } from "@/lib/dashboard/store";
+import { commitmentEnd, formatDay } from "@/lib/dashboard/format";
 import type { InvoiceRecord } from "@/lib/dashboard/types";
 import { cn } from "@/lib/utils";
 import { EmptyState, PageHeader, PriceSticker, ProgressBar, ReceiptRow, Section } from "./ui";
@@ -28,6 +29,8 @@ export function InvoicesView() {
   const { client, invoices } = state;
   const commitmentPct = Math.round((client.monthsCompleted / client.commitmentMonths) * 100);
   const monthsRemaining = Math.max(0, client.commitmentMonths - client.monthsCompleted);
+  const subscribed = client.commitmentStartDate !== "";
+  const nextBilling = formatDay(client.nextBillingDate, true);
   const totalPaid = invoices.filter((i) => i.status === "paid").reduce((sum, i) => sum + i.amountHt, 0);
 
   function handleDownload(invoice: InvoiceRecord) {
@@ -89,12 +92,22 @@ export function InvoicesView() {
             <ProgressBar value={commitmentPct} />
           </div>
           <p className="mt-4 max-w-[480px] text-[15px] leading-relaxed text-dash-muted">
-            Commencé le 1er octobre 2026, jusqu&apos;au 1er octobre 2027
-            {monthsRemaining > 0 ? ` (encore ${monthsRemaining} mois)` : ""}. Ensuite, résiliable chaque mois en un
-            clic.
+            {subscribed ? (
+              <>
+                Commencé le {formatDay(client.commitmentStartDate)}, jusqu&apos;au{" "}
+                {commitmentEnd(client.commitmentStartDate, client.commitmentMonths)}
+                {monthsRemaining > 0 ? ` (encore ${monthsRemaining} mois)` : ""}. Ensuite, résiliable chaque mois en un
+                clic.
+              </>
+            ) : (
+              <>
+                L&apos;engagement de {client.commitmentMonths} mois démarre à la mise en ligne de votre site. Rien à
+                payer avant.
+              </>
+            )}
           </p>
           <div className="mt-6 max-w-[384px] space-y-2">
-            <ReceiptRow label="Prochain prélèvement" value="1er janv. 2027" />
+            <ReceiptRow label="Prochain prélèvement" value={nextBilling || "Après la mise en ligne"} />
           </div>
         </Section>
       </div>

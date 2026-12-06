@@ -43,3 +43,9 @@ next-env.d.ts
 
 # cache local de Wrangler (Cloudflare)
 .wrangler/
+
+# build OpenNext (Cloudflare)
+/.open-next/
+
+# secrets locaux de Wrangler
+.dev.vars

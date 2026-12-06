@@ -1,7 +1,7 @@
 # STD35 — Sites vitrines en abonnement
 
 > Nom provisoire : **STD35** (std35.com). Projet d'Ethan, micro-entrepreneur.
-> Dernière mise à jour : 26 novembre 2026.
+> Dernière mise à jour : 6 décembre 2026.
 
 ## En une phrase
 
@@ -67,7 +67,7 @@ Tous les sites sont codés par moi, sans freelance et sans Webflow, à partir d'
 
 - **Landing page** (v2, en ligne) : hero ciel bleu et nuages roses, iPhone 3D (three.js) posé sur un socle qui affiche 4 sites d'exemple (café, sushi, burger, pizzeria), puis étapes, inclus, tarif + FAQ, appel à créer son espace client. Textes et liens dans `src/config/site.ts`, images et modèle 3D dans `public/lp/`. Les boutons mènent à l'espace client (`/dashboard/connexion`).
 - **Paiement** : Stripe Checkout pour l'abonnement avec engagement de 12 mois, portail client Stripe pour factures, carte et résiliation (résiliation bloquée pendant l'engagement).
-- **Espace client** (v2, après les premiers clients) : connexion par lien magique (Supabase Auth), aperçu et statut du site, formulaire d'envoi du contenu, demande de modification avec compteur, accès à l'abonnement.
+- **Espace client** : vrais comptes (Google ou email + mot de passe, Better Auth), données dans Cloudflare D1, aperçu et statut du site, carte, horaires, infos et photos, demandes de modification (3 par jour), factures. Détails : `cloudflare/worker-api-spec.md`.
 
 ## Marketing : les 10 premiers clients
 
@@ -133,10 +133,14 @@ Le code est à la racine du dépôt : landing page de STD35 (puis paiement Strip
 
 ```bash
 npm install
+cp .dev.vars.example .dev.vars   # puis remplir BETTER_AUTH_SECRET (openssl rand -base64 32)
+npm run db:migrate:local         # crée la base D1 locale
 npm run dev -- -p 3035
 ```
 
-Puis ouvrir http://localhost:3035.
+Puis ouvrir http://localhost:3035 (espace client : http://localhost:3035/dashboard/inscription).
+
+Tester la version Cloudflare exacte (build OpenNext + Worker local, port 8787) : `npm run preview`.
 
 ### Où modifier quoi
 
@@ -148,10 +152,16 @@ Puis ouvrir http://localhost:3035.
 | Identité, SIRET, hébergeur (mentions légales) | `src/config/legal.ts` |
 | Couleurs | bloc `@theme` en haut de `src/app/globals.css` |
 | La page d'accueil (carte blanche : nav + hero) | `src/app/page.tsx`, `src/components/landing/hero.tsx` |
+| Pages connexion, inscription, bienvenue, mot de passe | `src/app/dashboard/(compte)/`, formulaires dans `src/components/auth/` |
+| Pages de l'espace client (protégées) | `src/app/dashboard/(espace)/`, vues dans `src/components/dashboard/` |
+| Réglages des comptes (Google, durée de session, emails) | `src/lib/auth/server.ts` |
+| Lecture / écriture des données client dans D1 | `src/lib/dashboard/server.ts` |
 
 ### À savoir
 
-- Le site est exporté en fichiers statiques (`output: "export"` dans `next.config.ts`, dossier `out/`) et hébergé sur Cloudflare Workers (`wrangler.jsonc`). Réglages du Worker « std35 » : dossier racine : la racine du dépôt, build `npm run build`, déploiement `npx wrangler deploy`. Chaque push sur `main` redéploie. Quand il faudra du code serveur (Stripe, espace client), passer à l'adaptateur OpenNext pour Cloudflare.
+- Le site tourne sur Cloudflare Workers avec l'adaptateur OpenNext (`open-next.config.ts`, `wrangler.jsonc`) : pages serveur, routes `/api/...` et comptes clients sur le même Worker « std35 ». Réglages du Worker : dossier racine : la racine du dépôt, build `npx opennextjs-cloudflare build`, déploiement `npx wrangler deploy`. Chaque push sur `main` redéploie.
+- Base de données : Cloudflare D1 `std35-db`, schéma dans `cloudflare/migrations/`. Comptes : Better Auth (`src/lib/auth/server.ts`). Tout est expliqué dans `cloudflare/worker-api-spec.md`.
+- Après une modification de `wrangler.jsonc` : `npm run cf-typegen` (met à jour `cloudflare-env.d.ts`).
 - Version de Node fixée à 22 dans `.node-version` (lue par Cloudflare au build).
 - Dans `globals.css`, une classe CSS classique (`.ma-classe { … }`) est retirée du CSS final : écrire `@utility ma-classe { … }` à la place (voir `hero-glow`, `shine-border`).
 - Le site est en sombre (`dark` sur `<html>`), sauf la carte du hero qui porte la classe `light` : dedans, les variables shadcn repassent en clair et les classes `dark:` ne s'appliquent plus.

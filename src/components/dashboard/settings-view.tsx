@@ -1,20 +1,21 @@
 "use client";
 
 import Link from "next/link";
+import { commitmentEnd } from "@/lib/dashboard/format";
 import { useDashboard } from "@/lib/dashboard/store";
-import type { SiteStatus } from "@/lib/dashboard/types";
 import { cn } from "@/lib/utils";
-import { useOverlays } from "./overlays";
-import { SITE_STAGES } from "./status-meta";
+import { AccountSecurity, DeleteAccount } from "./account-security";
 import { useDashTheme } from "./theme";
-import { buttonClass, FieldLabel, inputClass, PageHeader, ReceiptRow, Section, Segmented } from "./ui";
+import { buttonClass, FieldLabel, PageHeader, ReceiptRow, Section, Segmented } from "./ui";
 
 export function SettingsView() {
-  const { state, setSiteStatus, resetDemoData } = useDashboard();
+  const { state } = useDashboard();
   const { theme, setTheme } = useDashTheme();
-  const { toast } = useOverlays();
   const { client } = state;
-  const committed = client.monthsCompleted < client.commitmentMonths;
+  // Engagement de 12 mois compté à partir du démarrage de l'abonnement (aucun tant qu'il n'a pas commencé).
+  const subscribed = client.commitmentStartDate !== "";
+  const committed = subscribed && client.monthsCompleted < client.commitmentMonths;
+  const commitmentEndDate = subscribed ? commitmentEnd(client.commitmentStartDate, client.commitmentMonths) : "";
 
   return (
     <div className="space-y-12">
@@ -31,26 +32,30 @@ export function SettingsView() {
               <ReceiptRow label="Email de connexion" value={client.email} />
               <ReceiptRow label="Commerce" value={client.businessName} />
               <ReceiptRow label="Ville" value={client.city} />
-              <ReceiptRow label="Nom de domaine" value={client.liveDomain} />
+              <ReceiptRow label="Nom de domaine" value={client.liveDomain || "À choisir ensemble"} />
             </div>
           </Section>
 
+          <AccountSecurity />
+
+          {subscribed && (
           <Section
             title="Résiliation"
             hint={
               committed
-                ? `Engagement en cours (mois ${client.monthsCompleted} sur ${client.commitmentMonths}). Résiliable à partir du 1er octobre 2027, puis à tout moment.`
+                ? `Engagement en cours (mois ${client.monthsCompleted} sur ${client.commitmentMonths}). Résiliable à partir du ${commitmentEndDate}, puis à tout moment.`
                 : "Sans engagement : vous pouvez résilier à tout moment."
             }
           >
             {committed ? (
-              <p className="text-[15px] text-dash-faint">Résiliation possible après le 1er octobre 2027.</p>
+              <p className="text-[15px] text-dash-faint">Résiliation possible à partir du {commitmentEndDate}.</p>
             ) : (
               <button type="button" className={buttonClass("danger")}>
                 Résilier mon abonnement
               </button>
             )}
           </Section>
+          )}
         </div>
 
         <div className="space-y-12">
@@ -84,36 +89,7 @@ export function SettingsView() {
             </div>
           </Section>
 
-          <Section
-            title="Mode démo"
-            hint="Simule les étapes d'un client pour tester l'espace. Les données restent dans ce navigateur."
-            aside={
-              <button
-                type="button"
-                onClick={() => {
-                  resetDemoData();
-                  toast("Données de démo remises à zéro.", "info");
-                }}
-                className={buttonClass("secondary", "sm")}
-              >
-                Remettre à zéro
-              </button>
-            }
-          >
-            <FieldLabel htmlFor="demo-status">État du site</FieldLabel>
-            <select
-              id="demo-status"
-              value={client.siteStatus}
-              onChange={(e) => setSiteStatus(e.target.value as SiteStatus)}
-              className={cn(inputClass, "max-w-[320px]")}
-            >
-              {SITE_STAGES.map((stage) => (
-                <option key={stage.key} value={stage.key}>
-                  {stage.label}
-                </option>
-              ))}
-            </select>
-          </Section>
+          <DeleteAccount />
         </div>
       </div>
     </div>

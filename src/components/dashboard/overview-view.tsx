@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { ArrowUpRight, Check, Copy, Plus } from "lucide-react";
-import { DAILY_MODIFICATION_LIMIT } from "@/lib/dashboard/mock-data";
+import { DAILY_MODIFICATION_LIMIT } from "@/lib/dashboard/constants";
 import { useDashboard } from "@/lib/dashboard/store";
 import { cn } from "@/lib/utils";
 import { useOverlays } from "./overlays";
@@ -35,8 +35,14 @@ export function OverviewView() {
   const progressPct = isLive
     ? 100
     : Math.round(((currentStageIndex + 0.5) / SITE_STAGES.length) * 100);
-  const displayUrl = isLive ? `https://${client.liveDomain}` : client.previewUrl;
+  // Pas encore d'adresse tant que l'aperçu n'est pas publié : liens masqués.
+  const displayUrl = isLive && client.liveDomain ? `https://${client.liveDomain}` : client.previewUrl;
   const shortUrl = displayUrl.replace(/^https?:\/\//, "");
+
+  async function handleValidate() {
+    const res = await validateSitePreview();
+    toast(res.ok ? "Aperçu validé : on lance la mise en ligne." : res.error, res.ok ? "ok" : "error");
+  }
 
   function handleCopyUrl() {
     if (typeof navigator !== "undefined" && navigator.clipboard) {
@@ -63,6 +69,7 @@ export function OverviewView() {
           </h1>
           <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-2 text-[15px] text-dash-muted">
             <Status tone={stageMeta.tone}>{stageMeta.label}</Status>
+            {displayUrl && (
             <a
               href={displayUrl}
               target="_blank"
@@ -71,6 +78,7 @@ export function OverviewView() {
             >
               {shortUrl}
             </a>
+            )}
           </div>
         </div>
       </header>
@@ -92,6 +100,7 @@ export function OverviewView() {
           url={displayUrl}
           className="h-[600px] lg:h-auto lg:min-h-0 lg:flex-1"
         />
+        {displayUrl && (
         <div className="mt-4 flex items-center justify-center gap-6">
           <button type="button" onClick={handleCopyUrl} className={buttonClass("ghost")}>
             {copied ? <Check className="size-4" /> : <Copy className="size-4" />}
@@ -102,6 +111,7 @@ export function OverviewView() {
             <ArrowUpRight className="size-4" />
           </a>
         </div>
+        )}
       </aside>
 
       <div className="space-y-12 lg:col-start-1 lg:row-start-2">
@@ -120,10 +130,10 @@ export function OverviewView() {
         {client.siteStatus === "preview_ready" && (
           <NextStep
             title="Votre aperçu est prêt : vérifiez-le sur votre téléphone."
-            text={`Textes, prix, horaires. Dès votre feu vert, on branche ${client.liveDomain}. Retouches utilisées : ${client.previewRevisionsUsed} sur ${client.previewRevisionsMax}.`}
+            text={`Textes, prix, horaires. Dès votre feu vert, on branche ${client.liveDomain || "votre nom de domaine"}. Retouches utilisées : ${client.previewRevisionsUsed} sur ${client.previewRevisionsMax}.`}
             action={
               <>
-                <button type="button" onClick={validateSitePreview} className={buttonClass("primary")}>
+                <button type="button" onClick={handleValidate} className={buttonClass("primary")}>
                   Valider et mettre en ligne
                 </button>
                 <button

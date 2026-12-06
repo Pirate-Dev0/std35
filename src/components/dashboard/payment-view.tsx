@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { ArrowUpRight, Landmark } from "lucide-react";
-import { cloudflareApi } from "@/lib/dashboard/api";
+import { dashboardApi } from "@/lib/dashboard/api";
 import { useDashboard } from "@/lib/dashboard/store";
 import { useOverlays } from "./overlays";
 import { LogoIcon } from "@/components/brand/logo";
@@ -14,12 +14,15 @@ export function PaymentView() {
   const [loading, setLoading] = useState(false);
   const { toast } = useOverlays();
 
-  const [methodName, methodDetail] = client.paymentMethodLabel.split("·").map((s) => s.trim());
+  const hasMethod = client.paymentMethodLabel.trim() !== "";
+  const [methodName, methodDetail] = hasMethod
+    ? client.paymentMethodLabel.split("·").map((s) => s.trim())
+    : ["Aucun moyen de paiement", "Rien à payer avant la mise en ligne"];
 
   async function openPortal() {
     setLoading(true);
     try {
-      const res = await cloudflareApi.openStripePortal();
+      const res = await dashboardApi.openStripePortal();
       if (res.url) {
         window.open(res.url, "_blank", "noopener,noreferrer");
       } else {
@@ -37,7 +40,7 @@ export function PaymentView() {
       <PageHeader title="Moyens de paiement" subtitle="Ce qui sert à régler votre forfait chaque mois." />
 
       <div className="grid grid-cols-1 gap-12 lg:grid-cols-2">
-        <Section title="Moyen actuel" aside={<Status tone="ok">Actif</Status>}>
+        <Section title="Moyen actuel" aside={hasMethod ? <Status tone="ok">Actif</Status> : undefined}>
           {/* La carte, comme une vraie carte bancaire : aplat bleu STD35, formes plates en fond */}
           {/* Pas de ratio imposé : la carte grandit avec son contenu (sinon Safari iOS coupe le bas) */}
           <div className="relative flex min-h-[216px] w-full max-w-[384px] flex-col overflow-hidden rounded-[20px] bg-dash-accent p-6 text-white shadow-[0_16px_40px_-16px_rgb(31_91_255/0.6)] sm:min-h-[240px]">

@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import {
   Clock,
   CreditCard,
@@ -20,7 +20,8 @@ import {
 } from "lucide-react";
 import { Logo } from "@/components/brand/logo";
 import { useDashboard } from "@/lib/dashboard/store";
-import type { BusinessType } from "@/lib/dashboard/types";
+import { authClient } from "@/lib/auth/client";
+import { BUSINESS_LABELS } from "@/lib/dashboard/constants";
 import { cn } from "@/lib/utils";
 import { OverlaysProvider } from "./overlays";
 import { DashThemeProvider, useDashTheme } from "./theme";
@@ -32,14 +33,6 @@ type NavItem = {
   exact?: boolean;
 };
 
-const BUSINESS_LABELS: Record<BusinessType, string> = {
-  restaurant: "Restaurant",
-  cafe: "Café",
-  boulangerie: "Boulangerie",
-  coiffeur: "Salon",
-  artisan: "Artisan",
-  commerce: "Commerce",
-};
 
 const OVERVIEW: NavItem = {
   href: "/dashboard",
@@ -87,17 +80,17 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
 
 function ShellInner({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
+  const router = useRouter();
   const { state, quotaRemainingToday } = useDashboard();
   const { theme, toggleTheme } = useDashTheme();
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  const [signingOut, setSigningOut] = useState(false);
 
-  // L'écran de connexion par lien magique s'affiche en pleine page épurée, sans barre latérale.
-  if (pathname?.endsWith("/connexion")) {
-    return (
-      <div id="dash-root" className="light relative z-[60] min-h-screen bg-white text-neutral-950">
-        {children}
-      </div>
-    );
+  async function signOut() {
+    setSigningOut(true);
+    await authClient.signOut();
+    router.replace("/dashboard/connexion");
+    router.refresh();
   }
 
   const normalizedPath =
@@ -206,13 +199,15 @@ function ShellInner({ children }: { children: React.ReactNode }) {
 
       {/* Déconnexion seule, tout en bas */}
       <div className="mt-auto pt-4">
-        <Link
-          href="/dashboard/connexion"
-          className="flex h-9 items-center gap-2 rounded-[8px] px-2 text-[15px] font-medium text-dash-danger-fg transition-colors hover:bg-dash-danger-soft"
+        <button
+          type="button"
+          onClick={signOut}
+          disabled={signingOut}
+          className="flex h-9 w-full items-center gap-2 rounded-[8px] px-2 text-[15px] font-medium text-dash-danger-fg transition-colors hover:bg-dash-danger-soft disabled:opacity-60"
         >
           <LogOut strokeWidth={1.75} className="size-[18px] shrink-0" />
-          Déconnexion
-        </Link>
+          {signingOut ? "Déconnexion…" : "Déconnexion"}
+        </button>
       </div>
     </div>
   );

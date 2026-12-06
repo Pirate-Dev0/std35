@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { ArrowUpRight, Plus } from "lucide-react";
+import { BUSINESS_LABELS } from "@/lib/dashboard/constants";
 import { useDashboard } from "@/lib/dashboard/store";
 import type { MediaAsset } from "@/lib/dashboard/types";
 import { cn } from "@/lib/utils";
@@ -40,7 +41,7 @@ export function ProfileView() {
   const dishes = content.menu.reduce((sum, c) => sum + c.items.length, 0);
   const published = modifications.filter((m) => m.status === "done").length;
   const isLive = client.siteStatus === "live";
-  const siteUrl = isLive ? `https://${client.liveDomain}` : client.previewUrl;
+  const siteUrl = isLive && client.liveDomain ? `https://${client.liveDomain}` : client.previewUrl;
 
   const stats = [
     { label: "Mois avec STD35", value: client.monthsCompleted },
@@ -97,15 +98,17 @@ export function ProfileView() {
                 )}
               </div>
               <p className="mt-2 text-[15px] text-dash-muted">
-                Restaurant à {client.city}
+                {BUSINESS_LABELS[client.businessType]} à {client.city}
                 <br />
-                Client STD35 depuis octobre 2026
+                Client STD35 depuis {client.memberSince}
               </p>
               <div className="mt-4 flex flex-wrap gap-2">
-                <a href={siteUrl} target="_blank" rel="noopener noreferrer" className={buttonClass("primary")}>
-                  Voir mon site
-                  <ArrowUpRight className="size-4" />
-                </a>
+                {siteUrl && (
+                  <a href={siteUrl} target="_blank" rel="noopener noreferrer" className={buttonClass("primary")}>
+                    Voir mon site
+                    <ArrowUpRight className="size-4" />
+                  </a>
+                )}
                 <Link href="/dashboard/infos" className={buttonClass("secondary")}>
                   Modifier mes infos
                 </Link>
@@ -235,7 +238,7 @@ function InfosTab({ completeness }: { completeness: number }) {
 
       <Section title="Votre adresse web">
         <div className="space-y-2">
-          <ReceiptRow label="Nom de domaine" value={client.liveDomain} />
+          <ReceiptRow label="Nom de domaine" value={client.liveDomain || "À choisir ensemble"} />
           <ReceiptRow label="Enregistré à votre nom" value={client.domainOwnerVerified ? "oui" : "en cours"} />
           <ReceiptRow label="HTTPS" value={client.sslActive ? "actif" : "en attente"} />
           <ReceiptRow label="Contenu complété" value={`${completeness} %`} />

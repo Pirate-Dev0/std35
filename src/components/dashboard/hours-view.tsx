@@ -41,7 +41,7 @@ export function HoursView() {
   const { toast, openModificationModal } = useOverlays();
   const [todayName, setTodayName] = useState<string | null>(null);
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- jour lu côté navigateur (export statique)
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- jour lu côté navigateur (évite un écart serveur / navigateur)
     setTodayName(DAYS_FR[new Date().getDay()]);
   }, []);
 
@@ -74,9 +74,9 @@ export function HoursView() {
     toast(message);
   }
 
-  function handleSave() {
-    updateContent((prev) => ({ ...prev, hours: draft }));
-    flash("Horaires enregistrés.");
+  async function handleSave() {
+    const res = await updateContent((prev) => ({ ...prev, hours: draft }));
+    toast(res.ok ? "Horaires enregistrés." : res.error, res.ok ? "ok" : "error");
   }
 
   const firstOpenIndex = draft.findIndex((d) => !d.closed);

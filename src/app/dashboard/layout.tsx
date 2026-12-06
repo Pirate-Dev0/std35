@@ -1,8 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Archivo } from "next/font/google";
-import { DashboardShell } from "@/components/dashboard/dashboard-shell";
 import { site } from "@/config/site";
-import { DashboardProvider } from "@/lib/dashboard/store";
 
 /** Même police que la landing : Archivo seule (titres en largeur étendue via la classe font-wide). */
 const archivo = Archivo({
@@ -35,11 +33,6 @@ export default function DashboardLayout({
 }: {
   children: React.ReactNode;
 }) {
-  return (
-    <div className={archivo.variable}>
-      <DashboardProvider>
-        <DashboardShell>{children}</DashboardShell>
-      </DashboardProvider>
-    </div>
-  );
+  // Les pages protégées (avec barre latérale) sont dans (espace), connexion et inscription dans (compte).
+  return <div className={archivo.variable}>{children}</div>;
 }
