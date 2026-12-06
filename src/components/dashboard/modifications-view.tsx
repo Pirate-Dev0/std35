@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { Paperclip, Plus } from "lucide-react";
-import { NEXT_QUOTA_RESET_LABEL } from "@/lib/dashboard/mock-data";
+import { DAILY_MODIFICATION_LIMIT } from "@/lib/dashboard/mock-data";
 import { useDashboard } from "@/lib/dashboard/store";
 import type { ModificationStatus } from "@/lib/dashboard/types";
 import { useOverlays } from "./overlays";
@@ -18,7 +18,7 @@ const FILTER_STATUSES: Record<Filter, ModificationStatus[]> = {
 };
 
 export function ModificationsView() {
-  const { state, quotaUsedThisMonth, quotaRemainingThisMonth } = useDashboard();
+  const { state, quotaUsedToday, quotaRemainingToday } = useDashboard();
   const { openModificationModal } = useOverlays();
   const [filter, setFilter] = useState<Filter>("all");
 
@@ -34,7 +34,7 @@ export function ModificationsView() {
     <div className="space-y-12">
       <PageHeader
         title="Modifications"
-        subtitle={`Une modification comprise chaque mois. Prochaine remise à zéro le ${NEXT_QUOTA_RESET_LABEL}.`}
+        subtitle={`${DAILY_MODIFICATION_LIMIT} demandes comprises chaque jour. Le compteur repart à zéro à minuit.`}
         actions={
           <button type="button" onClick={() => openModificationModal()} className={buttonClass("primary")}>
             <Plus className="size-4" />
@@ -43,14 +43,20 @@ export function ModificationsView() {
         }
       />
 
-      <Section title="Ce mois-ci">
+      <Section title="Aujourd'hui">
         <p className="text-[15px] text-dash-fg">
-          {quotaRemainingThisMonth > 0 ? (
+          {quotaRemainingToday > 0 ? (
             <>
-              Il vous reste <strong>1 modification</strong> ce mois-ci.
+              Il vous reste{" "}
+              <strong>
+                {quotaRemainingToday} demande{quotaRemainingToday > 1 ? "s" : ""} sur {DAILY_MODIFICATION_LIMIT}
+              </strong>{" "}
+              aujourd&apos;hui.
             </>
           ) : (
-            <>Votre modification du mois est utilisée ({quotaUsedThisMonth} envoyée).</>
+            <>
+              Vos {quotaUsedToday} demandes du jour sont envoyées. Le compteur repart à zéro à minuit.
+            </>
           )}
           {isPreviewStage && (
             <>
@@ -61,8 +67,9 @@ export function ModificationsView() {
           )}
         </p>
         <p className="mt-2 max-w-[640px] text-[15px] leading-relaxed text-dash-muted">
-          Comprises : carte et prix, horaires, photos, textes et coordonnées. Hors forfait : refonte complète,
-          création de logo, rédaction longue.
+          Une demande sert à changer le design ou le code de votre site : mise en page, couleurs, police, une
+          section à ajouter ou à retirer. Votre carte, vos horaires, vos photos et vos coordonnées, vous les
+          changez vous-même, sans limite. Hors forfait : refonte complète, création de logo.
         </p>
       </Section>
 

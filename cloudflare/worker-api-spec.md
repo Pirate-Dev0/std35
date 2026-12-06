@@ -44,6 +44,6 @@ Définir `NEXT_PUBLIC_DASHBOARD_API_URL` (ex. `https://api.std35.com` ou `/api` 
 | `GET` | `/dashboard` | Retourne l'état complet du client (`client`, `content`, `media`, `modifications`, `invoices`, `activity`) |
 | `PUT` | `/dashboard/content` | Enregistre ou soumet le formulaire `site_contents` dans D1 |
 | `POST` | `/dashboard/media` | Upload un fichier dans Cloudflare R2 (`std35-media`) et l'indexe dans `media_assets` |
-| `POST` | `/dashboard/modifications` | Vérifie le quota `1/mois` dans D1 et crée une entrée `modification_requests` |
+| `POST` | `/dashboard/modifications` | Vérifie le quota de 3 demandes par jour (fuseau du client) dans D1 et crée une entrée `modification_requests` |
 | `POST` | `/dashboard/site/validate` | Valide l'aperçu du site et déclenche le passage en mise en ligne DNS |
 | `POST` | `/billing/portal` | Crée une session Stripe Billing Portal (résiliation bloquée pendant l'engagement 12 mois) |

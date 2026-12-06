@@ -1,8 +1,8 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
+import { usePathname } from "next/navigation";
 import { AlertCircle, CheckCircle2, Info, X } from "lucide-react";
-import type { ModificationCategory } from "@/lib/dashboard/types";
 import { cn } from "@/lib/utils";
 import { ModificationForm } from "./modification-form";
 
@@ -16,14 +16,15 @@ type ToastItem = { id: number; message: string; tone: ToastTone };
 
 type OverlaysValue = {
   toast: (message: string, tone?: ToastTone) => void;
-  openModificationModal: (category?: ModificationCategory) => void;
+  /** Ouvre la modale « Nouvelle demande », avec un objet déjà rempli si besoin. */
+  openModificationModal: (initialTitle?: string) => void;
 };
 
 const OverlaysContext = createContext<OverlaysValue | null>(null);
 
 export function OverlaysProvider({ children }: { children: React.ReactNode }) {
   const [toasts, setToasts] = useState<ToastItem[]>([]);
-  const [modal, setModal] = useState<{ open: boolean; category?: ModificationCategory; key: number }>({
+  const [modal, setModal] = useState<{ open: boolean; title?: string; key: number }>({
     open: false,
     key: 0,
   });
@@ -35,21 +36,28 @@ export function OverlaysProvider({ children }: { children: React.ReactNode }) {
     setTimeout(() => setToasts((prev) => prev.filter((t) => t.id !== id)), tone === "error" ? 6000 : 3500);
   }, []);
 
-  const openModificationModal = useCallback((category?: ModificationCategory) => {
-    setModal((prev) => ({ open: true, category, key: prev.key + 1 }));
+  const openModificationModal = useCallback((initialTitle?: string) => {
+    setModal((prev) => ({ open: true, title: initialTitle, key: prev.key + 1 }));
   }, []);
 
   const closeModal = useCallback(() => setModal((prev) => ({ ...prev, open: false })), []);
+
+  // Un lien suivi depuis la modale (vers Menu, Horaires…) change de page : on la referme.
+  const pathname = usePathname();
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- fermeture liée à la navigation
+    setModal((prev) => (prev.open ? { ...prev, open: false } : prev));
+  }, [pathname]);
 
   return (
     <OverlaysContext.Provider value={{ toast, openModificationModal }}>
       {children}
 
       {modal.open && (
-        <Modal title="Nouvelle demande" onClose={closeModal}>
+        <Modal title="Demande de modification" onClose={closeModal}>
           <ModificationForm
             key={modal.key}
-            initialCategory={modal.category}
+            initialTitle={modal.title}
             onSubmitted={() => {
               closeModal();
               toast("Demande envoyée. Vous serez prévenu dès sa mise en ligne.");

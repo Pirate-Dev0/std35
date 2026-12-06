@@ -67,6 +67,11 @@ export const MODIFICATION_CATEGORY_META: Record<
   ModificationCategory,
   { label: string; helper: string; tone: Tone }
 > = {
+  design: {
+    label: "Design / mise en page",
+    helper: "Changement de mise en page, de couleurs, de police, section ajoutée ou retirée",
+    tone: "neutral",
+  },
   menu: {
     label: "Menu / Tarifs",
     helper: "Ajout d'un plat, changement de prix, nouvelle formule ou carte saisonnière",

@@ -11,7 +11,7 @@ const INCLUDED_LINES: [string, string][] = [
   ["Hébergement", "compris"],
   ["Nom de domaine à votre nom", "compris"],
   ["HTTPS", "compris"],
-  ["1 modification par mois", "comprise"],
+  ["3 demandes de modification par jour", "comprises"],
 ];
 
 const INVOICE_STATUS = {

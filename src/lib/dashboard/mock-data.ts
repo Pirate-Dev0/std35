@@ -4,7 +4,15 @@ import type { DashboardState } from "./types";
  * Mois de facturation courant utilisé pour le compteur de modification (1/mois).
  */
 export const CURRENT_BILLING_MONTH = "2026-12";
-export const NEXT_QUOTA_RESET_LABEL = "1er janvier 2027";
+
+/** Demandes de modification (design / code) comprises : 3 par jour, remises à zéro chaque nuit à minuit. */
+export const DAILY_MODIFICATION_LIMIT = 3;
+
+/** Jour courant au format AAAA-MM-JJ, à l'heure locale du navigateur. */
+export function todayKey(date = new Date()): string {
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+}
 
 /**
  * Jeu de données réaliste d'un premier client fondateur STD35.

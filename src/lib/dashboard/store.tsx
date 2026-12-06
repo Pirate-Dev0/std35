@@ -9,7 +9,7 @@ import {
   useState,
 } from "react";
 import { cloudflareApi, isCloudflareApiEnabled } from "./api";
-import { CURRENT_BILLING_MONTH, INITIAL_DASHBOARD_STATE } from "./mock-data";
+import { CURRENT_BILLING_MONTH, DAILY_MODIFICATION_LIMIT, INITIAL_DASHBOARD_STATE, todayKey } from "./mock-data";
 import type {
   DashboardState,
   MediaAsset,
@@ -24,8 +24,8 @@ const STORAGE_KEY = "std35_client_dashboard_v1";
 interface DashboardContextValue {
   state: DashboardState;
   hydrated: boolean;
-  quotaUsedThisMonth: number;
-  quotaRemainingThisMonth: number;
+  quotaUsedToday: number;
+  quotaRemainingToday: number;
   contentCompleteness: number;
   setSiteStatus: (status: SiteStatus) => void;
   updateContent: (updater: (prev: SiteContent) => SiteContent, submit?: boolean) => void;
@@ -110,15 +110,11 @@ export function DashboardProvider({ children }: { children: React.ReactNode }) {
     }
   }, [state, hydrated]);
 
-  const quotaUsedThisMonth = useMemo(
-    () =>
-      state.modifications.filter(
-        (m) => m.countsTowardQuota && m.billingMonth === CURRENT_BILLING_MONTH
-      ).length,
-    [state.modifications]
-  );
-
-  const quotaRemainingThisMonth = Math.max(0, 1 - quotaUsedThisMonth);
+  const quotaUsedToday = useMemo(() => {
+    const today = todayKey();
+    return state.modifications.filter((m) => m.countsTowardQuota && m.day === today).length;
+  }, [state.modifications]);
+  const quotaRemainingToday = Math.max(0, DAILY_MODIFICATION_LIMIT - quotaUsedToday);
 
   const contentCompleteness = useMemo(
     () => computeContentCompleteness(state.content, state.media),
@@ -212,11 +208,10 @@ export function DashboardProvider({ children }: { children: React.ReactNode }) {
     }) => {
       const isPreviewRevision = input.category === "retouche_apercu";
 
-      if (!isPreviewRevision && quotaRemainingThisMonth <= 0) {
+      if (!isPreviewRevision && quotaRemainingToday <= 0) {
         return {
           ok: false,
-          error:
-            "Votre modification incluse pour ce mois-ci a déjà été utilisée. Le compteur se réinitialise le 1er du mois prochain.",
+          error: `Vos ${DAILY_MODIFICATION_LIMIT} demandes du jour sont envoyées. Le compteur repart à zéro à minuit.`,
         };
       }
 
@@ -233,6 +228,7 @@ export function DashboardProvider({ children }: { children: React.ReactNode }) {
       const newReq: ModificationRequest = {
         id: `mod_${Date.now()}`,
         billingMonth: CURRENT_BILLING_MONTH,
+        day: todayKey(),
         category: input.category,
         title: input.title.trim(),
         details: input.details.trim(),
@@ -272,7 +268,7 @@ export function DashboardProvider({ children }: { children: React.ReactNode }) {
       return { ok: true };
     },
     [
-      quotaRemainingThisMonth,
+      quotaRemainingToday,
       state.client.previewRevisionsMax,
       state.client.previewRevisionsUsed,
     ]
@@ -314,8 +310,8 @@ export function DashboardProvider({ children }: { children: React.ReactNode }) {
     () => ({
       state,
       hydrated,
-      quotaUsedThisMonth,
-      quotaRemainingThisMonth,
+      quotaUsedToday,
+      quotaRemainingToday,
       contentCompleteness,
       setSiteStatus,
       updateContent,
@@ -328,8 +324,8 @@ export function DashboardProvider({ children }: { children: React.ReactNode }) {
     [
       state,
       hydrated,
-      quotaUsedThisMonth,
-      quotaRemainingThisMonth,
+      quotaUsedToday,
+      quotaRemainingToday,
       contentCompleteness,
       setSiteStatus,
       updateContent,

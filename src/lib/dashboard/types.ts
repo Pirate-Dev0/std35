@@ -96,7 +96,10 @@ export interface SiteContent {
   lastSavedAt: string;
 }
 
+/** « design » : seule catégorie proposée aujourd'hui (le client gère seul carte, horaires, photos, coordonnées).
+ *  Les autres restent pour l'historique des anciennes demandes. */
 export type ModificationCategory =
+  | "design"
   | "menu"
   | "horaires"
   | "photos"
@@ -108,6 +111,8 @@ export type ModificationStatus = "pending" | "in_progress" | "done";
 export interface ModificationRequest {
   id: string;
   billingMonth: string; // YYYY-MM
+  /** Jour d'envoi (AAAA-MM-JJ, heure locale) : sert au quota de 3 demandes par jour. */
+  day?: string;
   category: ModificationCategory;
   title: string;
   details: string;

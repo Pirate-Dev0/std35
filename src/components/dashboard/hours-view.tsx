@@ -162,7 +162,7 @@ export function HoursView() {
             title="Fermeture exceptionnelle ou congés"
             hint="Jours fériés, vacances, travaux : prévenez-nous et on ajoute un bandeau d'information sur votre site."
           >
-            <button type="button" onClick={() => openModificationModal("horaires")} className={buttonClass("secondary")}>
+            <button type="button" onClick={() => openModificationModal("Bandeau de fermeture exceptionnelle")} className={buttonClass("secondary")}>
               Prévenir STD35
             </button>
           </Section>

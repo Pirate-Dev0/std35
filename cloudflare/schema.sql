@@ -83,8 +83,8 @@ CREATE INDEX IF NOT EXISTS idx_media_client ON media_assets(client_id, kind);
 CREATE TABLE IF NOT EXISTS modification_requests (
   id TEXT PRIMARY KEY,
   client_id TEXT NOT NULL REFERENCES clients(id) ON DELETE CASCADE,
-  billing_month TEXT NOT NULL, -- 'YYYY-MM' pour calculer le quota 1/mois
-  category TEXT NOT NULL,      -- 'menu' | 'horaires' | 'photos' | 'coordonnees' | 'retouche_apercu'
+  billing_month TEXT NOT NULL, -- 'YYYY-MM' (facturation) ; quota = 3 demandes par jour, calculé sur created_at
+  category TEXT NOT NULL,      -- 'design' | 'retouche_apercu' (anciennes : 'menu' | 'horaires' | 'photos' | 'coordonnees')
   title TEXT NOT NULL,
   details TEXT NOT NULL,
   status TEXT NOT NULL DEFAULT 'pending', -- 'pending' | 'in_progress' | 'done'

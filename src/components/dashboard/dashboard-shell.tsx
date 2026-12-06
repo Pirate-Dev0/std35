@@ -14,6 +14,7 @@ import {
   NotebookText,
   PencilLine,
   Settings,
+  UserRound,
   Store,
   Sun,
   X,
@@ -61,6 +62,7 @@ const WALLET_NAV: NavItem[] = [
 ];
 
 const WORKSPACE_NAV: NavItem[] = [
+  { href: "/dashboard/profil", label: "Profil", icon: UserRound },
   { href: "/dashboard/parametres", label: "Paramètres", icon: Settings },
 ];
 
@@ -86,7 +88,7 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
 
 function ShellInner({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
-  const { state, quotaRemainingThisMonth } = useDashboard();
+  const { state, quotaRemainingToday } = useDashboard();
   const { theme, toggleTheme } = useDashTheme();
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
 
@@ -125,12 +127,12 @@ function ShellInner({ children }: { children: React.ReactNode }) {
           className={cn("size-[18px] shrink-0", active ? "text-dash-fg" : "text-dash-muted")}
         />
         <span className="flex-1">{item.label}</span>
-        {item.href === "/dashboard/modifications" && quotaRemainingThisMonth > 0 && (
+        {item.href === "/dashboard/modifications" && quotaRemainingToday > 0 && (
           <span
-            title="Modification du mois disponible"
+            title="Demandes de modification disponibles aujourd'hui"
             className="flex size-6 items-center justify-center rounded-full bg-dash-ink text-[13px] font-semibold text-dash-ink-fg tabular-nums"
           >
-            {quotaRemainingThisMonth}
+            {quotaRemainingToday}
           </span>
         )}
       </Link>
@@ -138,11 +140,11 @@ function ShellInner({ children }: { children: React.ReactNode }) {
   };
 
   const sectionLabel = (label: string) => (
-    <p className="px-2 pt-6 pb-2 text-[13px] font-semibold text-dash-muted">{label}</p>
+    <p className="px-2 pt-8 pb-2 text-[13px] font-semibold text-dash-muted">{label}</p>
   );
 
   const sidebarContent = (
-    <div className="flex h-full flex-col overflow-y-auto px-4 py-6">
+    <div className="flex h-full flex-col overflow-y-auto px-6 py-8">
       {/* Marque + bascule clair / sombre */}
       <div className="flex items-center justify-between px-2">
         <Link href="/dashboard" onClick={() => setMobileNavOpen(false)} aria-label="STD35, vue d'ensemble">
@@ -181,20 +183,21 @@ function ShellInner({ children }: { children: React.ReactNode }) {
       </Link>
 
       {/* Navigation principale */}
-      <nav className="mt-2" aria-label="Navigation espace client">
+      <nav className="mt-4" aria-label="Navigation espace client">
         {navLink(OVERVIEW)}
 
         {sectionLabel(businessLabel)}
-        <div>{RESTAURANT_NAV.map(navLink)}</div>
+        <div className="space-y-1">{RESTAURANT_NAV.map(navLink)}</div>
 
         {sectionLabel("Portefeuille")}
-        <div>{WALLET_NAV.map(navLink)}</div>
+        <div className="space-y-1">{WALLET_NAV.map(navLink)}</div>
+
+        {sectionLabel("Compte")}
+        <div className="space-y-1">{WORKSPACE_NAV.map(navLink)}</div>
       </nav>
 
-      {/* Peu utilisés : envoyés tout en bas */}
-      <div className="mt-auto pt-6">
-        {sectionLabel("Compte")}
-        {WORKSPACE_NAV.map(navLink)}
+      {/* Déconnexion seule, tout en bas (inspiration « Emessage ») */}
+      <div className="mt-auto pt-8">
         <Link
           href="/dashboard/connexion"
           className="flex h-10 items-center gap-2 rounded-[8px] px-2 text-[15px] text-dash-fg-2 transition-colors hover:bg-dash-hover/60 hover:text-dash-danger-fg"
@@ -210,7 +213,7 @@ function ShellInner({ children }: { children: React.ReactNode }) {
     <div className={cn(themeClass, "light relative z-[60] min-h-screen bg-dash-surface text-dash-fg antialiased")}>
       <OverlaysProvider>
         {/* Barre latérale fixe (ordinateur) */}
-        <aside className="fixed inset-y-0 left-0 z-30 hidden w-[256px] border-r border-dash-line bg-dash-subtle lg:block">
+        <aside className="fixed inset-y-0 left-0 z-30 hidden w-[256px] border-r border-dash-line bg-dash-surface lg:block">
           {sidebarContent}
         </aside>
 
@@ -218,7 +221,7 @@ function ShellInner({ children }: { children: React.ReactNode }) {
         {mobileNavOpen && (
           <div className="fixed inset-0 z-50 lg:hidden">
             <div className="fixed inset-0 bg-black/40" onClick={() => setMobileNavOpen(false)} />
-            <aside className="fixed inset-y-0 left-0 z-10 w-[280px] border-r border-dash-line bg-dash-subtle">
+            <aside className="fixed inset-y-0 left-0 z-10 w-[280px] border-r border-dash-line bg-dash-surface">
               {sidebarContent}
             </aside>
           </div>
@@ -244,7 +247,7 @@ function ShellInner({ children }: { children: React.ReactNode }) {
             </div>
 
             <Link
-              href="/dashboard/parametres"
+              href="/dashboard/profil"
               aria-label="Mon compte"
               title={`${client.ownerName} · ${client.email}`}
               className="flex size-10 shrink-0 items-center justify-center rounded-full bg-dash-hover text-[13px] font-semibold text-dash-fg transition-colors hover:bg-dash-line"

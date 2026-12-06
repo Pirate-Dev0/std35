@@ -1,50 +1,42 @@
 "use client";
 
 import { useRef, useState } from "react";
+import Link from "next/link";
 import { AlertCircle, Paperclip, Send, X } from "lucide-react";
-import { NEXT_QUOTA_RESET_LABEL } from "@/lib/dashboard/mock-data";
+import { DAILY_MODIFICATION_LIMIT } from "@/lib/dashboard/mock-data";
 import { useDashboard } from "@/lib/dashboard/store";
-import type { ModificationCategory } from "@/lib/dashboard/types";
 import { cn } from "@/lib/utils";
-import { MODIFICATION_CATEGORY_META } from "./status-meta";
 import { buttonClass, FieldLabel, inputClass, Notice, textareaClass } from "./ui";
 
-const STANDARD_CATEGORIES: ModificationCategory[] = ["menu", "horaires", "photos", "coordonnees"];
-
-/** Formulaire « Nouvelle demande », affiché dans la modale ouverte depuis n'importe quelle page. */
+/**
+ * Formulaire « Demande de modification », affiché dans la modale ouverte depuis n'importe quelle page.
+ * Il ne sert qu'aux changements de design ou de code du site : la carte, les horaires, les photos et les
+ * coordonnées, le client les modifie lui-même dans son espace. Pas de choix de type, donc.
+ */
 export function ModificationForm({
-  initialCategory,
+  initialTitle,
   onSubmitted,
 }: {
-  initialCategory?: ModificationCategory;
+  initialTitle?: string;
   onSubmitted: () => void;
 }) {
-  const { state, quotaRemainingThisMonth, submitModification } = useDashboard();
+  const { state, quotaRemainingToday, submitModification } = useDashboard();
 
   const isPreviewStage = state.client.siteStatus === "preview_ready";
   const previewRevisionsLeft = Math.max(
     0,
     state.client.previewRevisionsMax - state.client.previewRevisionsUsed
   );
-  const availableCategories: ModificationCategory[] = isPreviewStage
-    ? ["retouche_apercu", ...STANDARD_CATEGORIES]
-    : STANDARD_CATEGORIES;
-
-  const [category, setCategory] = useState<ModificationCategory>(
-    initialCategory && availableCategories.includes(initialCategory)
-      ? initialCategory
-      : isPreviewStage && previewRevisionsLeft > 0
-        ? "retouche_apercu"
-        : "menu"
-  );
-  const [title, setTitle] = useState("");
+  // Pendant l'aperçu, la demande compte comme une retouche (hors quota) tant qu'il en reste.
+  const category = isPreviewStage && previewRevisionsLeft > 0 ? "retouche_apercu" : "design";
+  const [title, setTitle] = useState(initialTitle ?? "");
   const [details, setDetails] = useState("");
   const [attachments, setAttachments] = useState<string[]>([]);
   const [error, setError] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement | null>(null);
 
   const blocked =
-    category === "retouche_apercu" ? previewRevisionsLeft <= 0 : quotaRemainingThisMonth <= 0;
+    category === "retouche_apercu" ? previewRevisionsLeft <= 0 : quotaRemainingToday <= 0;
 
   function handleAttach(e: React.ChangeEvent<HTMLInputElement>) {
     const files = e.target.files;
@@ -74,35 +66,34 @@ export function ModificationForm({
         <Notice tone="accent">
           {category === "retouche_apercu"
             ? "Les retouches d'aperçu incluses ont toutes été utilisées."
-            : `Votre modification du mois est déjà utilisée. Prochaine disponible le ${NEXT_QUOTA_RESET_LABEL}.`}
+            : `Vos ${DAILY_MODIFICATION_LIMIT} demandes du jour sont envoyées. Le compteur repart à zéro à minuit.`}
         </Notice>
       )}
 
-      <div>
-        <FieldLabel>Type de modification</FieldLabel>
-        <div className="flex flex-wrap gap-2">
-          {availableCategories.map((cat) => {
-            const selected = category === cat;
-            return (
-              <button
-                key={cat}
-                type="button"
-                onClick={() => setCategory(cat)}
-                aria-pressed={selected}
-                className={cn(
-                  "h-8 rounded-full border px-4 text-[13px] font-semibold transition-colors",
-                  selected
-                    ? "border-dash-ink bg-dash-ink text-dash-ink-fg"
-                    : "border-dash-line text-dash-fg-2 hover:border-dash-fg"
-                )}
-              >
-                {MODIFICATION_CATEGORY_META[cat].label}
-              </button>
-            );
-          })}
-        </div>
-        <p className="mt-2 text-[13px] text-dash-muted">{MODIFICATION_CATEGORY_META[category].helper}</p>
-      </div>
+      <p className="text-[15px] leading-relaxed text-dash-muted">
+        Pour changer le design ou le code de votre site : mise en page, couleurs, police, une section à
+        ajouter ou à retirer.{" "}
+        {category === "retouche_apercu"
+          ? `Pendant l'aperçu, c'est une retouche (${previewRevisionsLeft} restante${previewRevisionsLeft > 1 ? "s" : ""}).`
+          : quotaRemainingToday > 0
+            ? `${DAILY_MODIFICATION_LIMIT} demandes comprises par jour (encore ${quotaRemainingToday} aujourd'hui).`
+            : `${DAILY_MODIFICATION_LIMIT} demandes comprises par jour.`}
+      </p>
+      <p className="text-[13px] leading-relaxed text-dash-muted">
+        Votre{" "}
+        <Link href="/dashboard/menu" className="font-semibold text-dash-fg underline underline-offset-4">
+          carte
+        </Link>
+        , vos{" "}
+        <Link href="/dashboard/horaires" className="font-semibold text-dash-fg underline underline-offset-4">
+          horaires
+        </Link>{" "}
+        et vos{" "}
+        <Link href="/dashboard/infos" className="font-semibold text-dash-fg underline underline-offset-4">
+          photos et coordonnées
+        </Link>
+        , vous les changez vous-même, sans limite.
+      </p>
 
       <div>
         <FieldLabel htmlFor="mod-title">Objet</FieldLabel>
@@ -110,7 +101,7 @@ export function ModificationForm({
           id="mod-title"
           value={title}
           onChange={(e) => setTitle(e.target.value)}
-          placeholder="Ex. Fermeture du 24 au 26 décembre"
+          placeholder="Ex. Mettre les avis clients avant la carte"
           disabled={blocked}
           className={inputClass}
         />
@@ -123,7 +114,7 @@ export function ModificationForm({
           rows={4}
           value={details}
           onChange={(e) => setDetails(e.target.value)}
-          placeholder="Indiquez les nouveaux prix, créneaux ou textes exacts à afficher…"
+          placeholder="Décrivez le changement : quelle partie du site, ce que vous voulez à la place. Une capture d'écran aide beaucoup."
           disabled={blocked}
           className={textareaClass}
         />
@@ -182,7 +173,7 @@ export function ModificationForm({
 
       <button type="submit" disabled={blocked} className={cn(buttonClass("primary"), "w-full")}>
         <Send className="size-4" />
-        {blocked ? `Disponible le ${NEXT_QUOTA_RESET_LABEL}` : "Envoyer la demande"}
+        {blocked ? "De nouveau possible demain" : "Envoyer la demande"}
       </button>
     </form>
   );
