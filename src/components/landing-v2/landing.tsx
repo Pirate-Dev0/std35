@@ -1,6 +1,8 @@
 "use client";
 
 import Link from "next/link";
+import Lenis from "lenis";
+import "lenis/dist/lenis.css";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { Logo } from "@/components/brand/logo";
 import { basePath, site } from "@/config/site";
@@ -152,6 +154,15 @@ export function Landing() {
       ro.disconnect();
       tall.removeEventListener("change", place);
     };
+  }, []);
+
+  // Défilement fluide avec inertie (Lenis, comme sur blond.cc). Molette et trackpad uniquement :
+  // au doigt (mobile, tablette) le défilement natif est gardé. Coupé si le visiteur a demandé
+  // à réduire les animations. Les liens d'ancre (#comment, #tarif…) défilent aussi en douceur.
+  useEffect(() => {
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const lenis = new Lenis({ autoRaf: true, anchors: { offset: -24 } });
+    return () => lenis.destroy();
   }, []);
 
   // iPhone 3D (chargé après l'affichage de la page)

@@ -12,10 +12,12 @@
  *   MISE EN PAGE : texte aligné à gauche, pas de grilles de cartes identiques. Les étapes sont une
  *             frise (c'est une vraie suite dans le temps), le tarif est une « addition » de resto.
  */
-html:has(.lp){scroll-behavior:smooth;scroll-padding-top:24px}
+html:has(.lp){scroll-padding-top:24px}
+/* Défilement doux natif seulement sans Lenis (animations réduites) : les deux ensemble se contrarient */
+html:has(.lp):not(.lenis){scroll-behavior:smooth}
 /* Fond blanc derrière la landing : Safari colore la barre d'état (heure, batterie) avec, sinon elle sort noire */
 html:has(.lp),body:has(.lp){background:#fff;color-scheme:light}
-@media (prefers-reduced-motion:reduce){html:has(.lp){scroll-behavior:auto}}
+@media (prefers-reduced-motion:reduce){html:has(.lp):not(.lenis){scroll-behavior:auto}}
 
 .lp{color-scheme:light;
   --ink:#141414;--muted:#575d6b;--line:#dde1e9;--paper:#fff;--tint:#eef2fa;
@@ -222,6 +224,10 @@ html:has(.lp),body:has(.lp){background:#fff;color-scheme:light}
   .lp .info .sticker b{font-size:20px}
   .lp .info .sticker small{font-size:12px}
   .lp .sky .cta{left:16px;right:16px;bottom:16px;justify-content:center}
+  /* Tous les boutons « Je veux mon site » à la même largeur que celui du hero (pleine largeur) */
+  /* (hero : marge cadre 8 + carte 8 + ciel 16 = 32 px de chaque côté ; sections : 16 px, donc 16 px de plus) */
+  .lp .band .cta{display:flex;width:calc(100% - 32px);margin-inline:auto;justify-content:center}
+  .lp .ctas{flex-direction:column;align-items:center;gap:24px}
   .lp .dots{display:none}
   .lp .zarrow{width:48px;height:48px}
   .lp .zarrow svg{width:18px;height:18px}
