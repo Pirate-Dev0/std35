@@ -9,7 +9,6 @@ import {
   FileText,
   House,
   LogOut,
-  Menu as MenuIcon,
   Moon,
   NotebookText,
   PencilLine,
@@ -243,10 +242,14 @@ function ShellInner({ children }: { children: React.ReactNode }) {
               <button
                 type="button"
                 onClick={() => setMobileNavOpen(true)}
-                className="flex size-10 items-center justify-center rounded-full border border-dash-line text-dash-fg lg:hidden"
+                className="-ml-2 flex size-10 items-center justify-center rounded-full text-dash-fg transition-colors active:bg-dash-hover lg:hidden"
                 aria-label="Ouvrir la navigation"
               >
-                <MenuIcon className="size-4" />
+                {/* Deux traits arrondis, celui du bas plus court : plus léger que les trois barres classiques. */}
+                <svg viewBox="0 0 24 24" fill="none" aria-hidden="true" className="size-6">
+                  <path d="M4 8.5h16" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" />
+                  <path d="M4 15.5h10" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" />
+                </svg>
               </button>
               <p className="truncate text-[13px]">
                 <span className="text-dash-muted">Espace client</span>
