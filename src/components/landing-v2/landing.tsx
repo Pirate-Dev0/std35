@@ -67,14 +67,10 @@ function Stars({ n }: { n: number }) {
   );
 }
 
-/** Un avis : citation, puis qui l'a dit (photo ronde ou initiale, nom, resto, lien vers son site). */
-function ReviewCard({ r, big }: { r: Review; big?: boolean }) {
+/** Une carte d'avis du défilement : photo ronde (ou initiale), nom, resto, étoiles, texte. */
+function ReviewCard({ r }: { r: Review }) {
   return (
-    <figure className={big ? "rev big" : "rev"}>
-      {r.rating ? <Stars n={r.rating} /> : null}
-      <blockquote>
-        <p>{r.quote}</p>
-      </blockquote>
+    <figure className="rev">
       <figcaption>
         {r.photo ? (
           // eslint-disable-next-line @next/next/no-img-element -- export statique
@@ -85,22 +81,49 @@ function ReviewCard({ r, big }: { r: Review; big?: boolean }) {
           </span>
         )}
         <span className="by">
-          <b>
-            {r.name}, {r.role.toLowerCase()}
-          </b>
+          <b>{r.name}</b>
           <span>
-            {r.resto} · {r.city}
+            {r.role}, {r.resto} · {r.city}
           </span>
-          {r.url ? (
-            <a className="textlink" href={r.url} target="_blank" rel="noopener noreferrer">
-              {R.siteLabel}
-            </a>
-          ) : null}
         </span>
       </figcaption>
+      {r.rating ? <Stars n={r.rating} /> : null}
+      <blockquote>
+        <p>{r.quote}</p>
+      </blockquote>
+      {r.url ? (
+        <a className="textlink" href={r.url} target="_blank" rel="noopener noreferrer">
+          {R.siteLabel}
+        </a>
+      ) : null}
     </figure>
   );
 }
+
+/**
+ * Bande qui défile en boucle (façon marquee de 21st.dev). Le contenu est répété pour remplir
+ * la largeur ; seule la première copie est lue par les lecteurs d'écran. Pause au survol.
+ */
+function Marquee({ items, reverse }: { items: readonly Review[]; reverse?: boolean }) {
+  const copies = Math.max(2, Math.ceil(8 / items.length));
+  return (
+    <div className={reverse ? "marquee rev-dir" : "marquee"}>
+      {Array.from({ length: copies }, (_, c) => (
+        <div className="mq-track" key={c} aria-hidden={c > 0 || undefined}>
+          {items.map((r, n) => (
+            <ReviewCard key={`${r.resto}-${n}`} r={r} />
+          ))}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/** Deux rangées : les avis coupés en deux s'il y en a 6 ou plus, sinon tous dans chaque rangée. */
+const ROWS: readonly (readonly Review[])[] =
+  R.items.length >= 6
+    ? [R.items.slice(0, Math.ceil(R.items.length / 2)), R.items.slice(Math.ceil(R.items.length / 2))]
+    : [R.items, [...R.items].reverse()];
 
 const Arrow = () => (
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -427,16 +450,10 @@ export function Landing() {
                   </a>
                 ) : null}
               </header>
-              <div className="revs">
-                <ReviewCard r={R.items[0]} big />
-                {R.items.length > 1 ? (
-                  <div className="side">
-                    {R.items.slice(1).map((r, n) => (
-                      <ReviewCard key={`${r.resto}-${n}`} r={r} />
-                    ))}
-                  </div>
-                ) : null}
-              </div>
+            </div>
+            <div className="revs">
+              <Marquee items={ROWS[0]} />
+              <Marquee items={ROWS[1]} reverse />
             </div>
           </section>
         ) : null}
