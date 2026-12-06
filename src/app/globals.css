@@ -238,12 +238,31 @@
 }
 
 /* ───────────── Espace client (dashboard) ─────────────
-   Mêmes règles « anti AI slop » que la landing (déc. 2026) :
-   COULEUR : base neutre, encre #141414. Le bleu #1F5BFF ne sert qu'à ce qu'on clique (boutons, liens)
-             et à la pastille prix (forme du logo). Pas de dégradé, pas d'ombre décorative.
-   TYPO    : une seule famille, Archivo. Titres en largeur étendue (wdth 125), 4 tailles : 32 / 20 / 15 / 13.
-   ESPACES : multiples de 8 px. Texte aligné à gauche, pas de grilles de cartes identiques.
+   Mêmes règles « anti AI slop » que la landing, revues après l'audit UI du 6 déc. 2026 :
+   COULEUR : base neutre, encre #141414. Le bleu #1F5BFF ne sert qu'à ce qu'on clique (boutons, liens),
+             à la progression et à la pastille prix (forme du logo). Pas de dégradé, pas d'ombre décorative
+             (seuls les éléments qui flottent au-dessus de la page en ont une : barre d'enregistrement, toasts).
+   TYPO    : une seule famille, Archivo. 6 tailles, une par rôle, en jetons (classes text-title, text-stat,
+             text-h2, text-body, text-ui, text-meta, définies juste en dessous). Jamais de text-[NNpx] à la main.
+             Titres en largeur étendue (classe font-wide). Champs en 16 px sur mobile (sinon Safari zoome).
+   ESPACES : base 4 px (4, 8, 12, 16, 20, 24, 32, 40). Page : titre → contenu 32 px, sections espacées de 40 px,
+             titre de section → contenu 16 px, champs espacés de 20 px.
+   RAYONS  : 8 px (champs, petits éléments), 12 px (encadrés), rond (boutons, pastilles). Filets de 1 px.
    Jetons utilisés via bg-dash-*, text-dash-*, border-dash-* (voir @theme inline plus bas). */
+@theme {
+  --text-title: 1.75rem; /* 28 px : titre de page (24 px sous 640 px) */
+  --text-title--line-height: 1.15;
+  --text-stat: 1.5rem; /* 24 px : chiffres clés, montants */
+  --text-stat--line-height: 1.15;
+  --text-h2: 1.125rem; /* 18 px : titres de section */
+  --text-h2--line-height: 1.35;
+  --text-body: 0.9375rem; /* 15 px : texte à lire */
+  --text-body--line-height: 1.6;
+  --text-ui: 0.875rem; /* 14 px : navigation, boutons, champs, libellés */
+  --text-ui--line-height: 1.45;
+  --text-meta: 0.8125rem; /* 13 px : aides, dates, statuts */
+  --text-meta--line-height: 1.45;
+}
 @utility dash-light {
   --dash-canvas: #ffffff;
   --dash-surface: #ffffff;
@@ -261,6 +280,7 @@
   --dash-accent-soft: #eef2fa;
   --dash-accent-fg: #1f5bff;
   --dash-seg: #eef2fa;
+  --dash-seg-on: #ffffff;
   --dash-ink: #141414;
   --dash-ink-fg: #ffffff;
   --dash-ok: #16a34a;
@@ -295,6 +315,7 @@
   --dash-accent-soft: #1d2026;
   --dash-accent-fg: #7d9fff;
   --dash-seg: #1d2026;
+  --dash-seg-on: #2c3038;
   --dash-ink: #f3f4f6;
   --dash-ink-fg: #0e0f11;
   --dash-ok: #22c55e;
@@ -325,6 +346,15 @@ body:has(#dash-root) {
   font-variation-settings: "wdth" 125;
 }
 
+/* Focus clavier visible partout dans l'espace client : contour bleu 2 px.
+   Dans @layer base pour que les champs (anneau au focus, classe outline-none) puissent le remplacer. */
+@layer base {
+  #dash-root :focus-visible {
+    outline: 2px solid var(--dash-accent);
+    outline-offset: 2px;
+  }
+}
+
 @theme inline {
   --color-dash-canvas: var(--dash-canvas);
   --color-dash-surface: var(--dash-surface);
@@ -342,6 +372,7 @@ body:has(#dash-root) {
   --color-dash-accent-soft: var(--dash-accent-soft);
   --color-dash-accent-fg: var(--dash-accent-fg);
   --color-dash-seg: var(--dash-seg);
+  --color-dash-seg-on: var(--dash-seg-on);
   --color-dash-ink: var(--dash-ink);
   --color-dash-ink-fg: var(--dash-ink-fg);
   --color-dash-ok: var(--dash-ok);
@@ -398,6 +429,16 @@ body:has(#dash-root) {
 /* Flèches rondes (comme sur la landing) */
 @keyframes dash-arrow-in {
   from { opacity: 0; transform: scale(0.6); }
+  to { opacity: 1; transform: none; }
+}
+/* Tiroir de navigation mobile */
+@keyframes dash-drawer-in {
+  from { transform: translateX(-100%); }
+  to { transform: none; }
+}
+/* Barre « Modifications non enregistrées » */
+@keyframes dash-bar-in {
+  from { opacity: 0; transform: translateY(16px); }
   to { opacity: 1; transform: none; }
 }
 @media (prefers-reduced-motion: reduce) {

@@ -31,6 +31,8 @@ interface DashboardContextValue {
   updateContent: (updater: (prev: SiteContent) => SiteContent, submit?: boolean) => void;
   addMediaAsset: (asset: Omit<MediaAsset, "id" | "uploadedAt" | "retouched">) => void;
   removeMediaAsset: (id: string) => void;
+  /** Remet un fichier supprimé à sa place (bouton « Annuler » du toast). */
+  restoreMediaAsset: (asset: MediaAsset, index: number) => void;
   submitModification: (input: {
     category: ModificationCategory;
     title: string;
@@ -43,18 +45,35 @@ interface DashboardContextValue {
 
 const DashboardContext = createContext<DashboardContextValue | null>(null);
 
-export function computeContentCompleteness(content: SiteContent, media: MediaAsset[]): number {
-  const checks = [
-    content.tagline.trim().length > 5,
-    content.shortDescription.trim().length > 15,
-    content.phone.trim().length > 6,
-    content.address.trim().length > 6,
-    content.hours.some((h) => !h.closed && (h.lunch.trim() !== "" || h.dinner.trim() !== "")),
-    content.menu.some((cat) => cat.items.length > 0),
-    media.some((m) => m.kind === "logo"),
-    media.filter((m) => m.kind === "photo").length >= 2,
+/** Ce qu'il faut pour que le dossier du site soit complet : sert au pourcentage et à la liste « Il manque… ». */
+export interface ContentCheck {
+  key: string;
+  label: string;
+  done: boolean;
+  href: string;
+}
+
+export function contentChecklist(content: SiteContent, media: MediaAsset[]): ContentCheck[] {
+  return [
+    { key: "tagline", label: "phrase d'accroche", done: content.tagline.trim().length > 5, href: "/dashboard/infos" },
+    { key: "description", label: "description", done: content.shortDescription.trim().length > 15, href: "/dashboard/infos" },
+    { key: "phone", label: "téléphone", done: content.phone.trim().length > 6, href: "/dashboard/infos" },
+    { key: "address", label: "adresse", done: content.address.trim().length > 6, href: "/dashboard/infos" },
+    {
+      key: "hours",
+      label: "horaires",
+      done: content.hours.some((h) => !h.closed && (h.lunch.trim() !== "" || h.dinner.trim() !== "")),
+      href: "/dashboard/horaires",
+    },
+    { key: "menu", label: "au moins un plat", done: content.menu.some((cat) => cat.items.length > 0), href: "/dashboard/menu" },
+    { key: "logo", label: "logo", done: media.some((m) => m.kind === "logo"), href: "/dashboard/infos" },
+    { key: "photos", label: "2 photos", done: media.filter((m) => m.kind === "photo").length >= 2, href: "/dashboard/infos" },
   ];
-  const passed = checks.filter(Boolean).length;
+}
+
+export function computeContentCompleteness(content: SiteContent, media: MediaAsset[]): number {
+  const checks = contentChecklist(content, media);
+  const passed = checks.filter((c) => c.done).length;
   return Math.round((passed / checks.length) * 100);
 }
 
@@ -199,6 +218,15 @@ export function DashboardProvider({ children }: { children: React.ReactNode }) {
     }));
   }, []);
 
+  const restoreMediaAsset = useCallback((asset: MediaAsset, index: number) => {
+    setState((prev) => {
+      if (prev.media.some((item) => item.id === asset.id)) return prev;
+      const media = [...prev.media];
+      media.splice(Math.max(0, Math.min(index, media.length)), 0, asset);
+      return { ...prev, media };
+    });
+  }, []);
+
   const submitModification = useCallback(
     (input: {
       category: ModificationCategory;
@@ -317,6 +345,7 @@ export function DashboardProvider({ children }: { children: React.ReactNode }) {
       updateContent,
       addMediaAsset,
       removeMediaAsset,
+      restoreMediaAsset,
       submitModification,
       validateSitePreview,
       resetDemoData,
@@ -331,6 +360,7 @@ export function DashboardProvider({ children }: { children: React.ReactNode }) {
       updateContent,
       addMediaAsset,
       removeMediaAsset,
+      restoreMediaAsset,
       submitModification,
       validateSitePreview,
       resetDemoData,

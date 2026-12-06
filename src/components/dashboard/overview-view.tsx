@@ -2,14 +2,15 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { ArrowUpRight, Check, Copy, Plus } from "lucide-react";
+import { ArrowUpRight, Check, ChevronRight, Copy, Plus } from "lucide-react";
 import { DAILY_MODIFICATION_LIMIT } from "@/lib/dashboard/mock-data";
-import { useDashboard } from "@/lib/dashboard/store";
+import { contentChecklist, useDashboard } from "@/lib/dashboard/store";
 import { cn } from "@/lib/utils";
+import { euros, formatDate, plural } from "./format";
 import { useOverlays } from "./overlays";
 import { SitePreviewCanvas } from "./site-preview-canvas";
 import { getSiteStageIndex, getSiteStageMeta, SITE_STAGES } from "./status-meta";
-import { buttonClass, EmptyState, ProgressBar, ReceiptRow, Section, Status } from "./ui";
+import { Badge, buttonClass, EmptyState, iconButtonClass, ProgressBar, Section, Status } from "./ui";
 
 function useGreeting() {
   const [greeting, setGreeting] = useState("Bonjour");
@@ -21,22 +22,24 @@ function useGreeting() {
   return greeting;
 }
 
+/**
+ * Vue d'ensemble : ce qui demande une action, puis 3 chiffres cliquables, puis l'activité.
+ * Ordinateur : colonne « votre site » collante à droite (demande de modification + aperçu).
+ * Mobile : pas d'aperçu (un téléphone dans un téléphone), une carte compacte avec l'adresse du site.
+ */
 export function OverviewView() {
   const { state, quotaRemainingToday, contentCompleteness, validateSitePreview } = useDashboard();
   const { openModificationModal, toast } = useOverlays();
   const greeting = useGreeting();
   const [copied, setCopied] = useState(false);
 
-  const { client, content, activity } = state;
+  const { client, content, media, activity } = state;
   const stageMeta = getSiteStageMeta(client.siteStatus);
   const currentStageIndex = getSiteStageIndex(client.siteStatus);
   const isLive = client.siteStatus === "live";
-  // Étapes terminées (l'étape en cours compte pour moitié)
-  const progressPct = isLive
-    ? 100
-    : Math.round(((currentStageIndex + 0.5) / SITE_STAGES.length) * 100);
   const displayUrl = isLive ? `https://${client.liveDomain}` : client.previewUrl;
   const shortUrl = displayUrl.replace(/^https?:\/\//, "");
+  const missing = contentChecklist(content, media).filter((c) => !c.done);
 
   function handleCopyUrl() {
     if (typeof navigator !== "undefined" && navigator.clipboard) {
@@ -51,60 +54,81 @@ export function OverviewView() {
     }
   }
 
+  const stats: StatItem[] = [
+    {
+      href: "/dashboard/modifications",
+      label: "Demandes",
+      value: (
+        <>
+          {quotaRemainingToday}
+          <span className="text-dash-faint"> / {DAILY_MODIFICATION_LIMIT}</span>
+        </>
+      ),
+      meta: quotaRemainingToday > 0 ? "disponibles aujourd'hui" : "De nouveau possible demain",
+    },
+    {
+      href: "/dashboard/abonnement",
+      label: "Prochain paiement",
+      value: euros(client.monthlyPriceHt),
+      meta: `HT, le ${formatDate(client.nextBillingDate)}`,
+    },
+    {
+      href: missing[0]?.href ?? "/dashboard/infos",
+      label: "Contenu du site",
+      value: `${contentCompleteness} %`,
+      meta:
+        missing.length === 0
+          ? "Tout est là"
+          : `${missing.length} ${plural(missing.length, "élément")} à compléter`,
+    },
+  ];
+
   return (
-    // Ordinateur : contenu à gauche, colonne « aperçu du site » fixe à droite (bouton, téléphone, liens).
-    // Mobile : l'aperçu passe juste sous l'accueil, avant le reste.
-    <div className="grid grid-cols-1 gap-x-12 gap-y-8 lg:grid-cols-[minmax(0,1fr)_400px]">
-      {/* Accueil */}
-      <header className="lg:col-start-1 lg:row-start-1">
-        <div>
-          <h1 className="font-wide text-[32px] leading-[1.05] font-extrabold tracking-[-0.01em] text-dash-fg">
+    <div className="grid grid-cols-1 gap-x-10 gap-y-8 lg:grid-cols-[minmax(0,1fr)_340px] xl:grid-cols-[minmax(0,1fr)_380px]">
+      <div className="min-w-0 space-y-8">
+        {/* Accueil */}
+        <header>
+          <h1 className="font-wide text-title font-extrabold tracking-[-0.01em] text-dash-fg max-sm:text-stat">
             {greeting} {client.ownerName.split(" ")[0]}
           </h1>
-          <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-2 text-[15px] text-dash-muted">
+          <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1">
             <Status tone={stageMeta.tone}>{stageMeta.label}</Status>
             <a
               href={displayUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="underline decoration-dash-line-strong underline-offset-4 hover:text-dash-fg"
+              className="hidden text-ui text-dash-muted underline decoration-dash-line-strong underline-offset-4 hover:text-dash-fg lg:inline"
             >
               {shortUrl}
             </a>
           </div>
-        </div>
-      </header>
+        </header>
 
-      {/* Le site du client, tel que ses clients le verront */}
-      {/* Ordinateur : la colonne reste à l'écran sur toute la hauteur, sous la barre du haut */}
-      <aside className="flex flex-col lg:sticky lg:top-16 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:-mt-12 lg:h-[calc(100svh-4rem)] lg:self-start lg:py-6">
-        <button
-          type="button"
-          onClick={() => openModificationModal()}
-          className={cn(buttonClass("primary"), "mb-4 w-full")}
-        >
-          <Plus className="size-4" />
-          Demander une modification
-        </button>
-        <SitePreviewCanvas
-          client={client}
-          content={content}
-          url={displayUrl}
-          className="h-[600px] lg:h-auto lg:min-h-0 lg:flex-1"
-        />
-        <div className="mt-4 flex items-center justify-center gap-6">
-          <button type="button" onClick={handleCopyUrl} className={buttonClass("ghost")}>
-            {copied ? <Check className="size-4" /> : <Copy className="size-4" />}
-            Copier le lien
+        {/* Mobile : l'action principale et le site, sans l'aperçu */}
+        <div className="space-y-3 lg:hidden">
+          <button
+            type="button"
+            onClick={() => openModificationModal()}
+            className={cn(buttonClass("primary"), "w-full")}
+          >
+            <Plus className="size-4" />
+            Demander une modification
           </button>
-          <a href={displayUrl} target="_blank" rel="noopener noreferrer" className={buttonClass("ghost")}>
-            Ouvrir
-            <ArrowUpRight className="size-4" />
-          </a>
+          <div className="flex items-center gap-2 rounded-[12px] border border-dash-line bg-dash-card py-2 pr-2 pl-4">
+            <div className="min-w-0 flex-1">
+              <p className="text-meta text-dash-muted">Votre site</p>
+              <p className="truncate text-ui font-semibold text-dash-fg">{shortUrl}</p>
+            </div>
+            <button type="button" onClick={handleCopyUrl} aria-label="Copier le lien" className={iconButtonClass()}>
+              {copied ? <Check className="size-4" /> : <Copy className="size-4" />}
+            </button>
+            <a href={displayUrl} target="_blank" rel="noopener noreferrer" className={buttonClass("secondary", "sm")}>
+              Ouvrir
+              <ArrowUpRight className="size-4" />
+            </a>
+          </div>
         </div>
-      </aside>
 
-      <div className="space-y-12 lg:col-start-1 lg:row-start-2">
         {/* Ce qui attend le client, selon l'étape */}
         {client.siteStatus === "content_pending" && (
           <NextStep
@@ -138,57 +162,14 @@ export function OverviewView() {
           />
         )}
 
-        {/* Avancement : carte façon guide « Progress Bar » (01 + 02), en bleu STD35 */}
-        <Section title="Avancement">
-          <ProgressCard
-            stageIndex={currentStageIndex}
-            isLive={isLive}
-            pct={progressPct}
-            label={stageMeta.label}
-            description={stageMeta.description}
-          />
-        </Section>
+        <StatStrip items={stats} />
 
-        <Section title="Aujourd'hui">
-          <p className="text-[15px] text-dash-fg">
-            {quotaRemainingToday > 0 ? (
-              <>
-                Il vous reste{" "}
-                <strong>
-                  {quotaRemainingToday} demande{quotaRemainingToday > 1 ? "s" : ""} de modification
-                </strong>{" "}
-                sur {DAILY_MODIFICATION_LIMIT}.
-              </>
-            ) : (
-              <>Vos {DAILY_MODIFICATION_LIMIT} demandes du jour sont envoyées.</>
-            )}
-          </p>
-          <p className="mt-2 text-[15px] text-dash-muted">
-            Le compteur repart à zéro chaque nuit à minuit. Une demande est en ligne en 15 minutes en
-            moyenne.
-          </p>
-          <div className="mt-6 max-w-[384px]">
-            <div className="mb-2 flex items-baseline justify-between text-[13px]">
-              <span className="text-dash-muted">Contenu du site complété</span>
-              <span className="font-semibold text-dash-fg tabular-nums">{contentCompleteness} %</span>
-            </div>
-            <ProgressBar value={contentCompleteness} />
-          </div>
-          <Link href="/dashboard/modifications" className={cn(buttonClass("ghost"), "mt-6")}>
-            Voir mes demandes
-          </Link>
-        </Section>
-
-        <Section title="Votre abonnement">
-          <div className="max-w-[480px] space-y-2">
-            <ReceiptRow label="Forfait STD35" value={`${client.monthlyPriceHt},00 € HT / mois`} />
-            <ReceiptRow label="Engagement" value={`mois ${client.monthsCompleted} sur ${client.commitmentMonths}`} />
-            <ReceiptRow label="Prochain prélèvement" value="1er janv. 2027" />
-          </div>
-          <Link href="/dashboard/factures" className={cn(buttonClass("ghost"), "mt-6")}>
-            Factures et détail
-          </Link>
-        </Section>
+        {/* Avancement : seulement pendant la création. Une fois en ligne, l'état suffit (en-tête et barre latérale). */}
+        {!isLive && (
+          <Section title="Avancement">
+            <Stepper stageIndex={currentStageIndex} label={stageMeta.label} description={stageMeta.description} />
+          </Section>
+        )}
 
         <Section title="Activité récente">
           {activity.length === 0 ? (
@@ -199,15 +180,15 @@ export function OverviewView() {
             />
           ) : (
             <ol className="divide-y divide-dash-line">
-              {activity.slice(0, 4).map((item) => (
+              {activity.slice(0, 5).map((item) => (
                 <li
                   key={item.id}
-                  className="grid grid-cols-1 gap-2 py-4 first:pt-0 sm:grid-cols-[136px_1fr] sm:gap-6"
+                  className="grid grid-cols-1 gap-1 py-4 first:pt-0 last:pb-0 sm:grid-cols-[112px_minmax(0,1fr)] sm:gap-5"
                 >
-                  <p className="text-[13px] text-dash-muted">{item.timestamp}</p>
-                  <div>
-                    <p className="text-[15px] font-semibold text-dash-fg">{item.title}</p>
-                    <p className="mt-1 text-[15px] leading-relaxed text-dash-muted">{item.description}</p>
+                  <p className="text-meta text-dash-muted tabular-nums sm:pt-px">{item.timestamp}</p>
+                  <div className="min-w-0">
+                    <p className="text-ui font-semibold text-dash-fg">{item.title}</p>
+                    <p className="mt-0.5 text-ui text-dash-muted">{item.description}</p>
                   </div>
                 </li>
               ))}
@@ -216,132 +197,119 @@ export function OverviewView() {
         </Section>
       </div>
 
+      {/* Le site du client, tel que ses clients le verront (ordinateur), collé en haut pendant le défilement */}
+      <aside className="hidden lg:sticky lg:top-6 lg:flex lg:h-[calc(100svh-4rem)] lg:min-h-[560px] lg:flex-col">
+        <button
+          type="button"
+          onClick={() => openModificationModal()}
+          className={cn(buttonClass("primary"), "mb-3 w-full")}
+        >
+          <Plus className="size-4" />
+          Demander une modification
+        </button>
+        <SitePreviewCanvas client={client} content={content} url={displayUrl} className="min-h-0 flex-1" />
+        <div className="mt-3 flex items-center justify-center gap-6">
+          <button type="button" onClick={handleCopyUrl} className={buttonClass("ghost")}>
+            {copied ? <Check className="size-4" /> : <Copy className="size-4" />}
+            Copier le lien
+          </button>
+          <a href={displayUrl} target="_blank" rel="noopener noreferrer" className={buttonClass("ghost")}>
+            Ouvrir
+            <ArrowUpRight className="size-4" />
+          </a>
+        </div>
+      </aside>
+    </div>
+  );
+}
+
+/* ───────── Bandeau de chiffres ───────── */
+
+type StatItem = { href: string; label: string; value: React.ReactNode; meta: string };
+
+/** 3 chiffres dans un seul encadré séparé par des filets (pas 3 cartes identiques), chacun mène à sa page. */
+function StatStrip({ items }: { items: StatItem[] }) {
+  return (
+    <div className="grid grid-cols-1 divide-y divide-dash-line overflow-hidden rounded-[12px] border border-dash-line bg-dash-card sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+      {items.map((item) => (
+        <Link
+          key={item.label}
+          href={item.href}
+          className="group grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-x-3 px-4 py-3 transition-colors hover:bg-dash-subtle sm:flex sm:flex-col sm:items-stretch sm:p-4 xl:p-5"
+        >
+          {/* Mobile : libellé et détail à gauche, chiffre à droite. À partir de 640 px : empilés. */}
+          <span className="min-w-0">
+            <span className="flex items-center justify-between gap-2 text-meta font-medium text-dash-muted">
+              {item.label}
+              <ChevronRight className="hidden size-4 shrink-0 text-dash-faint transition-transform group-hover:translate-x-0.5 sm:block" />
+            </span>
+            <span className="block truncate text-meta text-dash-muted sm:hidden">{item.meta}</span>
+          </span>
+          <span className="font-wide text-h2 font-extrabold text-dash-fg tabular-nums sm:mt-2 sm:text-stat">{item.value}</span>
+          <ChevronRight className="size-4 shrink-0 text-dash-faint sm:hidden" />
+          <span className="mt-1 hidden text-meta text-dash-muted sm:block">{item.meta}</span>
+        </Link>
+      ))}
     </div>
   );
 }
 
 function NextStep({ title, text, action }: { title: string; text: string; action: React.ReactNode }) {
   return (
-    <div className="flex flex-col items-start justify-between gap-6 rounded-[16px] border border-dash-fg p-6 sm:flex-row sm:items-center">
-      <div>
-        <p className="text-[15px] font-semibold text-dash-fg">{title}</p>
-        <p className="mt-2 max-w-[560px] text-[15px] leading-relaxed text-dash-muted">{text}</p>
+    <div className="flex flex-col items-start gap-4 rounded-[12px] border border-dash-line bg-dash-subtle p-5 sm:flex-row sm:items-center sm:justify-between">
+      <div className="min-w-0">
+        <Badge tone="warn" dot>
+          À faire
+        </Badge>
+        <p className="mt-2 text-body font-semibold text-dash-fg">{title}</p>
+        <p className="mt-1 max-w-[560px] text-ui text-dash-muted">{text}</p>
       </div>
       <div className="flex shrink-0 flex-wrap items-center gap-2">{action}</div>
     </div>
   );
 }
 
-/* ───────── Carte d'avancement ───────── */
+/* ───────── Avancement (pendant la création du site) ───────── */
 
-function ProgressRing({ pct, children }: { pct: number; children: React.ReactNode }) {
-  const r = 26;
-  const c = 2 * Math.PI * r;
-  return (
-    <div className="relative size-16">
-      <svg viewBox="0 0 64 64" className="size-16 -rotate-90">
-        <circle cx="32" cy="32" r={r} fill="none" strokeWidth="6" className="stroke-dash-accent/15" />
-        <circle
-          cx="32"
-          cy="32"
-          r={r}
-          fill="none"
-          strokeWidth="6"
-          strokeLinecap="round"
-          strokeDasharray={c}
-          strokeDashoffset={c * (1 - pct / 100)}
-          className="stroke-dash-accent transition-[stroke-dashoffset] duration-700"
-        />
-      </svg>
-      <span className="absolute inset-0 flex items-center justify-center">{children}</span>
-    </div>
-  );
-}
-
-function ProgressCard({
-  stageIndex,
-  isLive,
-  pct,
-  label,
-  description,
-}: {
-  stageIndex: number;
-  isLive: boolean;
-  pct: number;
-  label: string;
-  description: string;
-}) {
+function Stepper({ stageIndex, label, description }: { stageIndex: number; label: string; description: string }) {
   const total = SITE_STAGES.length;
+  const pct = Math.round(((stageIndex + 0.5) / total) * 100);
   return (
-    <div className="flex overflow-hidden rounded-[20px] border border-dash-line bg-dash-card shadow-[0_12px_32px_-16px_rgb(31_91_255/0.35)]">
-      {/* Panneau bleu clair avec l'anneau */}
-      <div className="hidden w-28 shrink-0 flex-col items-center justify-center gap-2 bg-dash-accent/10 sm:flex">
-        <ProgressRing pct={pct}>
-          {isLive ? (
-            <span className="flex size-9 items-center justify-center rounded-full bg-dash-accent text-white">
-              <Check className="size-5" strokeWidth={3} />
-            </span>
-          ) : (
-            <span className="font-wide text-[15px] font-extrabold text-dash-accent tabular-nums">
-              {stageIndex + 1}/{total}
-            </span>
-          )}
-        </ProgressRing>
-        <span className="text-[13px] font-semibold text-dash-accent">
-          Étape {Math.min(stageIndex + 1, total)}
-        </span>
+    <div className="rounded-[12px] border border-dash-line bg-dash-card p-5">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+        <p className="text-body font-semibold text-dash-fg">{label}</p>
+        <p className="text-meta font-medium text-dash-muted tabular-nums">
+          Étape {stageIndex + 1} sur {total}
+        </p>
       </div>
-
-      <div className="min-w-0 flex-1 p-6">
-        <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
-          <span className="font-wide text-[32px] leading-none font-extrabold text-dash-accent tabular-nums">
-            {pct} %
-          </span>
-          <span className="text-[15px] font-semibold text-dash-fg">{label}</span>
-        </div>
-        <p className="mt-2 text-[15px] text-dash-muted">{description}</p>
-
-        <ol className="mt-6 grid grid-cols-5 gap-2">
-          {SITE_STAGES.map((stage, index) => {
-            const done = index < stageIndex || isLive;
-            const current = index === stageIndex && !isLive;
-            return (
-              <li key={stage.key} className="min-w-0">
-                <div className="flex flex-col items-start gap-1 sm:flex-row sm:items-center sm:gap-2">
-                  <span
-                    className={cn(
-                      "flex size-4 shrink-0 items-center justify-center rounded-full",
-                      done && "bg-dash-accent text-white",
-                      current && "border-2 border-dash-accent bg-dash-card",
-                      !done && !current && "border-2 border-dash-accent/20"
-                    )}
-                  >
-                    {done && <Check className="size-2.5" strokeWidth={4} />}
-                    {current && <span className="size-1.5 rounded-full bg-dash-accent" />}
-                  </span>
-                  <span
-                    className={cn(
-                      "text-[13px] leading-tight sm:truncate",
-                      current ? "font-bold text-dash-accent" : done ? "font-semibold text-dash-fg" : "text-dash-faint"
-                    )}
-                  >
-                    {stage.shortLabel}
-                  </span>
-                </div>
-                {/* Segment : plein si fait, à moitié si en cours */}
-                <span className="mt-2 block h-2 overflow-hidden rounded-full bg-dash-accent/15">
-                  <span
-                    className={cn(
-                      "block h-full rounded-full bg-dash-accent transition-[width] duration-700",
-                      done ? "w-full" : current ? "w-1/2" : "w-0"
-                    )}
-                  />
-                </span>
-              </li>
-            );
-          })}
-        </ol>
-      </div>
+      <p className="mt-1 text-ui text-dash-muted">{description}</p>
+      <ProgressBar value={pct} label="Avancement de la création du site" className="sr-only" />
+      <ol className="mt-4 grid grid-cols-5 gap-1.5">
+        {SITE_STAGES.map((stage, index) => {
+          const done = index < stageIndex;
+          const current = index === stageIndex;
+          return (
+            <li key={stage.key} className="min-w-0" aria-current={current ? "step" : undefined}>
+              <span className="block h-1.5 overflow-hidden rounded-full bg-dash-line">
+                <span
+                  className={cn(
+                    "block h-full rounded-full bg-dash-accent transition-[width] duration-500",
+                    done ? "w-full" : current ? "w-1/2" : "w-0"
+                  )}
+                />
+              </span>
+              <span
+                className={cn(
+                  "mt-2 block text-meta leading-tight [overflow-wrap:anywhere]",
+                  current ? "font-semibold text-dash-fg" : done ? "text-dash-fg-2" : "text-dash-muted"
+                )}
+              >
+                {stage.shortLabel}
+              </span>
+            </li>
+          );
+        })}
+      </ol>
     </div>
   );
 }

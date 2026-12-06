@@ -7,15 +7,17 @@ import { cn } from "@/lib/utils";
 import { ModificationForm } from "./modification-form";
 
 /**
- * Couches au-dessus des pages : toasts (confirmations / erreurs) et modale « Nouvelle demande ».
- * Fournies par le shell, utilisables depuis n'importe quelle page.
+ * Couches au-dessus des pages : toasts (confirmations / erreurs, avec « Annuler » si besoin) et modale
+ * « Nouvelle demande ». Fournies par le shell, utilisables depuis n'importe quelle page.
  */
 
 type ToastTone = "ok" | "error" | "info";
-type ToastItem = { id: number; message: string; tone: ToastTone };
+type ToastAction = { label: string; onClick: () => void };
+type ToastItem = { id: number; message: string; tone: ToastTone; action?: ToastAction };
 
 type OverlaysValue = {
-  toast: (message: string, tone?: ToastTone) => void;
+  /** `action` ajoute un bouton au toast (ex. « Annuler » après une suppression). */
+  toast: (message: string, tone?: ToastTone, action?: ToastAction) => void;
   /** Ouvre la modale « Nouvelle demande », avec un objet déjà rempli si besoin. */
   openModificationModal: (initialTitle?: string) => void;
 };
@@ -30,11 +32,16 @@ export function OverlaysProvider({ children }: { children: React.ReactNode }) {
   });
   const nextId = useRef(1);
 
-  const toast = useCallback((message: string, tone: ToastTone = "ok") => {
-    const id = nextId.current++;
-    setToasts((prev) => [...prev.slice(-2), { id, message, tone }]);
-    setTimeout(() => setToasts((prev) => prev.filter((t) => t.id !== id)), tone === "error" ? 6000 : 3500);
-  }, []);
+  const dismiss = useCallback((id: number) => setToasts((prev) => prev.filter((t) => t.id !== id)), []);
+
+  const toast = useCallback(
+    (message: string, tone: ToastTone = "ok", action?: ToastAction) => {
+      const id = nextId.current++;
+      setToasts((prev) => [...prev.slice(-2), { id, message, tone, action }]);
+      setTimeout(() => dismiss(id), tone === "error" || action ? 6000 : 3500);
+    },
+    [dismiss]
+  );
 
   const openModificationModal = useCallback((initialTitle?: string) => {
     setModal((prev) => ({ open: true, title: initialTitle, key: prev.key + 1 }));
@@ -69,23 +76,35 @@ export function OverlaysProvider({ children }: { children: React.ReactNode }) {
       {/* Pile de toasts, en bas à droite (en bas au centre sur mobile) */}
       <div
         aria-live="polite"
-        className="pointer-events-none fixed inset-x-0 bottom-4 z-[80] flex flex-col items-center gap-2 px-4 sm:inset-x-auto sm:right-8 sm:bottom-8 sm:items-end"
+        className="pointer-events-none fixed inset-x-0 bottom-4 z-[80] flex flex-col items-center gap-2 px-4 sm:inset-x-auto sm:right-6 sm:bottom-6 sm:items-end"
       >
         {toasts.map((t) => (
           <div
             key={t.id}
             role={t.tone === "error" ? "alert" : "status"}
-            className="pointer-events-auto flex w-full max-w-[384px] animate-[dash-toast-in_.22s_ease-out] items-start gap-2 rounded-[8px] bg-dash-ink px-4 py-4 text-[15px] text-dash-ink-fg"
+            className="pointer-events-auto flex w-full max-w-[400px] animate-[dash-toast-in_.22s_ease-out] items-start gap-3 rounded-[12px] bg-dash-ink py-3 pr-2 pl-4 text-ui text-dash-ink-fg shadow-[0_12px_32px_-12px_rgb(0_0_0/0.45)]"
           >
-            {t.tone === "ok" && <CheckCircle2 className="mt-1 size-4 shrink-0 text-dash-ok" />}
-            {t.tone === "error" && <AlertCircle className="mt-1 size-4 shrink-0 text-dash-danger" />}
-            {t.tone === "info" && <Info className="mt-1 size-4 shrink-0 opacity-70" />}
-            <p className="flex-1 leading-snug">{t.message}</p>
+            {t.tone === "ok" && <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-dash-ok" />}
+            {t.tone === "error" && <AlertCircle className="mt-0.5 size-4 shrink-0 text-dash-danger" />}
+            {t.tone === "info" && <Info className="mt-0.5 size-4 shrink-0 opacity-70" />}
+            <p className="min-w-0 flex-1 py-px">{t.message}</p>
+            {t.action && (
+              <button
+                type="button"
+                onClick={() => {
+                  t.action?.onClick();
+                  dismiss(t.id);
+                }}
+                className="-my-1 shrink-0 rounded-full px-3 py-1 font-semibold underline underline-offset-4 transition hover:bg-dash-ink-fg/10"
+              >
+                {t.action.label}
+              </button>
+            )}
             <button
               type="button"
-              onClick={() => setToasts((prev) => prev.filter((x) => x.id !== t.id))}
+              onClick={() => dismiss(t.id)}
               aria-label="Fermer"
-              className="mt-1 opacity-60 hover:opacity-100"
+              className="-my-1 flex size-7 shrink-0 items-center justify-center rounded-full opacity-60 transition hover:bg-dash-ink-fg/10 hover:opacity-100"
             >
               <X className="size-3.5" />
             </button>
@@ -134,21 +153,21 @@ function Modal({
         aria-label={title}
         className={cn(
           "relative flex max-h-[92vh] w-full max-w-[520px] animate-[dash-modal-in_.22s_ease-out] flex-col overflow-hidden",
-          "rounded-t-[16px] border border-dash-line bg-dash-card sm:rounded-[16px]"
+          "rounded-t-[12px] border border-dash-line bg-dash-card sm:rounded-[12px]"
         )}
       >
-        <div className="flex items-center justify-between gap-4 border-b border-dash-line px-6 py-4">
-          <h2 className="font-wide text-[20px] font-bold text-dash-fg">{title}</h2>
+        <div className="flex items-center justify-between gap-4 border-b border-dash-line py-3 pr-3 pl-5 sm:pl-6">
+          <h2 className="font-wide text-h2 font-bold text-dash-fg">{title}</h2>
           <button
             type="button"
             onClick={onClose}
             aria-label="Fermer"
-            className="flex size-8 items-center justify-center rounded-full text-dash-muted transition-colors hover:bg-dash-hover hover:text-dash-fg"
+            className="flex size-9 items-center justify-center rounded-full text-dash-muted transition-colors hover:bg-dash-hover hover:text-dash-fg"
           >
             <X className="size-4" />
           </button>
         </div>
-        <div className="overflow-y-auto p-6">{children}</div>
+        <div className="overflow-y-auto p-5 pb-[max(20px,env(safe-area-inset-bottom))] sm:p-6">{children}</div>
       </div>
     </div>
   );

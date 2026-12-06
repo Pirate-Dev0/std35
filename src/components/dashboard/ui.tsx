@@ -2,11 +2,13 @@
 
 /**
  * Briques visuelles de l'espace client STD35.
- * Mêmes règles que la landing (voir l'en-tête « Espace client » de globals.css) :
- * Archivo seule, 4 tailles (32 / 20 / 15 / 13), base neutre, bleu réservé à ce qu'on clique,
- * pas de dégradé ni d'ombre décorative, espaces en multiples de 8 px.
+ * Règles (voir l'en-tête « Espace client » de globals.css) : Archivo seule, 6 tailles en jetons
+ * (text-title / text-stat / text-h2 / text-body / text-ui / text-meta), base neutre, bleu réservé à ce qu'on
+ * clique, pas d'ombre décorative, espaces en base 4 px, rayons 8 / 12 px ou rond.
+ * Les pages utilisent ces briques plutôt que leurs propres classes : c'est ce qui garde l'ensemble cohérent.
  */
 
+import { useEffect } from "react";
 import { cn } from "@/lib/utils";
 
 /* ───────── Titres et sections ───────── */
@@ -23,17 +25,22 @@ export function PageHeader({
   return (
     <header className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
       <div className="min-w-0">
-        <h1 className="font-wide text-[32px] leading-[1.05] font-extrabold tracking-[-0.01em] text-dash-fg">
+        <h1 className="font-wide text-title font-extrabold tracking-[-0.01em] text-dash-fg max-sm:text-stat">
           {title}
         </h1>
-        {subtitle && <div className="mt-2 text-[15px] text-dash-muted">{subtitle}</div>}
+        {subtitle && <div className="mt-2 max-w-[640px] text-body text-dash-muted">{subtitle}</div>}
       </div>
       {actions && <div className="flex shrink-0 flex-wrap items-center gap-2">{actions}</div>}
     </header>
   );
 }
 
-/** Section de page : titre 20 px, contenu, séparée des autres par un filet. */
+/** Titre de section (18 px, largeur étendue). */
+export function SectionTitle({ children, className }: { children: React.ReactNode; className?: string }) {
+  return <h2 className={cn("font-wide text-h2 font-bold text-dash-fg", className)}>{children}</h2>;
+}
+
+/** Section de page : filet, titre 18 px, aide éventuelle, puis le contenu 16 px plus bas. */
 export function Section({
   title,
   hint,
@@ -49,21 +56,25 @@ export function Section({
 }) {
   return (
     <section className={cn("border-t border-dash-line pt-6", className)}>
-      <div className="flex flex-wrap items-start justify-between gap-4">
+      <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
         <div className="min-w-0">
-          <h2 className="font-wide text-[20px] leading-tight font-bold text-dash-fg">{title}</h2>
-          {hint && <p className="mt-2 max-w-[560px] text-[15px] leading-relaxed text-dash-muted">{hint}</p>}
+          <SectionTitle>{title}</SectionTitle>
+          {hint && <p className="mt-1 max-w-[560px] text-ui text-dash-muted">{hint}</p>}
         </div>
         {aside}
       </div>
-      {children && <div className="mt-6">{children}</div>}
+      {children && <div className="mt-4">{children}</div>}
     </section>
   );
 }
 
-/** Encadré simple (formulaires) : filet fin, pas d'ombre. */
-export function Panel({ className, children }: { className?: string; children: React.ReactNode }) {
-  return <div className={cn("rounded-[16px] border border-dash-line bg-dash-card p-6", className)}>{children}</div>;
+/** Encadré simple (formulaires, résumés) : filet fin, rayon 12 px, pas d'ombre. */
+export function Panel({ className, children, id }: { className?: string; children: React.ReactNode; id?: string }) {
+  return (
+    <div id={id} className={cn("rounded-[12px] border border-dash-line bg-dash-card p-5 sm:p-6", className)}>
+      {children}
+    </div>
+  );
 }
 
 export function FieldLabel({
@@ -76,19 +87,22 @@ export function FieldLabel({
   className?: string;
 }) {
   return (
-    <label htmlFor={htmlFor} className={cn("mb-2 block text-[13px] font-semibold text-dash-fg", className)}>
+    <label htmlFor={htmlFor} className={cn("mb-1.5 block text-ui font-semibold text-dash-fg", className)}>
       {children}
     </label>
   );
 }
 
-export const inputClass =
-  "h-10 w-full rounded-[8px] border border-dash-line bg-dash-surface px-4 text-[15px] text-dash-fg placeholder:text-dash-faint outline-none transition-colors focus:border-dash-fg disabled:bg-dash-subtle disabled:text-dash-faint";
+/* Champs : 16 px sous 640 px (sinon Safari zoome à chaque saisie), 14 px au-delà. Anneau bleu au focus. */
+const fieldBase =
+  "w-full rounded-[8px] border border-dash-line-strong bg-dash-surface px-3 text-base text-dash-fg outline-none transition-[border-color,box-shadow] placeholder:text-dash-faint hover:border-dash-faint focus:border-dash-accent focus:ring-4 focus:ring-dash-accent/15 disabled:cursor-not-allowed disabled:bg-dash-subtle disabled:text-dash-faint sm:text-ui";
 
-export const textareaClass =
-  "w-full rounded-[8px] border border-dash-line bg-dash-surface px-4 py-2 text-[15px] leading-relaxed text-dash-fg placeholder:text-dash-faint outline-none transition-colors focus:border-dash-fg disabled:bg-dash-subtle";
+export const inputClass = cn(fieldBase, "h-11 sm:h-10");
 
-/** Ligne « libellé ……… valeur » façon addition de restaurant. */
+/** La zone de texte grandit avec son contenu (navigateurs récents) ; ailleurs, l'attribut rows reste la hauteur. */
+export const textareaClass = cn(fieldBase, "min-h-20 py-2.5 field-sizing-content");
+
+/** Ligne « libellé ……… valeur » façon addition de restaurant : réservée au forfait (c'est l'image de la landing). */
 export function ReceiptRow({
   label,
   value,
@@ -99,11 +113,34 @@ export function ReceiptRow({
   strong?: boolean;
 }) {
   return (
-    <div className={cn("flex items-baseline gap-2 text-[15px]", strong ? "font-bold text-dash-fg" : "text-dash-fg-2")}>
+    <div className={cn("flex items-baseline gap-2 text-body", strong ? "font-bold text-dash-fg" : "text-dash-fg-2")}>
       <span className="shrink-0">{label}</span>
-      <span aria-hidden className="mb-1 flex-1 border-b border-dotted border-dash-line-strong" />
+      <span aria-hidden className="mb-1 min-w-4 flex-1 border-b border-dotted border-dash-line-strong" />
       <span className="min-w-0 truncate text-right tabular-nums">{value}</span>
     </div>
+  );
+}
+
+/** Liste « libellé / valeur » pour les données (compte, paiement) : se lit d'un coup d'œil, sans pointillés. */
+export function DataList({
+  items,
+  className,
+}: {
+  items: { label: React.ReactNode; value: React.ReactNode }[];
+  className?: string;
+}) {
+  return (
+    <dl className={cn("divide-y divide-dash-line", className)}>
+      {items.map((item, index) => (
+        <div
+          key={index}
+          className="grid grid-cols-1 gap-0.5 py-3 first:pt-0 last:pb-0 sm:grid-cols-[168px_minmax(0,1fr)] sm:gap-4"
+        >
+          <dt className="text-ui text-dash-muted">{item.label}</dt>
+          <dd className="min-w-0 text-ui font-medium text-dash-fg [overflow-wrap:anywhere]">{item.value}</dd>
+        </div>
+      ))}
+    </dl>
   );
 }
 
@@ -113,42 +150,73 @@ type ButtonVariant = "primary" | "secondary" | "ghost" | "danger";
 
 const BUTTON_VARIANTS: Record<ButtonVariant, string> = {
   primary: "bg-dash-accent text-white hover:bg-dash-accent-hover",
-  secondary: "border border-dash-line-strong bg-dash-surface text-dash-fg hover:border-dash-fg",
-  ghost: "text-dash-fg underline decoration-2 underline-offset-4 hover:text-dash-accent",
-  danger: "border border-dash-danger text-dash-danger-fg hover:bg-dash-danger-soft",
+  secondary: "border border-dash-line-strong bg-dash-surface text-dash-fg hover:bg-dash-subtle",
+  ghost:
+    "text-dash-fg underline decoration-dash-line-strong decoration-1 underline-offset-4 hover:decoration-current",
+  danger: "border border-dash-danger/50 bg-dash-surface text-dash-danger-fg hover:bg-dash-danger-soft",
 };
 
+/**
+ * Deux tailles : normale (44 px au doigt, 40 px à la souris) et petite (36 / 32 px). Texte 14 px.
+ * ghost = lien d'action souligné finement, sans hauteur imposée.
+ */
 export function buttonClass(variant: ButtonVariant = "secondary", size: "sm" | "md" = "md") {
   return cn(
-    "inline-flex items-center justify-center gap-2 font-semibold whitespace-nowrap transition-colors disabled:cursor-not-allowed disabled:opacity-40",
+    "inline-flex items-center justify-center gap-2 text-ui font-semibold whitespace-nowrap transition-colors disabled:cursor-not-allowed disabled:opacity-40",
     variant === "ghost"
-      ? "h-auto px-0 text-[15px]"
-      : cn("rounded-full", size === "sm" ? "h-8 px-4 text-[13px]" : "h-10 px-4 text-[15px]"),
+      ? "h-auto px-0"
+      : cn("rounded-full", size === "sm" ? "h-9 px-3.5 sm:h-8" : "h-11 px-5 sm:h-10 sm:px-4"),
     BUTTON_VARIANTS[variant]
+  );
+}
+
+/** Bouton icône seul : 40 px au doigt, 32 px à la souris (la zone cliquable, pas seulement le dessin). */
+export function iconButtonClass(className?: string) {
+  return cn(
+    "inline-flex size-10 shrink-0 items-center justify-center rounded-full text-dash-muted transition-colors hover:bg-dash-hover hover:text-dash-fg disabled:cursor-not-allowed disabled:opacity-40 sm:size-8",
+    className
   );
 }
 
 /* ───────── Contrôles ───────── */
 
+/**
+ * Choix segmenté : un rail gris, l'option choisie en blanc. Flèches du clavier pour passer d'une option à l'autre.
+ * (Pas de bleu plein : il resterait en concurrence avec le bouton principal de la page.)
+ */
 export function Segmented<T extends string>({
   value,
   onChange,
   options,
   className,
-  itemClassName,
   ariaLabel,
 }: {
   value: T;
   onChange: (value: T) => void;
   options: { value: T; label: React.ReactNode }[];
   className?: string;
-  /** Classes en plus sur chaque pastille (ex. plus d'espace intérieur). */
-  itemClassName?: string;
   ariaLabel?: string;
 }) {
+  function onKeyDown(e: React.KeyboardEvent<HTMLButtonElement>, index: number) {
+    const step = e.key === "ArrowRight" || e.key === "ArrowDown" ? 1 : e.key === "ArrowLeft" || e.key === "ArrowUp" ? -1 : 0;
+    if (!step) return;
+    e.preventDefault();
+    const next = options[(index + step + options.length) % options.length];
+    onChange(next.value);
+    const buttons = e.currentTarget.parentElement?.querySelectorAll<HTMLButtonElement>('[role="radio"]');
+    buttons?.[(index + step + options.length) % options.length]?.focus();
+  }
+
   return (
-    <div role="radiogroup" aria-label={ariaLabel} className={cn("flex flex-wrap gap-2", className)}>
-      {options.map((opt) => {
+    <div
+      role="radiogroup"
+      aria-label={ariaLabel}
+      className={cn(
+        "inline-flex max-w-full gap-1 overflow-x-auto rounded-full bg-dash-seg p-1 ring-1 ring-dash-line ring-inset [scrollbar-width:none]",
+        className
+      )}
+    >
+      {options.map((opt, index) => {
         const active = opt.value === value;
         return (
           <button
@@ -156,13 +224,14 @@ export function Segmented<T extends string>({
             type="button"
             role="radio"
             aria-checked={active}
+            tabIndex={active ? 0 : -1}
             onClick={() => onChange(opt.value)}
+            onKeyDown={(e) => onKeyDown(e, index)}
             className={cn(
-              "h-8 rounded-full border px-4 text-[13px] font-semibold whitespace-nowrap transition-colors",
+              "h-8 shrink-0 rounded-full px-3.5 text-ui font-semibold whitespace-nowrap transition-colors",
               active
-                ? "border-dash-accent bg-dash-accent text-white"
-                : "border-dash-line text-dash-muted hover:border-dash-accent hover:text-dash-accent",
-              itemClassName
+                ? "bg-dash-seg-on text-dash-fg ring-1 ring-dash-line"
+                : "text-dash-muted hover:text-dash-fg"
             )}
           >
             {opt.label}
@@ -199,7 +268,7 @@ export function Switch({
     >
       <span
         className={cn(
-          "inline-block size-4 rounded-full bg-dash-surface transition-transform",
+          "inline-block size-4 rounded-full bg-white transition-transform",
           checked ? "translate-x-5" : "translate-x-1"
         )}
       />
@@ -227,23 +296,62 @@ const TONE_TEXT: Record<Tone, string> = {
   danger: "text-dash-danger-fg",
 };
 
-/** État en texte simple précédé d'un point de couleur (pas de pastille). */
+const TONE_BADGE: Record<Tone, string> = {
+  neutral: "bg-dash-subtle text-dash-fg-2 ring-1 ring-dash-line ring-inset",
+  accent: "bg-dash-hover text-dash-fg",
+  ok: "bg-dash-ok-soft text-dash-ok-fg",
+  warn: "bg-dash-warn-soft text-dash-warn-fg",
+  danger: "bg-dash-danger-soft text-dash-danger-fg",
+};
+
+/** État en texte simple précédé d'un point de couleur, pour une ligne de texte. */
 export function Status({ tone = "neutral", children, className }: { tone?: Tone; children: React.ReactNode; className?: string }) {
   return (
-    <span className={cn("inline-flex items-center gap-2 text-[13px] font-semibold whitespace-nowrap", TONE_TEXT[tone], className)}>
-      <span className={cn("size-2 rounded-full", TONE_DOT[tone])} />
+    <span className={cn("inline-flex items-center gap-2 text-meta font-semibold whitespace-nowrap", TONE_TEXT[tone], className)}>
+      <span className={cn("size-2 shrink-0 rounded-full", TONE_DOT[tone])} />
       {children}
     </span>
   );
 }
 
-export function ProgressBar({ value, className }: { value: number; className?: string }) {
+/** Pastille d'état (listes, tableaux, compteurs) : 13 px, fond doux. Les compteurs restent en neutre. */
+export function Badge({
+  tone = "neutral",
+  dot = false,
+  children,
+  className,
+}: {
+  tone?: Tone;
+  dot?: boolean;
+  children: React.ReactNode;
+  className?: string;
+}) {
   return (
-    <div className={cn("h-2 w-full overflow-hidden rounded-full bg-dash-accent/15", className)}>
-      <div
-        className="h-full rounded-full bg-dash-accent transition-all duration-300"
-        style={{ width: `${Math.max(0, Math.min(100, value))}%` }}
-      />
+    <span
+      className={cn(
+        "inline-flex h-6 shrink-0 items-center gap-1.5 rounded-full px-2.5 text-meta font-semibold whitespace-nowrap tabular-nums",
+        TONE_BADGE[tone],
+        className
+      )}
+    >
+      {dot && <span className={cn("size-1.5 rounded-full", TONE_DOT[tone])} />}
+      {children}
+    </span>
+  );
+}
+
+export function ProgressBar({ value, className, label }: { value: number; className?: string; label?: string }) {
+  const pct = Math.max(0, Math.min(100, value));
+  return (
+    <div
+      role="progressbar"
+      aria-label={label}
+      aria-valuemin={0}
+      aria-valuemax={100}
+      aria-valuenow={Math.round(pct)}
+      className={cn("h-1.5 w-full overflow-hidden rounded-full bg-dash-line", className)}
+    >
+      <div className="h-full rounded-full bg-dash-accent transition-[width] duration-300" style={{ width: `${pct}%` }} />
     </div>
   );
 }
@@ -253,7 +361,7 @@ export function Notice({ tone = "ok", children }: { tone?: "ok" | "danger" | "ac
   return (
     <div
       className={cn(
-        "flex items-start gap-2 rounded-[8px] px-4 py-2 text-[13px] font-semibold",
+        "flex items-start gap-2 rounded-[8px] px-3 py-2.5 text-ui font-medium",
         tone === "ok" && "bg-dash-ok-soft text-dash-ok-fg",
         tone === "danger" && "bg-dash-danger-soft text-dash-danger-fg",
         tone === "accent" && "bg-dash-subtle text-dash-fg-2"
@@ -278,8 +386,8 @@ export function EmptyState({
 }) {
   return (
     <div className={cn("py-8", className)}>
-      <p className="text-[15px] font-semibold text-dash-fg">{title}</p>
-      {text && <p className="mt-2 max-w-[440px] text-[15px] leading-relaxed text-dash-muted">{text}</p>}
+      <p className="text-body font-semibold text-dash-fg">{title}</p>
+      {text && <p className="mt-1 max-w-[440px] text-ui text-dash-muted">{text}</p>}
       {action && <div className="mt-4">{action}</div>}
     </div>
   );
@@ -289,8 +397,96 @@ export function EmptyState({
 export function PriceSticker({ amount, unit }: { amount: string; unit: string }) {
   return (
     <span className="inline-flex -rotate-6 items-baseline gap-2 rounded-full border-[3px] border-dash-surface bg-dash-accent px-4 py-2 whitespace-nowrap text-white">
-      <b className="font-wide text-[32px] leading-none font-extrabold">{amount}</b>
-      <small className="text-[13px] font-semibold">{unit}</small>
+      <b className="font-wide text-title font-extrabold">{amount}</b>
+      <small className="text-meta font-semibold">{unit}</small>
     </span>
   );
+}
+
+/* ───────── Enregistrement ───────── */
+
+/**
+ * Barre « Modifications non enregistrées » : apparaît en bas de l'écran dès qu'un brouillon diffère de ce qui
+ * est enregistré, pour que le bouton soit toujours à portée de main (même idée que la barre contextuelle de
+ * Shopify). Laisse aussi un espace en bas de page pour ne rien masquer.
+ */
+export function SaveBar({
+  visible,
+  onSave,
+  onDiscard,
+  message = "Modifications non enregistrées",
+  saveLabel = "Enregistrer",
+}: {
+  visible: boolean;
+  onSave: () => void;
+  onDiscard: () => void;
+  message?: string;
+  saveLabel?: string;
+}) {
+  useUnsavedGuard(visible);
+  if (!visible) return null;
+  return (
+    <>
+      <div aria-hidden className="h-20" />
+      <div className="pointer-events-none fixed inset-x-0 bottom-0 z-40 flex justify-center px-3 pb-[max(12px,env(safe-area-inset-bottom))] sm:px-6 sm:pb-6 lg:pl-[calc(240px+24px)]">
+        <div
+          role="region"
+          aria-label="Enregistrement"
+          className="pointer-events-auto flex w-full max-w-[560px] animate-[dash-bar-in_.2s_ease-out] items-center gap-2 rounded-[12px] bg-dash-ink py-2 pr-2 pl-4 text-dash-ink-fg shadow-[0_12px_32px_-12px_rgb(0_0_0/0.45)] sm:rounded-full"
+        >
+          <span aria-hidden className="size-2 shrink-0 rounded-full bg-dash-warn" />
+          <p className="min-w-0 flex-1 truncate text-ui font-medium">
+            <span className="sm:hidden">Non enregistré</span>
+            <span className="hidden sm:inline">{message}</span>
+          </p>
+          <button
+            type="button"
+            onClick={onDiscard}
+            className="h-9 shrink-0 rounded-full px-3.5 text-ui font-semibold opacity-80 transition hover:bg-dash-ink-fg/10 hover:opacity-100"
+          >
+            Annuler
+          </button>
+          <button
+            type="button"
+            onClick={onSave}
+            className="h-9 shrink-0 rounded-full bg-dash-accent px-4 text-ui font-semibold text-white transition-colors hover:bg-dash-accent-hover"
+          >
+            {saveLabel}
+          </button>
+        </div>
+      </div>
+    </>
+  );
+}
+
+const LEAVE_MESSAGE = "Vos modifications ne sont pas enregistrées. Quitter la page quand même ?";
+
+/**
+ * Prévient avant de quitter une page avec un brouillon non enregistré : fermeture ou rechargement de l'onglet,
+ * et clic sur un lien interne de l'espace client.
+ */
+export function useUnsavedGuard(dirty: boolean) {
+  useEffect(() => {
+    if (!dirty) return;
+    const onBeforeUnload = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = "";
+    };
+    const onClick = (e: MouseEvent) => {
+      if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      const link = (e.target as Element | null)?.closest?.("a[href]") as HTMLAnchorElement | null;
+      if (!link || link.target === "_blank" || link.origin !== window.location.origin) return;
+      if (link.pathname === window.location.pathname) return;
+      if (!window.confirm(LEAVE_MESSAGE)) {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+    };
+    window.addEventListener("beforeunload", onBeforeUnload);
+    document.addEventListener("click", onClick, true);
+    return () => {
+      window.removeEventListener("beforeunload", onBeforeUnload);
+      document.removeEventListener("click", onClick, true);
+    };
+  }, [dirty]);
 }
