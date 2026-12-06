@@ -141,6 +141,34 @@ html:has(.lp),body:has(.lp){background:#fff;color-scheme:light}
 .lp .timeline h3{font-size:22px;line-height:1.2;font-weight:700;margin-bottom:8px}
 .lp .timeline p{margin:0;font-size:16px;color:var(--muted);max-width:32ch}
 
+/* Avis : un grand avis mis en avant à gauche, les autres empilés à droite (pas de grille de cartes).
+   Même blanc que la frise au-dessus, séparé par un trait comme le dernier appel. */
+.lp #avis{padding-top:0}
+.lp .reviews{border-top:2px solid var(--ink);padding-top:64px}
+.lp .reviews .head .textlink{display:inline-block;margin-top:24px}
+.lp .revs{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:64px;margin-top:64px;align-items:start}
+.lp .revs>.rev:only-child{grid-column:1/-1;max-width:820px}
+.lp .rev{margin:0}
+.lp .rev blockquote{margin:0}
+.lp .rev blockquote p{margin:0}
+.lp .rev.big blockquote p{font-size:clamp(24px,2.6vw,34px);line-height:1.25;font-weight:700;font-variation-settings:var(--display);text-wrap:pretty}
+.lp .rev.big blockquote p::before{content:"\201C";display:block;font-size:96px;line-height:.6;height:40px;font-weight:900}
+.lp .side .rev{border-top:1px solid var(--line);padding:24px 0}
+.lp .side .rev:last-child{border-bottom:1px solid var(--line)}
+.lp .side .rev blockquote p{font-size:17px;line-height:1.55}
+.lp .stars{display:flex;gap:2px;margin:0 0 16px}
+.lp .stars svg{width:18px;height:18px;fill:var(--line)}
+.lp .stars svg.on{fill:var(--ink)}
+.lp .rev.big .stars svg{width:22px;height:22px}
+.lp .rev figcaption{display:flex;align-items:center;gap:16px;margin-top:24px}
+.lp .side .rev figcaption{margin-top:16px}
+.lp .who{flex:none;width:48px;height:48px;border-radius:50%;object-fit:cover;display:grid;place-items:center;
+  background:var(--tint);font-weight:800;font-size:20px;font-variation-settings:var(--display)}
+.lp .rev.big .who{width:64px;height:64px;font-size:26px}
+.lp .by{display:flex;flex-direction:column;font-size:15px;line-height:1.4}
+.lp .by>span{color:var(--muted)}
+.lp .by .textlink{margin-top:4px;font-size:14px;width:fit-content}
+
 /* Tarif : l'addition */
 .lp .pricing{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:64px;align-items:center}
 .lp .pricing .head .cta{margin-top:32px}
@@ -198,7 +226,7 @@ html:has(.lp),body:has(.lp){background:#fff;color-scheme:light}
   .lp .info .sub{display:none}
   .lp .info .sticker{margin:16px 0 0 -4px}
   .lp .info .sticker b{font-size:24px}
-  .lp .pricing,.lp .faq{grid-template-columns:1fr;gap:48px}
+  .lp .pricing,.lp .faq,.lp .revs{grid-template-columns:1fr;gap:48px}
   /* Frise verticale */
   .lp .timeline{grid-template-columns:1fr;row-gap:32px;margin-top:48px}
   .lp .timeline li{padding:0 0 0 40px}
@@ -237,7 +265,8 @@ html:has(.lp),body:has(.lp){background:#fff;color-scheme:light}
   .lp .bill{padding:32px 24px 48px}
   .lp .bill li{font-size:15px}
   .lp .billwrap{rotate:0deg}
-  .lp .closing{padding-top:48px}
+  .lp .closing,.lp .reviews{padding-top:48px}
+  .lp .revs{margin-top:48px}
 }
 @media (prefers-reduced-motion:reduce){
   .lp .pshadow,.lp .phf,.lp .phf.swap{animation:none}
