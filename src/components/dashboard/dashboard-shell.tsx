@@ -94,7 +94,11 @@ function ShellInner({ children }: { children: React.ReactNode }) {
 
   // L'écran de connexion par lien magique s'affiche en pleine page épurée, sans barre latérale.
   if (pathname?.endsWith("/connexion")) {
-    return <div className="light relative z-[60] min-h-screen bg-white text-neutral-950">{children}</div>;
+    return (
+      <div id="dash-root" className="light relative z-[60] min-h-screen bg-white text-neutral-950">
+        {children}
+      </div>
+    );
   }
 
   const normalizedPath =

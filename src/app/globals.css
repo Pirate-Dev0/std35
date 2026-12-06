@@ -312,6 +312,14 @@
   font-family: var(--font-archivo), system-ui, sans-serif;
 }
 
+/* Fond blanc derrière l'espace client : Safari (iOS 26) colore ses barres avec le fond de la page,
+   sinon elles sortent noires (fond sombre du site). Même règle que la landing. */
+html:has(#dash-root),
+body:has(#dash-root) {
+  background: #fff;
+  color-scheme: light;
+}
+
 /* Titres en largeur étendue (comme les titres de la landing) */
 @utility font-wide {
   font-variation-settings: "wdth" 125;
