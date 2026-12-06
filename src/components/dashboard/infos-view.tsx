@@ -1,17 +1,21 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { FileText, Plus, Send, X } from "lucide-react";
-import { useDashboard } from "@/lib/dashboard/store";
+import Link from "next/link";
+import { FileText, ImageIcon, Plus, Send, X } from "lucide-react";
+import { contentChecklist, useDashboard } from "@/lib/dashboard/store";
 import type { MediaAsset, SiteContent } from "@/lib/dashboard/types";
 import { cn } from "@/lib/utils";
+import { plural } from "./format";
 import { useOverlays } from "./overlays";
 import {
   buttonClass,
   FieldLabel,
+  iconButtonClass,
   inputClass,
   PageHeader,
   ProgressBar,
+  SaveBar,
   Section,
   textareaClass,
 } from "./ui";
@@ -22,9 +26,22 @@ function formatFileSize(bytes: number): string {
   return `${(bytes / (1024 * 1024)).toFixed(1).replace(".", ",")} Mo`;
 }
 
+/** Les champs de cette page (la carte et les horaires ont la leur). */
+const FIELDS = [
+  "tagline",
+  "shortDescription",
+  "phone",
+  "address",
+  "googleMapsUrl",
+  "instagramHandle",
+  "primaryCtaLabel",
+  "extraNotes",
+] as const;
+
+type Field = (typeof FIELDS)[number];
+
 export function InfosView() {
-  const { state, contentCompleteness, updateContent, addMediaAsset, removeMediaAsset } =
-    useDashboard();
+  const { state, updateContent, addMediaAsset, removeMediaAsset, restoreMediaAsset } = useDashboard();
   const [draft, setDraft] = useState<SiteContent>(state.content);
   const { toast } = useOverlays();
   const [uploadKind, setUploadKind] = useState<MediaAsset["kind"]>("photo");
@@ -35,35 +52,26 @@ export function InfosView() {
   const photos = state.media.filter((m) => m.kind === "photo");
   const docs = state.media.filter((m) => m.kind === "menu_pdf");
 
-  function set<K extends keyof SiteContent>(key: K, value: SiteContent[K]) {
+  // Pendant la création du site, le client « transmet » son dossier ; ensuite il enregistre, simplement.
+  const onboarding = state.client.siteStatus === "contract_signed" || state.client.siteStatus === "content_pending";
+  const dirty = FIELDS.some((key) => draft[key] !== state.content[key]);
+
+  // Ce qui manque, calculé sur le brouillon : la liste se met à jour pendant la saisie.
+  const checks = contentChecklist({ ...state.content, ...pickFields(draft) }, state.media);
+  const missing = checks.filter((c) => !c.done);
+  const completeness = Math.round(((checks.length - missing.length) / checks.length) * 100);
+
+  function set<K extends Field>(key: K, value: SiteContent[K]) {
     setDraft((prev) => ({ ...prev, [key]: value }));
   }
 
-  function flash(message: string) {
-    toast(message);
-  }
-
   async function handleSave(submit: boolean) {
-    // On ne reprend que les champs de cette page : la carte et les horaires ont leur propre page.
-    const res = await updateContent(
-      (prev) => ({
-        ...prev,
-        tagline: draft.tagline,
-        shortDescription: draft.shortDescription,
-        phone: draft.phone,
-        address: draft.address,
-        googleMapsUrl: draft.googleMapsUrl,
-        instagramHandle: draft.instagramHandle,
-        primaryCtaLabel: draft.primaryCtaLabel,
-        extraNotes: draft.extraNotes,
-      }),
-      submit
-    );
+    const res = await updateContent((prev) => ({ ...prev, ...pickFields(draft) }), submit);
     if (!res.ok) {
       toast(res.error, "error");
       return;
     }
-    flash(submit ? "Contenu transmis à l'équipe STD35. Merci !" : "Modifications enregistrées.");
+    toast(submit ? "Contenu transmis à l'équipe STD35. Merci !" : "Modifications enregistrées.");
   }
 
   function pick(kind: MediaAsset["kind"]) {
@@ -72,17 +80,17 @@ export function InfosView() {
     fileRef.current?.click();
   }
 
+  // Envoi un par un vers R2 (10 Mo max par fichier) ; on s'arrête à la première erreur.
   async function handleFiles(e: React.ChangeEvent<HTMLInputElement>) {
     const files = Array.from(e.target.files ?? []);
     e.target.value = "";
     if (files.length === 0) return;
     const tooBig = files.find((file) => file.size > 10 * 1024 * 1024);
     if (tooBig) {
-      toast(`${tooBig.name} dépasse 10 Mo.`, "error");
+      toast(`« ${tooBig.name} » dépasse 10 Mo.`, "error");
       return;
     }
     setUploading(true);
-    toast(files.length > 1 ? `Envoi de ${files.length} fichiers…` : "Envoi en cours…", "info");
     let added = 0;
     for (const file of files) {
       const res = await addMediaAsset(file, uploadKind);
@@ -93,44 +101,68 @@ export function InfosView() {
       added += 1;
     }
     setUploading(false);
-    if (added > 0) flash(added > 1 ? `${added} fichiers ajoutés.` : `Fichier ajouté (${formatFileSize(files[0].size)}).`);
+    if (added > 0) {
+      toast(added > 1 ? `${added} fichiers ajoutés.` : `Fichier ajouté (${formatFileSize(files[0].size)}).`);
+    }
   }
 
-  async function handleRemove(id: string) {
-    const res = await removeMediaAsset(id);
-    if (!res.ok) toast(res.error, "error");
+  function removeAsset(asset: MediaAsset) {
+    const index = state.media.findIndex((m) => m.id === asset.id);
+    removeMediaAsset(asset.id);
+    toast(`« ${asset.filename} » supprimé.`, "ok", {
+      label: "Annuler",
+      onClick: () => restoreMediaAsset(asset, index),
+    });
   }
 
   return (
-    <div className="space-y-12">
+    <div className="space-y-8">
       <PageHeader
         title="Infos & photos"
         subtitle="Le haut de votre site, vos coordonnées et vos vraies photos."
         actions={
-          <>
-            <button type="button" onClick={() => handleSave(false)} className={cn(buttonClass("secondary"), "h-12 sm:h-10")}>
-              Enregistrer
-            </button>
-            <button type="button" onClick={() => handleSave(true)} className={cn(buttonClass("primary"), "h-12 flex-1 sm:h-10 sm:flex-none")}>
+          onboarding ? (
+            <button type="button" onClick={() => handleSave(true)} className={buttonClass("primary")}>
               <Send className="size-4" />
               Transmettre à STD35
             </button>
-          </>
+          ) : undefined
         }
       />
 
-      <div className="max-w-[384px]">
-        <div className="mb-2 flex items-baseline justify-between text-[13px]">
-          <span className="text-dash-muted">Dossier complété</span>
-          <span className="font-semibold text-dash-fg tabular-nums">{contentCompleteness} %</span>
+      {/* Ce qui manque au dossier (rien ne s'affiche quand tout est là) */}
+      {missing.length > 0 && (
+        <div className="max-w-[560px] rounded-[12px] border border-dash-line bg-dash-subtle p-4">
+          <div className="flex items-baseline justify-between gap-4">
+            <p className="text-ui font-semibold text-dash-fg">Dossier complété à {completeness} %</p>
+            <p className="text-meta text-dash-muted">
+              {missing.length} {plural(missing.length, "élément manquant", "éléments manquants")}
+            </p>
+          </div>
+          <ProgressBar value={completeness} label="Dossier complété" className="mt-2" />
+          <p className="mt-3 text-ui text-dash-muted">
+            Il manque :{" "}
+            {missing.map((m, i) => (
+              <span key={m.key}>
+                {i > 0 && ", "}
+                {m.href === "/dashboard/infos" ? (
+                  <span className="font-medium text-dash-fg">{m.label}</span>
+                ) : (
+                  <Link href={m.href} className="font-medium text-dash-fg underline underline-offset-4">
+                    {m.label}
+                  </Link>
+                )}
+              </span>
+            ))}
+            .
+          </p>
         </div>
-        <ProgressBar value={contentCompleteness} />
-      </div>
+      )}
 
-      <div className="grid grid-cols-1 gap-12 lg:grid-cols-2">
-        <div className="space-y-12">
+      <div className="grid grid-cols-1 gap-10 lg:grid-cols-2">
+        <div className="space-y-10">
           <Section title="Présentation">
-            <div className="space-y-6">
+            <div className="space-y-5">
               <div>
                 <FieldLabel htmlFor="tagline">Phrase d&apos;accroche</FieldLabel>
                 <input
@@ -165,12 +197,13 @@ export function InfosView() {
           </Section>
 
           <Section title="Coordonnées">
-            <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-x-4 gap-y-5 sm:grid-cols-2">
               <div>
                 <FieldLabel htmlFor="phone">Téléphone</FieldLabel>
                 <input
                   id="phone"
                   type="tel"
+                  autoComplete="tel"
                   value={draft.phone}
                   onChange={(e) => set("phone", e.target.value)}
                   className={inputClass}
@@ -190,6 +223,7 @@ export function InfosView() {
                 <FieldLabel htmlFor="address">Adresse</FieldLabel>
                 <input
                   id="address"
+                  autoComplete="street-address"
                   value={draft.address}
                   onChange={(e) => set("address", e.target.value)}
                   className={inputClass}
@@ -210,6 +244,7 @@ export function InfosView() {
 
           <Section title="Un mot pour nous" hint="Ambiance voulue, lien Uber Eats, plats à mettre en avant…">
             <textarea
+              aria-label="Un mot pour nous"
               rows={3}
               value={draft.extraNotes}
               onChange={(e) => set("extraNotes", e.target.value)}
@@ -218,13 +253,13 @@ export function InfosView() {
           </Section>
         </div>
 
-        <div className="space-y-12">
+        <div className="space-y-10">
           <Section title="Logo">
             <div className="flex items-center gap-4">
               <MediaThumb asset={logo} size="lg" />
-              <div className="min-w-0">
-                {logo && <p className="truncate text-[15px] text-dash-fg">{logo.filename}</p>}
-                <button type="button" onClick={() => pick("logo")} className={cn(buttonClass("ghost"), logo && "mt-1")}>
+              <div className="min-w-0 space-y-2">
+                {logo && <p className="truncate text-ui text-dash-fg">{logo.filename}</p>}
+                <button type="button" onClick={() => pick("logo")} className={buttonClass("secondary", "sm")}>
                   {logo ? "Remplacer" : "Ajouter votre logo"}
                 </button>
               </div>
@@ -239,27 +274,29 @@ export function InfosView() {
               {photos.map((p) => (
                 <div key={p.id} className="group relative">
                   <MediaThumb asset={p} size="fill" />
+                  {/* Toujours visible au doigt, au survol à la souris */}
                   <button
                     type="button"
-                    onClick={() => handleRemove(p.id)}
+                    onClick={() => removeAsset(p)}
                     aria-label={`Supprimer ${p.filename}`}
-                    className="absolute top-2 right-2 flex size-6 items-center justify-center rounded-full bg-dash-ink text-dash-ink-fg opacity-0 transition-opacity group-hover:opacity-100 focus:opacity-100"
+                    title="Supprimer"
+                    className="absolute top-1 right-1 flex size-8 items-center justify-center rounded-full bg-dash-ink/80 text-dash-ink-fg transition-opacity pointer-fine:opacity-0 pointer-fine:group-focus-within:opacity-100 pointer-fine:group-hover:opacity-100"
                   >
-                    <X className="size-3" />
+                    <X className="size-3.5" />
                   </button>
                 </div>
               ))}
               <button
                 type="button"
                 onClick={() => pick("photo")}
-                className="flex aspect-square flex-col items-center justify-center gap-2 rounded-[8px] border border-dashed border-dash-line-strong text-[13px] font-semibold text-dash-fg transition-colors hover:border-dash-fg"
+                className="flex aspect-square flex-col items-center justify-center gap-1.5 rounded-[8px] border border-dashed border-dash-line-strong text-meta font-semibold text-dash-fg transition-colors hover:border-dash-fg hover:bg-dash-subtle"
               >
                 <Plus className="size-4" />
                 Ajouter
               </button>
             </div>
             {photos.length === 0 && (
-              <p className="mt-4 text-[15px] text-dash-muted">
+              <p className="mt-3 text-ui text-dash-muted">
                 Aucune photo pour l&apos;instant. 5 ou 6 suffisent : la salle, la devanture, vos plats phares.
               </p>
             )}
@@ -268,30 +305,26 @@ export function InfosView() {
           <Section
             title="Documents"
             hint="Votre carte papier en PDF ou en photo, si vous préférez qu'on la recopie pour vous."
-            aside={
-              <button type="button" onClick={() => pick("menu_pdf")} className={buttonClass("secondary", "sm")}>
-                Ajouter
-              </button>
-            }
           >
-            {docs.length === 0 ? (
-              <p className="text-[15px] text-dash-muted">Aucun document.</p>
-            ) : (
-              <ul className="divide-y divide-dash-line">
+            {docs.length > 0 && (
+              <ul className="mb-3 divide-y divide-dash-line">
                 {docs.map((d) => (
-                  <li key={d.id} className="flex items-center gap-4 py-2">
-                    <FileText className="size-4 shrink-0 text-dash-muted" />
+                  <li key={d.id} className="flex items-center gap-3 py-2">
+                    <span className="flex size-9 shrink-0 items-center justify-center rounded-[8px] bg-dash-subtle text-dash-muted">
+                      <FileText className="size-4" />
+                    </span>
                     <div className="min-w-0 flex-1">
-                      <p className="truncate text-[15px] text-dash-fg">{d.filename}</p>
-                      <p className="text-[13px] text-dash-muted">
+                      <p className="truncate text-ui font-medium text-dash-fg">{d.filename}</p>
+                      <p className="text-meta text-dash-muted">
                         {d.sizeLabel} · {d.uploadedAt}
                       </p>
                     </div>
                     <button
                       type="button"
-                      onClick={() => handleRemove(d.id)}
+                      onClick={() => removeAsset(d)}
                       aria-label={`Supprimer ${d.filename}`}
-                      className="text-dash-faint hover:text-dash-danger-fg"
+                      title="Supprimer"
+                      className={iconButtonClass("hover:bg-dash-danger-soft hover:text-dash-danger-fg")}
                     >
                       <X className="size-4" />
                     </button>
@@ -299,6 +332,10 @@ export function InfosView() {
                 ))}
               </ul>
             )}
+            <button type="button" onClick={() => pick("menu_pdf")} className={buttonClass("secondary", "sm")}>
+              <Plus className="size-4" />
+              Ajouter un document
+            </button>
           </Section>
         </div>
       </div>
@@ -311,11 +348,22 @@ export function InfosView() {
         onChange={handleFiles}
         className="hidden"
       />
+
+      <SaveBar
+        visible={dirty}
+        onSave={() => handleSave(false)}
+        onDiscard={() => setDraft((prev) => ({ ...prev, ...pickFields(state.content) }))}
+        saveLabel={onboarding ? "Enregistrer le brouillon" : "Enregistrer"}
+      />
     </div>
   );
 }
 
-/* Vignette : la vraie image si on l'a, sinon un aplat neutre avec le nom du fichier. */
+function pickFields(content: SiteContent): Pick<SiteContent, Field> {
+  return Object.fromEntries(FIELDS.map((key) => [key, content[key]])) as Pick<SiteContent, Field>;
+}
+
+/* Vignette : la vraie image si on l'a, sinon une icône et le nom du fichier (plus d'aplat bleuté anonyme). */
 function MediaThumb({ asset, size }: { asset?: MediaAsset; size: "lg" | "fill" }) {
   const box = size === "lg" ? "size-16" : "aspect-square w-full";
   if (asset?.dataUrl) {
@@ -329,14 +377,29 @@ function MediaThumb({ asset, size }: { asset?: MediaAsset; size: "lg" | "fill" }
     );
   }
   if (!asset) {
-    return <span className={cn(box, "block rounded-[8px] border border-dashed border-dash-line-strong")} />;
+    return (
+      <span
+        className={cn(
+          box,
+          "flex items-center justify-center rounded-[8px] border border-dashed border-dash-line-strong text-dash-faint",
+        )}
+      >
+        <ImageIcon className="size-5" />
+      </span>
+    );
   }
   return (
     <span
-      className={cn(box, "flex items-end overflow-hidden rounded-[8px] bg-dash-hover p-2")}
-      title={asset.caption}
+      className={cn(
+        box,
+        "flex flex-col items-center justify-center gap-1.5 overflow-hidden rounded-[8px] border border-dash-line bg-dash-subtle p-2",
+      )}
+      title={asset.caption || asset.filename}
     >
-      <span className="truncate text-[13px] text-dash-muted">{asset.filename}</span>
+      <ImageIcon className="size-5 shrink-0 text-dash-faint" />
+      {size === "fill" && (
+        <span className="w-full truncate text-center text-meta text-dash-muted">{asset.filename}</span>
+      )}
     </span>
   );
 }

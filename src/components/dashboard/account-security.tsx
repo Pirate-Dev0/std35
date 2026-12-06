@@ -4,9 +4,8 @@ import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { authClient, authErrorMessage } from "@/lib/auth/client";
 import { useDashboard } from "@/lib/dashboard/store";
-import { cn } from "@/lib/utils";
 import { useOverlays } from "./overlays";
-import { buttonClass, FieldLabel, inputClass, Notice, ReceiptRow, Section } from "./ui";
+import { buttonClass, DataList, FieldLabel, inputClass, Notice, Section } from "./ui";
 
 /** Section « Connexion et sécurité » des paramètres : mot de passe, Google, appareils, email vérifié. */
 export function AccountSecurity() {
@@ -62,16 +61,18 @@ export function AccountSecurity() {
 
   return (
     <Section title="Connexion et sécurité" hint="Comment vous entrez dans votre espace client.">
-      <div className="space-y-2">
-        <ReceiptRow
-          label="Adresse email"
-          value={session ? (session.user.emailVerified ? "Confirmée" : "À confirmer") : "…"}
-        />
-        <ReceiptRow label="Mot de passe" value={providers === null ? "…" : hasPassword ? "Défini" : "Aucun"} />
-        {(googleEnabled || hasGoogle) && (
-          <ReceiptRow label="Google" value={providers === null ? "…" : hasGoogle ? "Relié" : "Non relié"} />
-        )}
-      </div>
+      <DataList
+        items={[
+          {
+            label: "Adresse e-mail",
+            value: session ? (session.user.emailVerified ? "Confirmée" : "À confirmer") : "…",
+          },
+          { label: "Mot de passe", value: providers === null ? "…" : hasPassword ? "Défini" : "Aucun" },
+          ...(googleEnabled || hasGoogle
+            ? [{ label: "Google", value: providers === null ? "…" : hasGoogle ? "Relié" : "Non relié" }]
+            : []),
+        ]}
+      />
 
       <div className="mt-4 flex flex-wrap gap-2">
         {session && !session.user.emailVerified && (
@@ -96,7 +97,7 @@ export function AccountSecurity() {
 
       {hasPassword && <ChangePasswordForm />}
       {providers !== null && !hasPassword && hasGoogle && (
-        <p className="mt-6 text-[15px] text-dash-muted">Vous vous connectez avec Google : pas de mot de passe à retenir.</p>
+        <p className="mt-6 text-ui text-dash-muted">Vous vous connectez avec Google : pas de mot de passe à retenir.</p>
       )}
     </Section>
   );
@@ -134,6 +135,7 @@ function ChangePasswordForm() {
 
   return (
     <form onSubmit={handleSubmit} className="mt-8 max-w-[384px] space-y-4">
+      <p className="text-ui font-semibold text-dash-fg">Changer de mot de passe</p>
       <div>
         <FieldLabel htmlFor="current-password">Mot de passe actuel</FieldLabel>
         <input
@@ -194,7 +196,7 @@ export function DeleteAccount() {
       setError(
         err.code === "SESSION_EXPIRED"
           ? "Par sécurité, déconnectez-vous puis reconnectez-vous avant de supprimer le compte."
-          : authErrorMessage(err)
+          : authErrorMessage(err),
       );
       return;
     }
@@ -204,10 +206,7 @@ export function DeleteAccount() {
   }
 
   return (
-    <Section
-      title="Supprimer mon compte"
-      hint="Efface votre espace, vos contenus et vos photos. Impossible à annuler."
-    >
+    <Section title="Supprimer mon compte" hint="Efface votre espace, vos contenus et vos photos. Impossible à annuler.">
       {!open ? (
         <button type="button" onClick={start} className={buttonClass("danger")}>
           Supprimer mon compte
@@ -230,11 +229,7 @@ export function DeleteAccount() {
           )}
           {error && <Notice tone="danger">{error}</Notice>}
           <div className="flex flex-wrap gap-2">
-            <button
-              type="submit"
-              disabled={deleting || needsPassword === null}
-              className={cn(buttonClass("danger"), "bg-dash-surface")}
-            >
+            <button type="submit" disabled={deleting || needsPassword === null} className={buttonClass("danger")}>
               {deleting ? "Suppression…" : "Supprimer définitivement"}
             </button>
             <button type="button" onClick={() => setOpen(false)} className={buttonClass("secondary")}>

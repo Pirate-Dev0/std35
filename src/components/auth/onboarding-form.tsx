@@ -61,7 +61,11 @@ export function OnboardingForm({ defaultOwnerName, email }: { defaultOwnerName: 
       footer={
         <>
           Connecté avec {email}.{" "}
-          <button type="button" onClick={switchAccount} className="font-medium text-neutral-950 underline underline-offset-4">
+          <button
+            type="button"
+            onClick={switchAccount}
+            className="font-semibold text-dash-fg underline underline-offset-4"
+          >
             Changer de compte
           </button>
         </>
@@ -96,16 +100,16 @@ export function OnboardingForm({ defaultOwnerName, email }: { defaultOwnerName: 
         </AuthField>
 
         <fieldset className="space-y-1.5">
-          <legend className="mb-1.5 block text-[13px] font-medium text-neutral-700">Type de commerce</legend>
+          <legend className="mb-1.5 block text-ui font-semibold text-dash-fg">Type de commerce</legend>
           <div className="grid grid-cols-2 gap-2">
             {TYPES.map(([value, label]) => (
               <label
                 key={value}
                 className={cn(
-                  "flex h-10 cursor-pointer items-center justify-center rounded-xl border text-[13.5px] font-medium transition-colors",
+                  "flex h-10 cursor-pointer items-center justify-center rounded-full border text-ui font-semibold transition-colors",
                   businessType === value
-                    ? "border-neutral-900 bg-neutral-900 text-white"
-                    : "border-neutral-200 text-neutral-700 hover:border-neutral-400"
+                    ? "border-dash-accent bg-dash-accent text-white"
+                    : "border-dash-line text-dash-fg hover:border-dash-line-strong",
                 )}
               >
                 <input

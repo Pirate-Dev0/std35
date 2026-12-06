@@ -37,12 +37,12 @@ export function ForgotPasswordForm() {
     >
       {sent ? (
         <div className="space-y-3 text-center">
-          <div className="mx-auto flex size-11 items-center justify-center rounded-full bg-emerald-50 text-emerald-600">
+          <div className="mx-auto flex size-11 items-center justify-center rounded-full bg-dash-ok-soft text-dash-ok-fg">
             <CheckCircle2 className="size-5" />
           </div>
-          <h2 className="text-[16px] font-semibold text-neutral-950">Vérifiez votre boîte mail</h2>
-          <p className="text-[13px] leading-relaxed text-neutral-500">
-            Si un compte existe pour <span className="font-medium text-neutral-900">{email}</span>, vous recevez un lien
+          <h2 className="text-body font-semibold text-dash-fg">Vérifiez votre boîte mail</h2>
+          <p className="text-ui text-dash-muted">
+            Si un compte existe pour <span className="font-medium text-dash-fg">{email}</span>, vous recevez un lien
             valable 1 heure. Pensez à regarder dans les spams.
           </p>
         </div>

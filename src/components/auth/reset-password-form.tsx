@@ -2,7 +2,9 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { buttonClass } from "@/components/dashboard/ui";
 import { authClient, authErrorMessage } from "@/lib/auth/client";
+import { cn } from "@/lib/utils";
 import { AuthField, AuthFrame, FormError, PasswordInput, SubmitButton } from "./auth-ui";
 
 export function ResetPasswordForm({ token, invalid }: { token: string | null; invalid: boolean }) {
@@ -37,42 +39,44 @@ export function ResetPasswordForm({ token, invalid }: { token: string | null; in
   const linkProblem = invalid || !token;
 
   return (
-    <AuthFrame
-      title="Nouveau mot de passe"
-      backHref="/dashboard/connexion"
-      backLabel="Retour à la connexion"
-    >
+    <AuthFrame title="Nouveau mot de passe" backHref="/dashboard/connexion" backLabel="Retour à la connexion">
       {done ? (
         <div className="space-y-4 text-center">
-          <p className="text-[14px] leading-relaxed text-neutral-600">
+          <p className="text-ui text-dash-muted">
             Mot de passe changé. Par sécurité, vos autres appareils ont été déconnectés.
           </p>
-          <Link
-            href="/dashboard/connexion"
-            className="inline-flex h-11 w-full items-center justify-center rounded-xl bg-neutral-900 text-[14px] font-medium text-white hover:bg-neutral-800"
-          >
+          <Link href="/dashboard/connexion" className={cn(buttonClass("primary"), "w-full")}>
             Se connecter
           </Link>
         </div>
       ) : linkProblem ? (
         <div className="space-y-4 text-center">
-          <p className="text-[14px] leading-relaxed text-neutral-600">
+          <p className="text-ui text-dash-muted">
             Ce lien n&apos;est plus valable (il expire au bout d&apos;une heure ou après utilisation).
           </p>
-          <Link
-            href="/dashboard/mot-de-passe-oublie"
-            className="inline-flex h-11 w-full items-center justify-center rounded-xl bg-neutral-900 text-[14px] font-medium text-white hover:bg-neutral-800"
-          >
+          <Link href="/dashboard/mot-de-passe-oublie" className={cn(buttonClass("primary"), "w-full")}>
             Recevoir un nouveau lien
           </Link>
         </div>
       ) : (
         <form onSubmit={handleSubmit} className="space-y-4">
           <AuthField id="password" label="Nouveau mot de passe" hint="8 caractères minimum.">
-            <PasswordInput id="password" value={password} onChange={setPassword} autoComplete="new-password" disabled={loading} />
+            <PasswordInput
+              id="password"
+              value={password}
+              onChange={setPassword}
+              autoComplete="new-password"
+              disabled={loading}
+            />
           </AuthField>
           <AuthField id="confirm" label="Confirmer le mot de passe">
-            <PasswordInput id="confirm" value={confirm} onChange={setConfirm} autoComplete="new-password" disabled={loading} />
+            <PasswordInput
+              id="confirm"
+              value={confirm}
+              onChange={setConfirm}
+              autoComplete="new-password"
+              disabled={loading}
+            />
           </AuthField>
           <FormError message={error} />
           <SubmitButton loading={loading}>Enregistrer</SubmitButton>

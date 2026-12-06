@@ -151,6 +151,8 @@ Tester la version Cloudflare exacte (build OpenNext + Worker local, port 8787) :
 | Lien Instagram (masqué si vide) | `site.links.instagram` |
 | Identité, SIRET, hébergeur (mentions légales) | `src/config/legal.ts` |
 | Couleurs | bloc `@theme` en haut de `src/app/globals.css` |
+| Espace client : échelle typo (6 tailles en jetons `text-title`… `text-meta`), espacements, rayons | en-tête « Espace client » de `src/app/globals.css` ; briques (boutons, champs, badges, barre d'enregistrement) dans `src/components/dashboard/ui.tsx` |
+| Espace client : pages | `src/components/dashboard/*-view.tsx` (vue d'ensemble, menu, horaires, infos, modifications, abonnement, paramètres) |
 | La page d'accueil (carte blanche : nav + hero) | `src/app/page.tsx`, `src/components/landing/hero.tsx` |
 | Pages connexion, inscription, bienvenue, mot de passe | `src/app/dashboard/(compte)/`, formulaires dans `src/components/auth/` |
 | Pages de l'espace client (protégées) | `src/app/dashboard/(espace)/`, vues dans `src/components/dashboard/` |

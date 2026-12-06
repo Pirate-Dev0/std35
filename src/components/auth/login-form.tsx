@@ -48,7 +48,7 @@ export function LoginForm({ googleEnabled, initialError }: { googleEnabled: bool
       footer={
         <>
           Pas encore de compte ?{" "}
-          <Link href="/dashboard/inscription" className="font-medium text-neutral-950 underline underline-offset-4">
+          <Link href="/dashboard/inscription" className="font-semibold text-dash-fg underline underline-offset-4">
             Créer mon espace
           </Link>
         </>
@@ -83,7 +83,7 @@ export function LoginForm({ googleEnabled, initialError }: { googleEnabled: bool
           aside={
             <Link
               href="/dashboard/mot-de-passe-oublie"
-              className="text-[12px] font-medium text-neutral-500 hover:text-neutral-950"
+              className="text-meta font-medium text-dash-muted hover:text-dash-fg"
             >
               Mot de passe oublié ?
             </Link>

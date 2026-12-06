@@ -64,8 +64,10 @@ export function ModificationForm({
     onSubmitted();
   }
 
+  const inlineLink = "font-medium text-dash-fg underline decoration-dash-line-strong underline-offset-4 hover:decoration-current";
+
   return (
-    <form onSubmit={handleSubmit} className="space-y-6">
+    <form onSubmit={handleSubmit} className="space-y-5">
       {blocked && (
         <Notice tone="accent">
           {category === "retouche_apercu"
@@ -74,30 +76,32 @@ export function ModificationForm({
         </Notice>
       )}
 
-      <p className="text-[15px] leading-relaxed text-dash-muted">
-        Pour changer le design ou le code de votre site : mise en page, couleurs, police, une section à
-        ajouter ou à retirer.{" "}
-        {category === "retouche_apercu"
-          ? `Pendant l'aperçu, c'est une retouche (${previewRevisionsLeft} restante${previewRevisionsLeft > 1 ? "s" : ""}).`
-          : quotaRemainingToday > 0
-            ? `${DAILY_MODIFICATION_LIMIT} demandes comprises par jour (encore ${quotaRemainingToday} aujourd'hui).`
-            : `${DAILY_MODIFICATION_LIMIT} demandes comprises par jour.`}
-      </p>
-      <p className="text-[13px] leading-relaxed text-dash-muted">
-        Votre{" "}
-        <Link href="/dashboard/menu" className="font-semibold text-dash-fg underline underline-offset-4">
-          carte
-        </Link>
-        , vos{" "}
-        <Link href="/dashboard/horaires" className="font-semibold text-dash-fg underline underline-offset-4">
-          horaires
-        </Link>{" "}
-        et vos{" "}
-        <Link href="/dashboard/infos" className="font-semibold text-dash-fg underline underline-offset-4">
-          photos et coordonnées
-        </Link>
-        , vous les changez vous-même, sans limite.
-      </p>
+      <div className="space-y-2">
+        <p className="text-ui text-dash-muted">
+          Pour le design ou le code de votre site : mise en page, couleurs, police, une section à ajouter ou à
+          retirer.{" "}
+          {category === "retouche_apercu"
+            ? `Pendant l'aperçu, c'est une retouche (${previewRevisionsLeft} restante${previewRevisionsLeft > 1 ? "s" : ""}).`
+            : quotaRemainingToday > 0
+              ? `Encore ${quotaRemainingToday} sur ${DAILY_MODIFICATION_LIMIT} aujourd'hui.`
+              : `${DAILY_MODIFICATION_LIMIT} demandes comprises par jour.`}
+        </p>
+        <p className="text-meta text-dash-muted">
+          Votre{" "}
+          <Link href="/dashboard/menu" className={inlineLink}>
+            carte
+          </Link>
+          , vos{" "}
+          <Link href="/dashboard/horaires" className={inlineLink}>
+            horaires
+          </Link>{" "}
+          et vos{" "}
+          <Link href="/dashboard/infos" className={inlineLink}>
+            photos et coordonnées
+          </Link>{" "}
+          se changent sans demande, sans limite. Hors forfait : refonte complète, création de logo.
+        </p>
+      </div>
 
       <div>
         <FieldLabel htmlFor="mod-title">Objet</FieldLabel>
@@ -125,8 +129,10 @@ export function ModificationForm({
       </div>
 
       <div>
-        <div className="flex items-center justify-between">
-          <span className="text-[13px] font-semibold text-dash-fg">Fichiers joints (optionnel)</span>
+        <div className="flex items-center justify-between gap-4">
+          <span className="text-ui font-semibold text-dash-fg">
+            Fichiers joints <span className="font-normal text-dash-muted">(optionnel)</span>
+          </span>
           <button
             type="button"
             disabled={blocked}
@@ -150,7 +156,7 @@ export function ModificationForm({
             {attachments.map((name) => (
               <span
                 key={name}
-                className="inline-flex items-center gap-2 rounded-[8px] bg-dash-subtle px-2 py-1 text-[13px] text-dash-fg-2"
+                className="inline-flex items-center gap-2 rounded-[8px] bg-dash-subtle px-2 py-1 text-meta text-dash-fg-2"
               >
                 <Paperclip className="size-3 text-dash-muted" />
                 {name}
@@ -170,7 +176,7 @@ export function ModificationForm({
 
       {error && (
         <Notice tone="danger">
-          <AlertCircle className="mt-1 size-4 shrink-0" />
+          <AlertCircle className="mt-0.5 size-4 shrink-0" />
           <span>{error}</span>
         </Notice>
       )}

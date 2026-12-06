@@ -3,14 +3,17 @@
 import { useState } from "react";
 import Link from "next/link";
 import { ArrowLeft, Eye, EyeOff, Loader2 } from "lucide-react";
-import { LogoIcon } from "@/components/brand/logo";
+import { Logo } from "@/components/brand/logo";
+import { buttonClass, FieldLabel, inputClass, iconButtonClass } from "@/components/dashboard/ui";
 import { authClient, authErrorMessage } from "@/lib/auth/client";
 import { cn } from "@/lib/utils";
 
-/** Pièces communes des pages connexion, inscription, mot de passe et bienvenue. */
+/** Pièces communes des pages connexion, inscription, mot de passe et bienvenue (jetons de l'espace client). */
 
-export const authInputClass =
-  "h-11 w-full rounded-xl border border-neutral-200 bg-white px-3 text-[15px] text-neutral-950 placeholder:text-neutral-400 outline-none transition-colors focus:border-neutral-900 focus:ring-2 focus:ring-neutral-900/10 disabled:opacity-60";
+export const authInputClass = inputClass;
+
+const quietLink =
+  "inline-flex items-center gap-1.5 text-meta font-medium text-dash-muted transition-colors hover:text-dash-fg";
 
 export function AuthFrame({
   title,
@@ -28,12 +31,9 @@ export function AuthFrame({
   backLabel?: string;
 }) {
   return (
-    <div className="flex min-h-screen flex-col justify-between px-4 py-8 sm:px-6">
+    <div className="flex min-h-screen flex-col justify-between px-4 py-6 sm:px-6 sm:py-8">
       <div className="mx-auto flex w-full max-w-[960px] items-center">
-        <Link
-          href={backHref}
-          className="inline-flex items-center gap-1.5 text-[13px] font-medium text-neutral-500 transition-colors hover:text-neutral-950"
-        >
+        <Link href={backHref} className={quietLink}>
           <ArrowLeft className="size-3.5" />
           {backLabel}
         </Link>
@@ -41,24 +41,19 @@ export function AuthFrame({
 
       <main className="mx-auto my-10 w-full max-w-[400px]">
         <div className="mb-6 flex flex-col items-center text-center">
-          <LogoIcon className="h-12 w-auto" />
-          <h1 className="mt-4 text-[22px] font-semibold tracking-[-0.025em] text-neutral-950">{title}</h1>
-          {subtitle && <p className="mt-1.5 text-[14px] leading-relaxed text-neutral-500">{subtitle}</p>}
+          <Logo className="h-10 w-auto" />
+          <h1 className="mt-6 font-wide text-stat font-extrabold tracking-[-0.01em] text-dash-fg">{title}</h1>
+          {subtitle && <p className="mt-2 text-ui text-dash-muted">{subtitle}</p>}
         </div>
 
-        <div className="rounded-2xl border border-neutral-200/90 bg-white p-6 shadow-[0_2px_8px_rgba(16,24,40,0.04)]">
-          {children}
-        </div>
+        <div className="rounded-[12px] border border-dash-line bg-dash-card p-5 sm:p-6">{children}</div>
 
-        {footer && <div className="mt-6 text-center text-[14px] text-neutral-500">{footer}</div>}
+        {footer && <div className="mt-6 text-center text-ui text-dash-muted">{footer}</div>}
       </main>
 
-      <p className="text-center text-[12px] text-neutral-400">
+      <p className="text-center text-meta text-dash-muted">
         Une question ? Écrivez à{" "}
-        <a
-          href="mailto:contact@std35.com"
-          className="text-neutral-600 underline underline-offset-4 hover:text-neutral-950"
-        >
+        <a href="mailto:contact@std35.com" className="font-medium text-dash-fg underline underline-offset-4">
           contact@std35.com
         </a>
       </p>
@@ -80,15 +75,13 @@ export function AuthField({
   children: React.ReactNode;
 }) {
   return (
-    <div className="space-y-1.5">
+    <div>
       <div className="flex items-baseline justify-between gap-2">
-        <label htmlFor={id} className="block text-[13px] font-medium text-neutral-700">
-          {label}
-        </label>
+        <FieldLabel htmlFor={id}>{label}</FieldLabel>
         {aside}
       </div>
       {children}
-      {hint && <p className="text-[12px] text-neutral-400">{hint}</p>}
+      {hint && <p className="mt-1.5 text-meta text-dash-muted">{hint}</p>}
     </div>
   );
 }
@@ -119,13 +112,13 @@ export function PasswordInput({
         value={value}
         disabled={disabled}
         onChange={(e) => onChange(e.target.value)}
-        className={cn(authInputClass, "pr-11")}
+        className={cn(inputClass, "pr-11")}
       />
       <button
         type="button"
         onClick={() => setVisible((v) => !v)}
         aria-label={visible ? "Masquer le mot de passe" : "Afficher le mot de passe"}
-        className="absolute top-1/2 right-1.5 flex size-8 -translate-y-1/2 items-center justify-center rounded-lg text-neutral-400 transition-colors hover:text-neutral-900"
+        className={cn(iconButtonClass(), "absolute top-1/2 right-1 -translate-y-1/2")}
       >
         {visible ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
       </button>
@@ -135,11 +128,7 @@ export function PasswordInput({
 
 export function SubmitButton({ loading, children }: { loading: boolean; children: React.ReactNode }) {
   return (
-    <button
-      type="submit"
-      disabled={loading}
-      className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-neutral-900 px-4 text-[14px] font-medium text-white shadow-xs transition-colors hover:bg-neutral-800 disabled:opacity-60"
-    >
+    <button type="submit" disabled={loading} className={cn(buttonClass("primary"), "w-full")}>
       {loading && <Loader2 className="size-4 animate-spin" />}
       {children}
     </button>
@@ -149,7 +138,7 @@ export function SubmitButton({ loading, children }: { loading: boolean; children
 export function FormError({ message }: { message: string | null }) {
   if (!message) return null;
   return (
-    <p role="alert" className="rounded-xl bg-rose-50 px-3 py-2.5 text-[13px] leading-relaxed text-rose-700">
+    <p role="alert" className="rounded-[8px] bg-dash-danger-soft px-3 py-2.5 text-meta font-medium text-dash-danger-fg">
       {message}
     </p>
   );
@@ -157,10 +146,10 @@ export function FormError({ message }: { message: string | null }) {
 
 export function OrDivider() {
   return (
-    <div className="my-5 flex items-center gap-3 text-[12px] text-neutral-400">
-      <span className="h-px flex-1 bg-neutral-200" />
+    <div className="my-5 flex items-center gap-3 text-meta text-dash-muted">
+      <span className="h-px flex-1 bg-dash-line" />
       ou
-      <span className="h-px flex-1 bg-neutral-200" />
+      <span className="h-px flex-1 bg-dash-line" />
     </div>
   );
 }
@@ -211,12 +200,7 @@ export function GoogleButton({ label = "Continuer avec Google" }: { label?: stri
 
   return (
     <div className="space-y-3">
-      <button
-        type="button"
-        onClick={handleClick}
-        disabled={loading}
-        className="inline-flex h-11 w-full items-center justify-center gap-2.5 rounded-xl border border-neutral-200 bg-white px-4 text-[14px] font-medium text-neutral-900 transition-colors hover:bg-neutral-50 disabled:opacity-60"
-      >
+      <button type="button" onClick={handleClick} disabled={loading} className={cn(buttonClass("secondary"), "w-full")}>
         {loading ? <Loader2 className="size-4 animate-spin" /> : <GoogleLogo />}
         {label}
       </button>

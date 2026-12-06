@@ -54,7 +54,7 @@ export function SignupForm({ googleEnabled }: { googleEnabled: boolean }) {
       footer={
         <>
           Déjà un compte ?{" "}
-          <Link href="/dashboard/connexion" className="font-medium text-neutral-950 underline underline-offset-4">
+          <Link href="/dashboard/connexion" className="font-semibold text-dash-fg underline underline-offset-4">
             Se connecter
           </Link>
         </>
@@ -111,9 +111,9 @@ export function SignupForm({ googleEnabled }: { googleEnabled: boolean }) {
         <FormError message={error} />
         <SubmitButton loading={loading}>Créer mon espace</SubmitButton>
 
-        <p className="text-center text-[12px] leading-relaxed text-neutral-400">
+        <p className="text-center text-meta text-dash-muted">
           En créant un compte, vous acceptez nos{" "}
-          <Link href="/mentions-legales" className="underline underline-offset-2 hover:text-neutral-700">
+          <Link href="/mentions-legales" className="underline underline-offset-2 hover:text-dash-fg">
             mentions légales
           </Link>
           .
