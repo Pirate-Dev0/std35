@@ -172,7 +172,7 @@ export function MenuView() {
                       />
                     </li>
                   ) : (
-                    <li key={item.id} className="group flex items-start gap-2 py-3.5">
+                    <li key={item.id} className="group flex items-start gap-2 py-4">
                       <div className="min-w-0 flex-1">
                         <div className="flex items-baseline gap-2">
                           <p className="min-w-0 text-body font-semibold text-dash-fg">{item.name}</p>
@@ -338,7 +338,7 @@ function ItemEditor({
     <form
       onSubmit={handleSubmit}
       onKeyDown={(e) => e.key === "Escape" && onCancel()}
-      className="space-y-4 rounded-[12px] border border-dash-line bg-dash-subtle p-4"
+      className="space-y-5 rounded-[12px] border border-dash-line bg-dash-subtle p-4"
     >
       <div className="grid grid-cols-[minmax(0,1fr)_104px] gap-3">
         <div>

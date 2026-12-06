@@ -86,7 +86,7 @@ export default function DashboardLoginPage() {
               </div>
             </div>
           ) : (
-            <form onSubmit={handleSubmit} className="space-y-4" noValidate>
+            <form onSubmit={handleSubmit} className="space-y-5" noValidate>
               <div>
                 <FieldLabel htmlFor="client-email">Adresse e-mail de votre commerce</FieldLabel>
                 <div className="relative">
