@@ -1,11 +1,12 @@
 "use client";
 
 import { useState } from "react";
-import { ArrowUpRight } from "lucide-react";
+import { ArrowUpRight, Landmark } from "lucide-react";
 import { cloudflareApi } from "@/lib/dashboard/api";
 import { useDashboard } from "@/lib/dashboard/store";
 import { useOverlays } from "./overlays";
-import { buttonClass, PageHeader, ReceiptRow, Section, Status } from "./ui";
+import { LogoIcon } from "@/components/brand/logo";
+import { buttonClass, PageHeader, Section, Status } from "./ui";
 
 export function PaymentView() {
   const { state } = useDashboard();
@@ -37,12 +38,34 @@ export function PaymentView() {
 
       <div className="grid grid-cols-1 gap-12 lg:grid-cols-2">
         <Section title="Moyen actuel" aside={<Status tone="ok">Actif</Status>}>
-          <div className="max-w-[480px] space-y-2">
-            <ReceiptRow label="Type" value={methodName} />
-            <ReceiptRow label="Compte" value={methodDetail ?? "—"} />
-            <ReceiptRow label="Titulaire" value={client.ownerName} />
+          {/* La carte, comme une vraie carte bancaire : aplat bleu STD35, formes plates en fond */}
+          <div className="relative aspect-[1.586] w-full max-w-[384px] overflow-hidden rounded-[20px] bg-dash-accent p-6 text-white shadow-[0_16px_40px_-16px_rgb(31_91_255/0.6)]">
+            <span aria-hidden className="pointer-events-none absolute -top-16 -right-12 size-48 rounded-full bg-white/10" />
+            <span aria-hidden className="pointer-events-none absolute -bottom-24 -left-12 size-56 rounded-full bg-white/[0.06]" />
+            <div className="relative flex h-full flex-col justify-between">
+              <div className="flex items-center justify-between">
+                <span className="flex size-10 items-center justify-center rounded-[12px] bg-white/15">
+                  <Landmark className="size-5" />
+                </span>
+                <LogoIcon inverted className="size-14 -my-2 -mr-2" />
+              </div>
+              <div>
+                <p className="text-[13px] font-semibold text-white/70">{methodName}</p>
+                <p className="mt-1 font-mono text-[20px] tracking-[0.08em] tabular-nums">{methodDetail ?? "—"}</p>
+              </div>
+              <div className="flex items-end justify-between gap-4 text-[13px]">
+                <div className="min-w-0">
+                  <p className="text-white/70">Titulaire</p>
+                  <p className="truncate font-semibold">{client.ownerName}</p>
+                </div>
+                <div className="text-right">
+                  <p className="text-white/70">Prélevé le</p>
+                  <p className="font-semibold">1er du mois</p>
+                </div>
+              </div>
+            </div>
           </div>
-          <button type="button" onClick={openPortal} disabled={loading} className={buttonClass("primary") + " mt-6"}>
+          <button type="button" onClick={openPortal} disabled={loading} className={buttonClass("primary") + " mt-6 w-full max-w-[384px]"}>
             Changer de moyen de paiement
             <ArrowUpRight className="size-4" />
           </button>

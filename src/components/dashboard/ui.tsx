@@ -157,8 +157,8 @@ export function Segmented<T extends string>({
             className={cn(
               "h-8 rounded-full border px-4 text-[13px] font-semibold whitespace-nowrap transition-colors",
               active
-                ? "border-dash-ink bg-dash-ink text-dash-ink-fg"
-                : "border-dash-line text-dash-muted hover:border-dash-fg hover:text-dash-fg"
+                ? "border-dash-accent bg-dash-accent text-white"
+                : "border-dash-line text-dash-muted hover:border-dash-accent hover:text-dash-accent"
             )}
           >
             {opt.label}
@@ -235,9 +235,9 @@ export function Status({ tone = "neutral", children, className }: { tone?: Tone;
 
 export function ProgressBar({ value, className }: { value: number; className?: string }) {
   return (
-    <div className={cn("h-2 w-full overflow-hidden rounded-full bg-dash-hover", className)}>
+    <div className={cn("h-2 w-full overflow-hidden rounded-full bg-dash-accent/15", className)}>
       <div
-        className="h-full rounded-full bg-dash-fg transition-all duration-300"
+        className="h-full rounded-full bg-dash-accent transition-all duration-300"
         style={{ width: `${Math.max(0, Math.min(100, value))}%` }}
       />
     </div>

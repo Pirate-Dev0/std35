@@ -34,11 +34,14 @@ export function SitePhonePreview({
   content,
   initialTab = "menu",
   className,
+  scrollable = true,
 }: {
   client: ClientProfile;
   content: SiteContent;
   initialTab?: PreviewTab;
   className?: string;
+  /** false : le contenu du mini-site ne défile pas (aperçu figé dans la colonne de droite). */
+  scrollable?: boolean;
 }) {
   return (
     <div className={cn("mx-auto w-[290px] shrink-0", className)}>
@@ -60,7 +63,12 @@ export function SitePhonePreview({
             </span>
           </div>
 
-          <div className="h-[calc(var(--phone-h,590px)-50px)] overflow-y-auto pb-10 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          <div
+            className={cn(
+              "h-[calc(var(--phone-h,590px)-50px)] pb-10 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
+              scrollable ? "overflow-y-auto" : "overflow-hidden"
+            )}
+          >
             <SiteMiniContent client={client} content={content} initialTab={initialTab} />
           </div>
 

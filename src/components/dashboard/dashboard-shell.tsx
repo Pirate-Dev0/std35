@@ -61,12 +61,12 @@ const WALLET_NAV: NavItem[] = [
   { href: "/dashboard/paiement", label: "Moyens de paiement", icon: CreditCard },
 ];
 
-const WORKSPACE_NAV: NavItem[] = [
-  { href: "/dashboard/profil", label: "Profil", icon: UserRound },
-  { href: "/dashboard/parametres", label: "Paramètres", icon: Settings },
-];
+const WORKSPACE_NAV: NavItem[] = [{ href: "/dashboard/profil", label: "Profil", icon: UserRound }];
 
-const ALL_NAV = [OVERVIEW, ...RESTAURANT_NAV, ...WALLET_NAV, ...WORKSPACE_NAV];
+/** Dans la catégorie Compte, après Profil. */
+const SETTINGS_NAV: NavItem = { href: "/dashboard/parametres", label: "Paramètres", icon: Settings };
+
+const ALL_NAV = [OVERVIEW, ...RESTAURANT_NAV, ...WALLET_NAV, ...WORKSPACE_NAV, SETTINGS_NAV];
 
 function initials(value: string) {
   return value
@@ -118,19 +118,21 @@ function ShellInner({ children }: { children: React.ReactNode }) {
         onClick={() => setMobileNavOpen(false)}
         aria-current={active ? "page" : undefined}
         className={cn(
-          "flex h-10 items-center gap-2 rounded-[8px] px-2 text-[15px] transition-colors",
-          active ? "bg-dash-hover font-semibold text-dash-fg" : "text-dash-fg-2 hover:bg-dash-hover/60 hover:text-dash-fg"
+          "flex h-9 items-center gap-2 rounded-[8px] px-2 text-[15px] transition-colors",
+          active
+            ? "bg-dash-accent/10 font-semibold text-dash-accent"
+            : "text-dash-fg-2 hover:bg-dash-hover/60 hover:text-dash-fg"
         )}
       >
         <Icon
           strokeWidth={active ? 2.25 : 1.75}
-          className={cn("size-[18px] shrink-0", active ? "text-dash-fg" : "text-dash-muted")}
+          className={cn("size-[18px] shrink-0", active ? "text-dash-accent" : "text-dash-muted")}
         />
         <span className="flex-1">{item.label}</span>
         {item.href === "/dashboard/modifications" && quotaRemainingToday > 0 && (
           <span
             title="Demandes de modification disponibles aujourd'hui"
-            className="flex size-6 items-center justify-center rounded-full bg-dash-ink text-[13px] font-semibold text-dash-ink-fg tabular-nums"
+            className="flex size-6 items-center justify-center rounded-full bg-dash-accent text-[13px] font-semibold text-white tabular-nums"
           >
             {quotaRemainingToday}
           </span>
@@ -140,11 +142,11 @@ function ShellInner({ children }: { children: React.ReactNode }) {
   };
 
   const sectionLabel = (label: string) => (
-    <p className="px-2 pt-8 pb-2 text-[13px] font-semibold text-dash-muted">{label}</p>
+    <p className="px-2 pt-4 pb-1 text-[13px] font-semibold text-dash-muted">{label}</p>
   );
 
   const sidebarContent = (
-    <div className="flex h-full flex-col overflow-y-auto px-6 py-8">
+    <div className="flex h-full flex-col overflow-hidden px-4 py-6">
       {/* Marque + bascule clair / sombre */}
       <div className="flex items-center justify-between px-2">
         <Link href="/dashboard" onClick={() => setMobileNavOpen(false)} aria-label="STD35, vue d'ensemble">
@@ -174,7 +176,7 @@ function ShellInner({ children }: { children: React.ReactNode }) {
       <Link
         href="/dashboard/infos"
         onClick={() => setMobileNavOpen(false)}
-        className="mt-6 block rounded-[8px] p-2 transition-colors hover:bg-dash-hover/60"
+        className="mt-4 block rounded-[8px] p-2 transition-colors hover:bg-dash-hover/60"
       >
         <span className="block truncate text-[15px] font-semibold text-dash-fg">{client.businessName}</span>
         <span className="block truncate text-[13px] text-dash-muted">
@@ -183,26 +185,29 @@ function ShellInner({ children }: { children: React.ReactNode }) {
       </Link>
 
       {/* Navigation principale */}
-      <nav className="mt-4" aria-label="Navigation espace client">
+      <nav className="mt-2" aria-label="Navigation espace client">
         {navLink(OVERVIEW)}
 
         {sectionLabel(businessLabel)}
-        <div className="space-y-1">{RESTAURANT_NAV.map(navLink)}</div>
+        <div>{RESTAURANT_NAV.map(navLink)}</div>
 
         {sectionLabel("Portefeuille")}
-        <div className="space-y-1">{WALLET_NAV.map(navLink)}</div>
+        <div>{WALLET_NAV.map(navLink)}</div>
 
         {sectionLabel("Compte")}
-        <div className="space-y-1">{WORKSPACE_NAV.map(navLink)}</div>
+        <div>
+          {WORKSPACE_NAV.map(navLink)}
+          {navLink(SETTINGS_NAV)}
+        </div>
       </nav>
 
-      {/* Déconnexion seule, tout en bas (inspiration « Emessage ») */}
-      <div className="mt-auto pt-8">
+      {/* Déconnexion seule, tout en bas */}
+      <div className="mt-auto pt-4">
         <Link
           href="/dashboard/connexion"
-          className="flex h-10 items-center gap-2 rounded-[8px] px-2 text-[15px] text-dash-fg-2 transition-colors hover:bg-dash-hover/60 hover:text-dash-danger-fg"
+          className="flex h-9 items-center gap-2 rounded-[8px] px-2 text-[15px] font-medium text-dash-danger-fg transition-colors hover:bg-dash-danger-soft"
         >
-          <LogOut strokeWidth={1.75} className="size-[18px] shrink-0 text-dash-muted" />
+          <LogOut strokeWidth={1.75} className="size-[18px] shrink-0" />
           Déconnexion
         </Link>
       </div>
@@ -210,7 +215,7 @@ function ShellInner({ children }: { children: React.ReactNode }) {
   );
 
   return (
-    <div className={cn(themeClass, "light relative z-[60] min-h-screen bg-dash-surface text-dash-fg antialiased")}>
+    <div id="dash-root" className={cn(themeClass, "light relative z-[60] min-h-screen bg-dash-surface text-dash-fg antialiased")}>
       <OverlaysProvider>
         {/* Barre latérale fixe (ordinateur) */}
         <aside className="fixed inset-y-0 left-0 z-30 hidden w-[256px] border-r border-dash-line bg-dash-surface lg:block">

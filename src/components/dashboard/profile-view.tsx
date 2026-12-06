@@ -79,7 +79,7 @@ export function ProfileView() {
                   className="size-32 rounded-[32px] border-4 border-dash-surface bg-dash-surface object-cover sm:size-40 sm:rounded-[40px]"
                 />
               ) : (
-                <span className="font-wide flex size-32 items-center justify-center rounded-[32px] border-4 border-dash-surface bg-dash-ink text-[40px] font-extrabold text-dash-ink-fg sm:size-40 sm:rounded-[40px] sm:text-[48px]">
+                <span className="font-wide flex size-32 items-center justify-center rounded-[32px] border-4 border-dash-surface bg-dash-accent text-[40px] font-extrabold text-white sm:size-40 sm:rounded-[40px] sm:text-[48px]">
                   {initials(client.businessName)}
                 </span>
               )}
@@ -91,7 +91,7 @@ export function ProfileView() {
                   {client.businessName}
                 </h1>
                 {client.plan === "fondateur" && (
-                  <span className="inline-flex -rotate-6 items-center rounded-full border-2 border-dash-surface bg-dash-ink px-4 py-1 text-[13px] font-bold text-dash-ink-fg">
+                  <span className="inline-flex -rotate-6 items-center rounded-full border-2 border-dash-surface bg-dash-accent px-4 py-1 text-[13px] font-bold text-white">
                     Fondateur
                   </span>
                 )}
@@ -142,7 +142,7 @@ export function ProfileView() {
                 className={cn(
                   "-mb-px border-b-2 pb-2 text-[15px] transition-colors",
                   active
-                    ? "border-dash-fg font-semibold text-dash-fg"
+                    ? "border-dash-accent font-semibold text-dash-accent"
                     : "border-transparent text-dash-muted hover:text-dash-fg"
                 )}
               >

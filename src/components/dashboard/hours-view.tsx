@@ -1,7 +1,7 @@
 "use client";
 
-import { useState } from "react";
-import { Check } from "lucide-react";
+import { useEffect, useState } from "react";
+import { ArrowRight, Check, Copy, Plus, X } from "lucide-react";
 import { useDashboard } from "@/lib/dashboard/store";
 import type { OpeningHour } from "@/lib/dashboard/types";
 import { cn } from "@/lib/utils";
@@ -21,11 +21,29 @@ function slotParts(slot: string): [string, string] {
 
 type Service = "lunch" | "dinner";
 
+/** Créneaux proposés quand on rajoute un service. */
+const DEFAULT_SLOTS: Record<Service, string> = { lunch: "12:00 – 14:30", dinner: "19:00 – 22:30" };
+
+function openPicker(e: React.MouseEvent<HTMLInputElement>) {
+  try {
+    e.currentTarget.showPicker?.();
+  } catch {
+    // sélecteur indisponible (ancien navigateur, iframe) : la saisie au clavier reste possible
+  }
+}
+
+const DAYS_FR = ["Dimanche", "Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi", "Samedi"];
+
 export function HoursView() {
   const { state, updateContent } = useDashboard();
   const { client, content } = state;
   const [draft, setDraft] = useState<OpeningHour[]>(content.hours);
   const { toast, openModificationModal } = useOverlays();
+  const [todayName, setTodayName] = useState<string | null>(null);
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- jour lu côté navigateur (export statique)
+    setTodayName(DAYS_FR[new Date().getDay()]);
+  }, []);
 
   const dirty = JSON.stringify(draft) !== JSON.stringify(content.hours);
   const openDays = draft.filter((d) => formatDayHours(d) !== "Fermé").length;
@@ -62,8 +80,9 @@ export function HoursView() {
   }
 
   const firstOpenIndex = draft.findIndex((d) => !d.closed);
+  // Champs heure sans bordure, posés dans la pastille bleu clair ; un clic ouvre le sélecteur du navigateur.
   const timeInput =
-    "h-10 w-full min-w-0 rounded-[8px] border border-dash-line bg-dash-surface px-2 text-[15px] text-dash-fg tabular-nums outline-none focus:border-dash-fg";
+    "h-8 w-full min-w-0 cursor-pointer bg-transparent text-center text-[15px] font-semibold text-dash-fg tabular-nums outline-none [&::-webkit-calendar-picker-indicator]:hidden";
 
   return (
     <div className="space-y-12">
@@ -87,75 +106,116 @@ export function HoursView() {
 
       <div className="grid grid-cols-1 items-start gap-12 lg:grid-cols-[minmax(0,1fr)_288px]">
         <div className="space-y-12">
-          <section>
-            <div className="flex flex-wrap items-baseline justify-between gap-4 border-b-2 border-dash-fg pb-2">
-              <h2 className="font-wide text-[20px] font-bold text-dash-fg">Semaine type</h2>
+          {/* Semaine type : carte blanche, ombre bleutée, chaque service dans une pastille bleu clair */}
+          <section className="overflow-hidden rounded-[20px] border border-dash-line bg-dash-card shadow-[0_12px_32px_-16px_rgb(31_91_255/0.35)]">
+            <div className="flex flex-wrap items-center justify-between gap-4 border-b border-dash-line px-6 py-4">
+              <div className="flex items-center gap-4">
+                <h2 className="font-wide text-[20px] font-bold text-dash-fg">Semaine type</h2>
+                <span className="rounded-full bg-dash-accent/10 px-2 py-1 text-[13px] font-semibold text-dash-accent tabular-nums">
+                  Ouvert {openDays} j / 7
+                </span>
+              </div>
               {firstOpenIndex >= 0 && (
-                <button type="button" onClick={() => copyToOpenDays(firstOpenIndex)} className={buttonClass("ghost")}>
-                  Copier le {draft[firstOpenIndex].day.toLowerCase()} sur tous les jours ouverts
+                <button
+                  type="button"
+                  onClick={() => copyToOpenDays(firstOpenIndex)}
+                  className="inline-flex items-center gap-2 rounded-full px-2 py-1 text-[13px] font-semibold text-dash-accent transition-colors hover:bg-dash-accent/10"
+                >
+                  <Copy className="size-4" />
+                  Copier le {draft[firstOpenIndex].day.toLowerCase()} partout
                 </button>
               )}
             </div>
 
-            <div className="hidden grid-cols-[160px_1fr_1fr] gap-6 py-2 text-[13px] font-semibold text-dash-muted md:grid">
-              <span>Jour</span>
-              <span>Midi</span>
-              <span>Soir</span>
-            </div>
+            <ul>
+              {draft.map((row, index) => {
+                const isToday = row.day === todayName;
+                return (
+                  <li
+                    key={row.day}
+                    className={cn(
+                      "grid grid-cols-1 gap-4 border-b border-dash-line px-6 py-4 last:border-b-0 md:grid-cols-[160px_1fr] md:items-center",
+                      isToday && "bg-dash-accent/[0.04]"
+                    )}
+                  >
+                    <div className="flex items-center justify-between gap-4 md:justify-start">
+                      <div className="w-24">
+                        <p className={cn("text-[15px] font-semibold", row.closed ? "text-dash-faint" : "text-dash-fg")}>
+                          {row.day}
+                        </p>
+                        {isToday && <p className="text-[13px] font-semibold text-dash-accent">Aujourd&apos;hui</p>}
+                      </div>
+                      <Switch
+                        checked={!row.closed}
+                        onChange={(open) => patchDay(index, { closed: !open })}
+                        label={`${row.day} ouvert`}
+                      />
+                    </div>
 
-            <div className="divide-y divide-dash-line border-t border-dash-line md:border-t-0">
-              {draft.map((row, index) => (
-                <div
-                  key={row.day}
-                  className="grid grid-cols-1 gap-4 py-4 md:grid-cols-[160px_1fr_1fr] md:items-center md:gap-6"
-                >
-                  <div className="flex items-center justify-between gap-4 md:justify-start">
-                    <span className={cn("w-24 text-[15px] font-semibold", row.closed ? "text-dash-faint" : "text-dash-fg")}>
-                      {row.day}
-                    </span>
-                    <Switch
-                      checked={!row.closed}
-                      onChange={(open) => patchDay(index, { closed: !open })}
-                      label={`${row.day} ouvert`}
-                    />
-                  </div>
-
-                  {row.closed ? (
-                    <p className="text-[15px] text-dash-faint md:col-span-2">Fermé</p>
-                  ) : (
-                    (["lunch", "dinner"] as Service[]).map((service) => {
-                      const [rawFrom, rawTo] = slotParts(row[service]);
-                      const label = service === "lunch" ? "midi" : "soir";
-                      return (
-                        <div key={service} className="flex items-center gap-2">
-                          <span className="w-12 text-[13px] text-dash-muted md:hidden">
-                            {service === "lunch" ? "Midi" : "Soir"}
-                          </span>
-                          <input
-                            type="time"
-                            aria-label={`${row.day} ${label}, ouverture`}
-                            value={rawFrom}
-                            onChange={(e) => setSlot(index, service, 0, e.target.value)}
-                            className={timeInput}
-                          />
-                          <span className="text-dash-faint">à</span>
-                          <input
-                            type="time"
-                            aria-label={`${row.day} ${label}, fermeture`}
-                            value={rawTo}
-                            onChange={(e) => setSlot(index, service, 1, e.target.value)}
-                            className={timeInput}
-                          />
-                        </div>
-                      );
-                    })
-                  )}
-                </div>
-              ))}
-            </div>
-            <p className="mt-4 text-[13px] text-dash-muted">
-              Laissez un service vide si vous n&apos;ouvrez que le midi ou que le soir.
-            </p>
+                    {row.closed ? (
+                      <div>
+                        <span className="inline-flex h-10 items-center rounded-[12px] bg-dash-subtle px-4 text-[15px] text-dash-faint">
+                          Fermé toute la journée
+                        </span>
+                      </div>
+                    ) : (
+                      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                        {(["lunch", "dinner"] as Service[]).map((service) => {
+                          const [from, to] = slotParts(row[service]);
+                          const label = service === "lunch" ? "Midi" : "Soir";
+                          if (!from && !to) {
+                            return (
+                              <button
+                                key={service}
+                                type="button"
+                                onClick={() => patchDay(index, { [service]: DEFAULT_SLOTS[service] })}
+                                className="inline-flex h-12 items-center justify-center gap-2 rounded-[12px] border border-dashed border-dash-accent/40 text-[13px] font-semibold text-dash-accent transition-colors hover:bg-dash-accent/[0.06]"
+                              >
+                                <Plus className="size-4" />
+                                Ajouter le service du {label.toLowerCase()}
+                              </button>
+                            );
+                          }
+                          return (
+                            <div
+                              key={service}
+                              className="group flex h-12 items-center gap-2 rounded-[12px] bg-dash-accent/[0.08] pr-2 pl-4 focus-within:ring-2 focus-within:ring-dash-accent/40"
+                            >
+                              <span className="w-8 shrink-0 text-[13px] font-semibold text-dash-accent">{label}</span>
+                              <input
+                                type="time"
+                                aria-label={`${row.day} ${label.toLowerCase()}, ouverture`}
+                                value={from}
+                                onChange={(e) => setSlot(index, service, 0, e.target.value)}
+                                onClick={openPicker}
+                                className={timeInput}
+                              />
+                              <ArrowRight className="size-4 shrink-0 text-dash-accent/60" />
+                              <input
+                                type="time"
+                                aria-label={`${row.day} ${label.toLowerCase()}, fermeture`}
+                                value={to}
+                                onChange={(e) => setSlot(index, service, 1, e.target.value)}
+                                onClick={openPicker}
+                                className={timeInput}
+                              />
+                              <button
+                                type="button"
+                                onClick={() => patchDay(index, { [service]: "" })}
+                                aria-label={`Retirer le service du ${label.toLowerCase()} du ${row.day.toLowerCase()}`}
+                                className="flex size-8 shrink-0 items-center justify-center rounded-full text-dash-accent/50 transition-colors hover:bg-dash-accent/10 hover:text-dash-accent"
+                              >
+                                <X className="size-4" />
+                              </button>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
           </section>
 
           <Section

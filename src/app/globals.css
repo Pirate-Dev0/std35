@@ -272,7 +272,7 @@
   --dash-danger: #dc2626;
   --dash-danger-soft: #fef2f2;
   --dash-danger-fg: #dc2626;
-  --dash-switch: #141414;
+  --dash-switch: #1f5bff;
   --dash-shadow: none;
   color-scheme: light;
   font-family: var(--font-archivo), system-ui, sans-serif;
@@ -306,7 +306,7 @@
   --dash-danger: #f87171;
   --dash-danger-soft: rgb(248 113 113 / 0.12);
   --dash-danger-fg: #f87171;
-  --dash-switch: #f3f4f6;
+  --dash-switch: #3f74ff;
   --dash-shadow: none;
   color-scheme: dark;
   font-family: var(--font-archivo), system-ui, sans-serif;
@@ -359,6 +359,37 @@
 }
 @keyframes dash-toast-in {
   from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes dash-fade-out {
+  to { opacity: 0; }
+}
+/* Aperçu : l'appareil part vite vers le haut… */
+@keyframes dash-device-out {
+  to { opacity: 0; transform: translateY(-56px) scale(0.96); }
+}
+/* …redescend du haut en zoomant vers nous en plein écran… */
+@keyframes dash-hero-in {
+  from { opacity: 0; transform: translateY(-160px) scale(0.78); filter: blur(10px); }
+  60% { opacity: 1; filter: blur(0); }
+  to { opacity: 1; transform: none; filter: none; }
+}
+@keyframes dash-hero-out {
+  to { opacity: 0; transform: translateY(-40px) scale(0.92); }
+}
+/* …et revient dans son cadre à la fermeture */
+@keyframes dash-device-back {
+  from { opacity: 0; transform: translateY(-32px); }
+  to { opacity: 1; transform: none; }
+}
+/* Changement d'appareil avec les flèches */
+@keyframes dash-device-swap {
+  from { opacity: 0; transform: translateX(var(--dx, 48px)) scale(0.96); }
+  to { opacity: 1; transform: none; }
+}
+/* Flèches rondes (comme sur la landing) */
+@keyframes dash-arrow-in {
+  from { opacity: 0; transform: scale(0.6); }
   to { opacity: 1; transform: none; }
 }
 @media (prefers-reduced-motion: reduce) {

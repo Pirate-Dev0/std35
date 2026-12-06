@@ -31,6 +31,10 @@ export function OverviewView() {
   const stageMeta = getSiteStageMeta(client.siteStatus);
   const currentStageIndex = getSiteStageIndex(client.siteStatus);
   const isLive = client.siteStatus === "live";
+  // Étapes terminées (l'étape en cours compte pour moitié)
+  const progressPct = isLive
+    ? 100
+    : Math.round(((currentStageIndex + 0.5) / SITE_STAGES.length) * 100);
   const displayUrl = isLive ? `https://${client.liveDomain}` : client.previewUrl;
   const shortUrl = displayUrl.replace(/^https?:\/\//, "");
 
@@ -134,52 +138,15 @@ export function OverviewView() {
           />
         )}
 
-        {/* Frise des étapes */}
-        <Section title="Avancement" hint={stageMeta.description}>
-          <ol className="grid grid-cols-1 gap-4 sm:grid-cols-5 sm:gap-0">
-            {SITE_STAGES.map((stage, index) => {
-              const done = index < currentStageIndex || isLive;
-              const current = index === currentStageIndex && !isLive;
-              const last = index === SITE_STAGES.length - 1;
-              return (
-                <li key={stage.key} className="flex items-center gap-4 sm:block">
-                  <div className="flex items-center">
-                    <span
-                      className={cn(
-                        "flex size-6 shrink-0 items-center justify-center rounded-full border-2",
-                        done && "border-dash-fg bg-dash-fg text-dash-ink-fg",
-                        current && "border-dash-fg bg-dash-surface",
-                        !done && !current && "border-dash-line-strong bg-dash-surface"
-                      )}
-                    >
-                      {done && <Check className="size-3" strokeWidth={3} />}
-                      {current && <span className="size-2 rounded-full bg-dash-fg" />}
-                    </span>
-                    {!last && (
-                      <span
-                        className={cn(
-                          "hidden h-[2px] flex-1 sm:block",
-                          index < currentStageIndex || isLive ? "bg-dash-fg" : "bg-dash-line"
-                        )}
-                      />
-                    )}
-                  </div>
-                  <p
-                    className={cn(
-                      "text-[15px] sm:mt-2 sm:pr-2",
-                      current || (isLive && last)
-                        ? "font-semibold text-dash-fg"
-                        : done
-                          ? "text-dash-fg-2"
-                          : "text-dash-faint"
-                    )}
-                  >
-                    {stage.shortLabel}
-                  </p>
-                </li>
-              );
-            })}
-          </ol>
+        {/* Avancement : carte façon guide « Progress Bar » (01 + 02), en bleu STD35 */}
+        <Section title="Avancement">
+          <ProgressCard
+            stageIndex={currentStageIndex}
+            isLive={isLive}
+            pct={progressPct}
+            label={stageMeta.label}
+            description={stageMeta.description}
+          />
         </Section>
 
         <Section title="Aujourd'hui">
@@ -261,6 +228,120 @@ function NextStep({ title, text, action }: { title: string; text: string; action
         <p className="mt-2 max-w-[560px] text-[15px] leading-relaxed text-dash-muted">{text}</p>
       </div>
       <div className="flex shrink-0 flex-wrap items-center gap-2">{action}</div>
+    </div>
+  );
+}
+
+/* ───────── Carte d'avancement ───────── */
+
+function ProgressRing({ pct, children }: { pct: number; children: React.ReactNode }) {
+  const r = 26;
+  const c = 2 * Math.PI * r;
+  return (
+    <div className="relative size-16">
+      <svg viewBox="0 0 64 64" className="size-16 -rotate-90">
+        <circle cx="32" cy="32" r={r} fill="none" strokeWidth="6" className="stroke-dash-accent/15" />
+        <circle
+          cx="32"
+          cy="32"
+          r={r}
+          fill="none"
+          strokeWidth="6"
+          strokeLinecap="round"
+          strokeDasharray={c}
+          strokeDashoffset={c * (1 - pct / 100)}
+          className="stroke-dash-accent transition-[stroke-dashoffset] duration-700"
+        />
+      </svg>
+      <span className="absolute inset-0 flex items-center justify-center">{children}</span>
+    </div>
+  );
+}
+
+function ProgressCard({
+  stageIndex,
+  isLive,
+  pct,
+  label,
+  description,
+}: {
+  stageIndex: number;
+  isLive: boolean;
+  pct: number;
+  label: string;
+  description: string;
+}) {
+  const total = SITE_STAGES.length;
+  return (
+    <div className="flex overflow-hidden rounded-[20px] border border-dash-line bg-dash-card shadow-[0_12px_32px_-16px_rgb(31_91_255/0.35)]">
+      {/* Panneau bleu clair avec l'anneau */}
+      <div className="hidden w-28 shrink-0 flex-col items-center justify-center gap-2 bg-dash-accent/10 sm:flex">
+        <ProgressRing pct={pct}>
+          {isLive ? (
+            <span className="flex size-9 items-center justify-center rounded-full bg-dash-accent text-white">
+              <Check className="size-5" strokeWidth={3} />
+            </span>
+          ) : (
+            <span className="font-wide text-[15px] font-extrabold text-dash-accent tabular-nums">
+              {stageIndex + 1}/{total}
+            </span>
+          )}
+        </ProgressRing>
+        <span className="text-[13px] font-semibold text-dash-accent">
+          Étape {Math.min(stageIndex + 1, total)}
+        </span>
+      </div>
+
+      <div className="min-w-0 flex-1 p-6">
+        <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
+          <span className="font-wide text-[32px] leading-none font-extrabold text-dash-accent tabular-nums">
+            {pct} %
+          </span>
+          <span className="text-[15px] font-semibold text-dash-fg">{label}</span>
+        </div>
+        <p className="mt-2 text-[15px] text-dash-muted">{description}</p>
+
+        <ol className="mt-6 grid grid-cols-5 gap-2">
+          {SITE_STAGES.map((stage, index) => {
+            const done = index < stageIndex || isLive;
+            const current = index === stageIndex && !isLive;
+            return (
+              <li key={stage.key} className="min-w-0">
+                <div className="flex flex-col items-start gap-1 sm:flex-row sm:items-center sm:gap-2">
+                  <span
+                    className={cn(
+                      "flex size-4 shrink-0 items-center justify-center rounded-full",
+                      done && "bg-dash-accent text-white",
+                      current && "border-2 border-dash-accent bg-dash-card",
+                      !done && !current && "border-2 border-dash-accent/20"
+                    )}
+                  >
+                    {done && <Check className="size-2.5" strokeWidth={4} />}
+                    {current && <span className="size-1.5 rounded-full bg-dash-accent" />}
+                  </span>
+                  <span
+                    className={cn(
+                      "text-[13px] leading-tight sm:truncate",
+                      current ? "font-bold text-dash-accent" : done ? "font-semibold text-dash-fg" : "text-dash-faint"
+                    )}
+                  >
+                    {stage.shortLabel}
+                  </span>
+                </div>
+                {/* Segment : plein si fait, à moitié si en cours */}
+                <span className="mt-2 block h-2 overflow-hidden rounded-full bg-dash-accent/15">
+                  <span
+                    className={cn(
+                      "block h-full rounded-full bg-dash-accent transition-[width] duration-700",
+                      done ? "w-full" : current ? "w-1/2" : "w-0"
+                    )}
+                  />
+                </span>
+              </li>
+            );
+          })}
+        </ol>
+      </div>
     </div>
   );
 }
