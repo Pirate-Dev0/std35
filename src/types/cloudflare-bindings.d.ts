@@ -24,6 +24,8 @@ declare global {
     RESEND_API_KEY?: string;
     /** Expéditeur des emails, ex. « STD35 <compte@std35.com> » (domaine vérifié sur Resend). */
     EMAIL_FROM?: string;
+    /** Emails ayant accès à /admin, séparés par des virgules (secret : le dépôt est public). */
+    ADMIN_EMAILS?: string;
   }
 }
 

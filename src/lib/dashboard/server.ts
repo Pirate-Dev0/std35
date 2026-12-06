@@ -244,9 +244,9 @@ export async function loadDashboardState(
     db
       .prepare("SELECT * FROM media_assets WHERE client_id = ? AND kind != 'modification_attachment' ORDER BY created_at DESC")
       .bind(client.id),
-    db.prepare("SELECT * FROM modification_requests WHERE client_id = ? ORDER BY created_at DESC LIMIT 100").bind(client.id),
+    db.prepare("SELECT * FROM modification_requests WHERE client_id = ? ORDER BY created_at DESC, rowid DESC LIMIT 100").bind(client.id),
     db.prepare("SELECT * FROM invoices WHERE client_id = ? ORDER BY issued_at DESC").bind(client.id),
-    db.prepare("SELECT * FROM activity_logs WHERE client_id = ? ORDER BY created_at DESC LIMIT 20").bind(client.id),
+    db.prepare("SELECT * FROM activity_logs WHERE client_id = ? ORDER BY created_at DESC, rowid DESC LIMIT 20").bind(client.id),
   ]);
 
   const contentRow = (content.results[0] as ContentRow | undefined) ?? null;

@@ -151,3 +151,27 @@ export async function getSession() {
   const auth = await getAuth();
   return auth.api.getSession({ headers: await headers() });
 }
+
+/**
+ * Accès à /admin : email listé dans le secret ADMIN_EMAILS ET adresse confirmée
+ * (connexion Google, ou lien de confirmation reçu par email). Sans la confirmation, n'importe qui
+ * pourrait créer un compte avec l'adresse de l'admin avant lui.
+ */
+export function adminEmails(env: CloudflareEnv): string[] {
+  return (env.ADMIN_EMAILS ?? "")
+    .split(",")
+    .map((email) => email.trim().toLowerCase())
+    .filter(Boolean);
+}
+
+export function isAdminUser(env: CloudflareEnv, user: { email: string; emailVerified: boolean }) {
+  return user.emailVerified && adminEmails(env).includes(user.email.toLowerCase());
+}
+
+/** Session admin de la requête en cours, ou null. */
+export async function getAdminSession() {
+  const session = await getSession();
+  if (!session) return null;
+  const env = await getEnv();
+  return isAdminUser(env, session.user) ? { ...session, env } : null;
+}

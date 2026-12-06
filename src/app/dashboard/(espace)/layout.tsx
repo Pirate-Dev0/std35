@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 import { DashboardShell } from "@/components/dashboard/dashboard-shell";
-import { getEnv, getSession, isGoogleConfigured } from "@/lib/auth/server";
+import { getEnv, getSession, isAdminUser, isGoogleConfigured } from "@/lib/auth/server";
 import { getClientByUserId, loadDashboardState } from "@/lib/dashboard/server";
 import { DashboardProvider } from "@/lib/dashboard/store";
 
@@ -14,7 +14,8 @@ export default async function EspaceLayout({ children }: { children: React.React
 
   const env = await getEnv();
   const client = await getClientByUserId(env.DB, session.user.id);
-  if (!client) redirect("/dashboard/bienvenue");
+  // L'équipe STD35 n'a pas de fiche commerce : elle arrive sur l'écran admin.
+  if (!client) redirect(isAdminUser(env, session.user) ? "/admin" : "/dashboard/bienvenue");
 
   const state = await loadDashboardState(env.DB, session.user, client);
 

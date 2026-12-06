@@ -158,6 +158,7 @@ Tester la version Cloudflare exacte (build OpenNext + Worker local, port 8787) :
 | Pages de l'espace client (protégées) | `src/app/dashboard/(espace)/`, vues dans `src/components/dashboard/` |
 | Réglages des comptes (Google, durée de session, emails) | `src/lib/auth/server.ts` |
 | Lecture / écriture des données client dans D1 | `src/lib/dashboard/server.ts` |
+| Écran admin (liste des clients, fiche, demandes) | `src/app/admin/`, `src/components/admin/`, requêtes dans `src/lib/admin/server.ts` |
 
 ### À savoir
 

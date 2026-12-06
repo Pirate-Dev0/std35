@@ -29,12 +29,15 @@ npm run db:migrate:remote   # base de production std35-db
 
 Pour ajouter une colonne ou une table : créer `cloudflare/migrations/0002_xxx.sql`, puis lancer les deux commandes.
 
-Changer l'état d'un site à la main (en attendant un panneau admin), dans le tableau de bord Cloudflare > D1 > std35-db > Console :
+## Écran admin (`/admin`)
 
-```sql
-UPDATE clients SET site_status = 'preview_ready', preview_url = 'https://apercu-xxx.std35.com' WHERE business_name = 'Nom du commerce';
--- états : content_pending → building → preview_ready → live
-```
+Réservé aux emails du secret `ADMIN_EMAILS` (séparés par des virgules), **avec une adresse confirmée** : connexion Google, ou lien de confirmation reçu par email. Sans cette condition, n'importe qui pourrait créer un compte avec l'adresse de l'admin. Pour tout autre compte, `/admin` répond 404.
+
+- **Liste des clients** : filtres par état, demandes à traiter en premier, inscriptions non terminées (compte créé sans fiche commerce) à relancer.
+- **Fiche client** : changer l'étape du site (contenu attendu → en création → aperçu prêt → en ligne, ou suspendu), l'adresse de l'aperçu, le nom de domaine, HTTPS, les retouches d'aperçu ; les infos d'abonnement en attendant Stripe ; traiter les demandes (prendre en charge, marquer comme fait avec une note pour le client) ; voir le contenu envoyé, les fichiers et l'activité.
+- Passer à « Aperçu prêt » ou « En ligne » ajoute une ligne dans l'activité du client et lui envoie un email.
+
+Un admin connecté sans fiche commerce est envoyé sur `/admin` au lieu de la page Bienvenue.
 
 ## Routes API
 
@@ -48,6 +51,9 @@ UPDATE clients SET site_status = 'preview_ready', preview_url = 'https://apercu-
 | `POST` | `/api/dashboard/site/validate` | Valide l'aperçu (seulement à l'état `preview_ready`) |
 | `POST` | `/api/dashboard/media` | Envoie un fichier dans R2 (10 Mo max, images ou PDF) |
 | `GET` `DELETE` | `/api/dashboard/media/[id]` | Lit ou supprime un fichier (réservé au compte propriétaire) |
+| `PATCH` | `/api/admin/clients/[id]` | Admin : étape du site, aperçu, domaine, HTTPS, abonnement |
+| `PATCH` | `/api/admin/modifications/[id]` | Admin : état d'une demande (`pending`, `in_progress`, `done`) et note pour le client |
+| `GET` | `/api/admin/media/[id]` | Admin : ouvre un fichier envoyé par un client |
 
 Chaque route `/api/dashboard/*` vérifie la session et ne lit que les données du compte connecté.
 
@@ -59,6 +65,7 @@ Chaque route `/api/dashboard/*` vérifie la session et ne lit que les données d
 | `BETTER_AUTH_SECRET` | secret | Signe les sessions. **Obligatoire** |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | secrets | Connexion Google. Absents : bouton Google masqué |
 | `RESEND_API_KEY`, `EMAIL_FROM` | secrets | Envoi des emails. Absents : le lien est écrit dans les logs du Worker |
+| `ADMIN_EMAILS` | secret | Emails ayant accès à `/admin` (secret car le dépôt est public) |
 
 En production : `npx wrangler secret put NOM`. En local : fichier `.dev.vars` (modèle : `.dev.vars.example`).
 
