@@ -1,9 +1,10 @@
 "use client";
 
-import { Download } from "lucide-react";
+import { Check, Download, FileText } from "lucide-react";
 import { useDashboard } from "@/lib/dashboard/store";
 import type { InvoiceRecord } from "@/lib/dashboard/types";
-import { buttonClass, EmptyState, PageHeader, PriceSticker, ProgressBar, ReceiptRow, Section, Status } from "./ui";
+import { cn } from "@/lib/utils";
+import { EmptyState, PageHeader, PriceSticker, ProgressBar, ReceiptRow, Section } from "./ui";
 
 /* Le forfait présenté comme une addition de restaurant, comme sur la landing. */
 const INCLUDED_LINES: [string, string][] = [
@@ -94,58 +95,79 @@ export function InvoicesView() {
           </p>
           <div className="mt-6 max-w-[384px] space-y-2">
             <ReceiptRow label="Prochain prélèvement" value="1er janv. 2027" />
-            <ReceiptRow label="Déjà payé" value={euros(totalPaid)} />
           </div>
         </Section>
       </div>
 
-      <section>
-        <div className="flex items-baseline justify-between gap-4 border-b-2 border-dash-fg pb-2">
-          <h2 className="font-wide text-[20px] font-bold text-dash-fg">Historique</h2>
+      {/* Historique : carte blanche à ombre bleutée, une ligne par facture (rien ne défile sur mobile) */}
+      <section className="overflow-hidden rounded-[20px] border border-dash-line bg-dash-card shadow-[0_12px_32px_-16px_rgb(31_91_255/0.35)]">
+        <div className="flex flex-wrap items-center justify-between gap-4 border-b border-dash-line px-6 py-4">
+          <div className="flex items-center gap-4">
+            <h2 className="font-wide text-[20px] font-bold text-dash-fg">Historique</h2>
+            <span className="rounded-full bg-dash-accent/10 px-2 py-1 text-[13px] font-semibold text-dash-accent tabular-nums">
+              {invoices.length} facture{invoices.length > 1 ? "s" : ""}
+            </span>
+          </div>
           <span className="text-[13px] text-dash-muted">
-            {invoices.length} facture{invoices.length > 1 ? "s" : ""}
+            Total payé <strong className="text-dash-fg tabular-nums">{euros(totalPaid)}</strong>
           </span>
         </div>
 
         {invoices.length === 0 ? (
           <EmptyState
+            className="px-6"
             title="Aucune facture pour l'instant."
             text="La première arrivera ici le jour du premier prélèvement."
           />
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[640px] text-left text-[15px]">
-              <thead>
-                <tr className="border-b border-dash-line text-[13px] text-dash-muted">
-                  <th className="py-2 pr-6 font-semibold">Numéro</th>
-                  <th className="py-2 pr-6 font-semibold">Période</th>
-                  <th className="py-2 pr-6 font-semibold">Date</th>
-                  <th className="py-2 pr-6 text-right font-semibold">Montant HT</th>
-                  <th className="py-2 pr-6 font-semibold">Statut</th>
-                  <th className="py-2" />
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-dash-line">
-                {invoices.map((inv) => (
-                  <tr key={inv.id}>
-                    <td className="py-4 pr-6 font-semibold text-dash-fg tabular-nums">{inv.number}</td>
-                    <td className="py-4 pr-6 text-dash-fg-2">{inv.periodLabel}</td>
-                    <td className="py-4 pr-6 text-dash-muted tabular-nums">{inv.issuedAt}</td>
-                    <td className="py-4 pr-6 text-right font-semibold text-dash-fg tabular-nums">{euros(inv.amountHt)}</td>
-                    <td className="py-4 pr-6">
-                      <Status tone={INVOICE_STATUS[inv.status].tone}>{INVOICE_STATUS[inv.status].label}</Status>
-                    </td>
-                    <td className="py-4 text-right">
-                      <button type="button" onClick={() => handleDownload(inv)} className={buttonClass("ghost")}>
-                        <Download className="size-4" />
-                        Télécharger
-                      </button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <ul>
+            {invoices.map((inv) => {
+              const [period] = inv.periodLabel.split("·").map((x) => x.trim());
+              const status = INVOICE_STATUS[inv.status];
+              return (
+                <li
+                  key={inv.id}
+                  className="flex items-center gap-4 border-b border-dash-line px-4 py-4 transition-colors last:border-b-0 hover:bg-dash-accent/[0.03] sm:px-6"
+                >
+                  <span className="flex size-10 shrink-0 items-center justify-center rounded-[12px] bg-dash-accent/10 text-dash-accent">
+                    <FileText className="size-5" />
+                  </span>
+
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-[15px] font-semibold text-dash-fg">{period}</p>
+                    <p className="truncate text-[13px] text-dash-muted tabular-nums">
+                      {inv.issuedAt} · {inv.number}
+                    </p>
+                  </div>
+
+                  <div className="flex shrink-0 flex-col items-end gap-1">
+                    <span className="text-[15px] font-bold text-dash-fg tabular-nums">{euros(inv.amountHt)}</span>
+                    <span
+                      className={cn(
+                        "inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[12px] font-semibold",
+                        status.tone === "ok" && "bg-dash-ok-soft text-dash-ok-fg",
+                        status.tone === "warn" && "bg-dash-warn-soft text-dash-warn-fg",
+                        status.tone === "danger" && "bg-dash-danger-soft text-dash-danger-fg"
+                      )}
+                    >
+                      {status.tone === "ok" && <Check className="size-3" strokeWidth={3} />}
+                      {status.label}
+                    </span>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => handleDownload(inv)}
+                    aria-label={`Télécharger la facture ${inv.number}`}
+                    title="Télécharger"
+                    className="flex size-10 shrink-0 items-center justify-center rounded-full text-dash-accent transition-colors hover:bg-dash-accent/10"
+                  >
+                    <Download className="size-5" />
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
         )}
       </section>
     </div>

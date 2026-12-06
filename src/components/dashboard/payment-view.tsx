@@ -39,10 +39,11 @@ export function PaymentView() {
       <div className="grid grid-cols-1 gap-12 lg:grid-cols-2">
         <Section title="Moyen actuel" aside={<Status tone="ok">Actif</Status>}>
           {/* La carte, comme une vraie carte bancaire : aplat bleu STD35, formes plates en fond */}
-          <div className="relative aspect-[1.586] w-full max-w-[384px] overflow-hidden rounded-[20px] bg-dash-accent p-6 text-white shadow-[0_16px_40px_-16px_rgb(31_91_255/0.6)]">
+          {/* Pas de ratio imposé : la carte grandit avec son contenu (sinon Safari iOS coupe le bas) */}
+          <div className="relative flex min-h-[216px] w-full max-w-[384px] flex-col overflow-hidden rounded-[20px] bg-dash-accent p-6 text-white shadow-[0_16px_40px_-16px_rgb(31_91_255/0.6)] sm:min-h-[240px]">
             <span aria-hidden className="pointer-events-none absolute -top-16 -right-12 size-48 rounded-full bg-white/10" />
             <span aria-hidden className="pointer-events-none absolute -bottom-24 -left-12 size-56 rounded-full bg-white/[0.06]" />
-            <div className="relative flex h-full flex-col justify-between">
+            <div className="relative flex flex-1 flex-col justify-between gap-6">
               <div className="flex items-center justify-between">
                 <span className="flex size-10 items-center justify-center rounded-[12px] bg-white/15">
                   <Landmark className="size-5" />
@@ -51,7 +52,9 @@ export function PaymentView() {
               </div>
               <div>
                 <p className="text-[13px] font-semibold text-white/70">{methodName}</p>
-                <p className="mt-1 font-mono text-[20px] tracking-[0.08em] tabular-nums">{methodDetail ?? "—"}</p>
+                <p className="mt-1 font-mono text-[18px] tracking-[0.06em] whitespace-nowrap tabular-nums sm:text-[20px]">
+                  {methodDetail ?? "—"}
+                </p>
               </div>
               <div className="flex items-end justify-between gap-4 text-[13px]">
                 <div className="min-w-0">
