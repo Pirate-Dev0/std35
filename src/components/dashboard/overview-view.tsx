@@ -290,7 +290,11 @@ function Stepper({ stageIndex, label, description }: { stageIndex: number; label
         </p>
       </div>
       <p className="mt-1 text-ui text-dash-muted">{description}</p>
-      <ProgressBar value={pct} label="Avancement de la création du site" className="sr-only" />
+      {/* Barre pour les lecteurs d'écran seulement. Dans son propre conteneur sr-only : posé sur la barre
+          elle-même, sr-only perdait contre son w-full et la barre débordait à droite (défilement horizontal). */}
+      <div className="sr-only">
+        <ProgressBar value={pct} label="Avancement de la création du site" />
+      </div>
       <ol className="mt-4 grid grid-cols-5 gap-1.5">
         {SITE_STAGES.map((stage, index) => {
           const done = index < stageIndex;
