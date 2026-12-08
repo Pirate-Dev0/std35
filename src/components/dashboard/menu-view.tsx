@@ -36,8 +36,11 @@ export function MenuView() {
 
   const totalItems = content.menu.reduce((sum, c) => sum + c.items.length, 0);
 
+  // Affichage immédiat ; si l'enregistrement échoue, la carte revient à la dernière version enregistrée.
   function setMenu(updater: (menu: SiteContent["menu"]) => SiteContent["menu"]) {
-    updateContent((prev) => ({ ...prev, menu: updater(prev.menu) }));
+    void updateContent((prev) => ({ ...prev, menu: updater(prev.menu) })).then((res) => {
+      if (!res.ok) toast(res.error, "error");
+    });
   }
 
   function handleAddItem(e: React.FormEvent) {
@@ -71,8 +74,8 @@ export function MenuView() {
   function saveItem(catId: string, next: MenuItem) {
     setMenu((menu) =>
       menu.map((cat) =>
-        cat.id === catId ? { ...cat, items: cat.items.map((i) => (i.id === next.id ? next : i)) } : cat
-      )
+        cat.id === catId ? { ...cat, items: cat.items.map((i) => (i.id === next.id ? next : i)) } : cat,
+      ),
     );
     setEditingId(null);
     toast(`« ${next.name} » mis à jour.`);
@@ -92,7 +95,7 @@ export function MenuView() {
             const items = [...c.items];
             items.splice(Math.max(0, index), 0, item);
             return { ...c, items };
-          })
+          }),
         ),
     });
   }
@@ -176,7 +179,10 @@ export function MenuView() {
                       <div className="min-w-0 flex-1">
                         <div className="flex items-baseline gap-2">
                           <p className="min-w-0 text-body font-semibold text-dash-fg">{item.name}</p>
-                          <span aria-hidden className="mb-1 min-w-4 flex-1 border-b border-dotted border-dash-line-strong" />
+                          <span
+                            aria-hidden
+                            className="mb-1 min-w-4 flex-1 border-b border-dotted border-dash-line-strong"
+                          />
                           <p className="shrink-0 text-body font-semibold text-dash-fg tabular-nums">{item.price}</p>
                         </div>
                         {item.description && <p className="mt-0.5 text-ui text-dash-muted">{item.description}</p>}
@@ -203,7 +209,7 @@ export function MenuView() {
                         </button>
                       </div>
                     </li>
-                  )
+                  ),
                 )}
                 {cat.items.length === 0 && (
                   <li className="py-4 text-ui text-dash-muted">Aucun plat dans cette catégorie.</li>

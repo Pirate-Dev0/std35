@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { ArrowUpRight, Download, Landmark } from "lucide-react";
-import { cloudflareApi } from "@/lib/dashboard/api";
+import { dashboardApi } from "@/lib/dashboard/api";
 import { useDashboard } from "@/lib/dashboard/store";
 import type { InvoiceRecord } from "@/lib/dashboard/types";
 import { addMonths, euros, formatDate, formatMonth, plural } from "./format";
@@ -48,17 +48,21 @@ export function SubscriptionView() {
   const { toast } = useOverlays();
   const [loading, setLoading] = useState(false);
 
+  // Pas de date de début tant que l'abonnement n'a pas démarré (il démarre à la mise en ligne du site).
+  const subscribed = client.commitmentStartDate !== "";
   const commitmentPct = Math.round((client.monthsCompleted / client.commitmentMonths) * 100);
   const monthsRemaining = Math.max(0, client.commitmentMonths - client.monthsCompleted);
   const committed = monthsRemaining > 0;
-  const commitmentEnd = addMonths(client.commitmentStartDate, client.commitmentMonths);
+  const commitmentEnd = subscribed ? addMonths(client.commitmentStartDate, client.commitmentMonths) : "";
   const totalPaid = invoices.filter((i) => i.status === "paid").reduce((sum, i) => sum + i.amountHt, 0);
-  const [methodName, methodDetail] = client.paymentMethodLabel.split("·").map((s) => s.trim());
+  const [methodName, methodDetail] = client.paymentMethodLabel
+    ? client.paymentMethodLabel.split("·").map((s) => s.trim())
+    : ["Aucun pour l'instant", ""];
 
   async function openPortal() {
     setLoading(true);
     try {
-      const res = await cloudflareApi.openStripePortal();
+      const res = await dashboardApi.openStripePortal();
       if (res.url) {
         window.open(res.url, "_blank", "noopener,noreferrer");
       } else {
@@ -121,63 +125,78 @@ export function SubscriptionView() {
             <PriceSticker amount={`${client.monthlyPriceHt} €`} unit="HT / mois" />
           </div>
           <p className="mt-4 text-meta text-dash-muted">
-            Client STD35 depuis {formatMonth(client.commitmentStartDate)}.
+            Client STD35 depuis {subscribed ? formatMonth(client.commitmentStartDate) : client.memberSince}.
           </p>
         </Section>
 
-        <Section title="Paiement" aside={<Status tone="ok">Actif</Status>}>
-          <DataList
-            items={[
-              {
-                label: "Prochain prélèvement",
-                value: (
-                  <>
-                    <span className="tabular-nums">{euros(client.monthlyPriceHt)}</span> HT le{" "}
-                    {formatDate(client.nextBillingDate)}
-                  </>
-                ),
-              },
-              {
-                label: "Moyen de paiement",
-                value: (
-                  <span className="inline-flex items-center gap-2">
-                    <Landmark className="size-4 shrink-0 text-dash-muted" />
-                    <span>
-                      {methodName}
-                      {methodDetail && <span className="text-dash-muted tabular-nums"> · {methodDetail}</span>}
+        <Section
+          title="Paiement"
+          aside={subscribed ? <Status tone="ok">Actif</Status> : <Status>Pas encore démarré</Status>}
+        >
+          {!subscribed ? (
+            <DataList
+              items={[
+                { label: "Premier prélèvement", value: "À la mise en ligne de votre site" },
+                { label: "D'ici là", value: "Rien à payer" },
+                { label: "Engagement", value: `${client.commitmentMonths} mois à partir de la mise en ligne` },
+              ]}
+            />
+          ) : (
+            <DataList
+              items={[
+                {
+                  label: "Prochain prélèvement",
+                  value: (
+                    <>
+                      <span className="tabular-nums">{euros(client.monthlyPriceHt)}</span> HT le{" "}
+                      {formatDate(client.nextBillingDate)}
+                    </>
+                  ),
+                },
+                {
+                  label: "Moyen de paiement",
+                  value: (
+                    <span className="inline-flex items-center gap-2">
+                      <Landmark className="size-4 shrink-0 text-dash-muted" />
+                      <span>
+                        {methodName}
+                        {methodDetail && <span className="text-dash-muted tabular-nums"> · {methodDetail}</span>}
+                      </span>
                     </span>
-                  </span>
-                ),
-              },
-              {
-                label: "Engagement",
-                value: (
-                  <div className="max-w-[280px]">
-                    <span className="tabular-nums">
-                      Mois {client.monthsCompleted} sur {client.commitmentMonths}
-                    </span>
-                    <ProgressBar value={commitmentPct} label="Engagement" className="mt-2" />
-                    <span className="mt-1.5 block text-meta font-normal text-dash-muted">
-                      Jusqu&apos;au {formatDate(commitmentEnd, "long")}
-                      {committed ? ` (encore ${monthsRemaining} mois)` : ""}
-                    </span>
-                  </div>
-                ),
-              },
-            ]}
-          />
-          <button
-            type="button"
-            onClick={openPortal}
-            disabled={loading}
-            className={`${buttonClass("secondary", "sm")} mt-5`}
-          >
-            Changer de moyen de paiement
-            <ArrowUpRight className="size-4" />
-          </button>
+                  ),
+                },
+                {
+                  label: "Engagement",
+                  value: (
+                    <div className="max-w-[280px]">
+                      <span className="tabular-nums">
+                        Mois {client.monthsCompleted} sur {client.commitmentMonths}
+                      </span>
+                      <ProgressBar value={commitmentPct} label="Engagement" className="mt-2" />
+                      <span className="mt-1.5 block text-meta font-normal text-dash-muted">
+                        Jusqu&apos;au {formatDate(commitmentEnd, "long")}
+                        {committed ? ` (encore ${monthsRemaining} mois)` : ""}
+                      </span>
+                    </div>
+                  ),
+                },
+              ]}
+            />
+          )}
+          {subscribed && (
+            <button
+              type="button"
+              onClick={openPortal}
+              disabled={loading}
+              className={`${buttonClass("secondary", "sm")} mt-5`}
+            >
+              Changer de moyen de paiement
+              <ArrowUpRight className="size-4" />
+            </button>
+          )}
           <p className="mt-3 text-meta text-dash-muted">
-            Les paiements passent par Stripe : STD35 ne voit ni ne garde vos coordonnées bancaires. La facture arrive
-            le jour du prélèvement.
+            Les paiements passent par Stripe : STD35 ne voit ni ne garde vos coordonnées bancaires. La facture arrive le
+            jour du prélèvement.
           </p>
         </Section>
       </div>
@@ -263,7 +282,9 @@ export function SubscriptionView() {
                     <div className="min-w-0 flex-1">
                       <div className="flex items-baseline justify-between gap-3">
                         <p className="truncate text-ui font-semibold text-dash-fg">{periodOf(inv)}</p>
-                        <p className="shrink-0 text-ui font-semibold text-dash-fg tabular-nums">{euros(inv.amountHt)}</p>
+                        <p className="shrink-0 text-ui font-semibold text-dash-fg tabular-nums">
+                          {euros(inv.amountHt)}
+                        </p>
                       </div>
                       <div className="mt-1 flex items-center justify-between gap-3">
                         <p className="truncate text-meta text-dash-muted tabular-nums">
@@ -290,20 +311,22 @@ export function SubscriptionView() {
         )}
       </section>
 
-      <Section
-        title="Résiliation"
-        hint={
-          committed
-            ? `Engagement de ${client.commitmentMonths} mois en cours : résiliable à partir du ${formatDate(commitmentEnd, "long")}, puis à tout moment, en un clic.`
-            : "Sans engagement : vous pouvez résilier à tout moment."
-        }
-      >
-        {!committed && (
-          <button type="button" className={buttonClass("danger", "sm")}>
-            Résilier mon abonnement
-          </button>
-        )}
-      </Section>
+      {subscribed && (
+        <Section
+          title="Résiliation"
+          hint={
+            committed
+              ? `Engagement de ${client.commitmentMonths} mois en cours : résiliable à partir du ${formatDate(commitmentEnd, "long")}, puis à tout moment, en un clic.`
+              : "Sans engagement : vous pouvez résilier à tout moment."
+          }
+        >
+          {!committed && (
+            <button type="button" className={buttonClass("danger", "sm")}>
+              Résilier mon abonnement
+            </button>
+          )}
+        </Section>
+      )}
     </div>
   );
 }

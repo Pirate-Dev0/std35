@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { Paperclip, Plus } from "lucide-react";
-import { DAILY_MODIFICATION_LIMIT } from "@/lib/dashboard/mock-data";
+import { DAILY_MODIFICATION_LIMIT } from "@/lib/dashboard/constants";
 import { useDashboard } from "@/lib/dashboard/store";
 import { cn } from "@/lib/utils";
 import type { ModificationStatus } from "@/lib/dashboard/types";

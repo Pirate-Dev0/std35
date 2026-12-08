@@ -70,15 +70,15 @@ export function HoursView() {
     const source = draft[sourceIndex];
     setDraft((prev) =>
       prev.map((row, i) =>
-        i === sourceIndex || row.closed ? row : { ...row, lunch: source.lunch, dinner: source.dinner }
-      )
+        i === sourceIndex || row.closed ? row : { ...row, lunch: source.lunch, dinner: source.dinner },
+      ),
     );
     toast(`Horaires du ${source.day.toLowerCase()} copiés sur les autres jours ouverts. Pensez à enregistrer.`, "info");
   }
 
-  function handleSave() {
-    updateContent((prev) => ({ ...prev, hours: draft }));
-    toast("Horaires enregistrés.");
+  async function handleSave() {
+    const res = await updateContent((prev) => ({ ...prev, hours: draft }));
+    toast(res.ok ? "Horaires enregistrés." : res.error, res.ok ? "ok" : "error");
   }
 
   // Le jour modèle doit avoir au moins un créneau : copier un jour vide effacerait toute la semaine.
@@ -117,7 +117,7 @@ export function HoursView() {
               aria-hidden
               className={cn(
                 "hidden gap-3 border-b border-dash-line bg-dash-subtle px-5 py-2 text-meta font-semibold text-dash-muted md:grid",
-                ROW_GRID
+                ROW_GRID,
               )}
             >
               <span>Jour</span>
@@ -173,7 +173,9 @@ export function HoursView() {
                             key={service}
                             className="flex h-11 items-center gap-1 rounded-[8px] border border-dash-line bg-dash-subtle pr-1 pl-3 transition-[border-color,box-shadow] focus-within:border-dash-accent focus-within:ring-4 focus-within:ring-dash-accent/15 sm:h-10"
                           >
-                            <span className="w-10 shrink-0 text-meta font-semibold text-dash-muted md:hidden">{label}</span>
+                            <span className="w-10 shrink-0 text-meta font-semibold text-dash-muted md:hidden">
+                              {label}
+                            </span>
                             <input
                               type="time"
                               aria-label={`${row.day} ${label.toLowerCase()}, ouverture`}

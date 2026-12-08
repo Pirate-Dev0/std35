@@ -45,6 +45,7 @@ export function InfosView() {
   const [draft, setDraft] = useState<SiteContent>(state.content);
   const { toast } = useOverlays();
   const [uploadKind, setUploadKind] = useState<MediaAsset["kind"]>("photo");
+  const [uploading, setUploading] = useState(false);
   const fileRef = useRef<HTMLInputElement | null>(null);
 
   const logo = state.media.find((m) => m.kind === "logo");
@@ -64,39 +65,45 @@ export function InfosView() {
     setDraft((prev) => ({ ...prev, [key]: value }));
   }
 
-  function handleSave(submit: boolean) {
-    updateContent((prev) => ({ ...prev, ...pickFields(draft) }), submit);
+  async function handleSave(submit: boolean) {
+    const res = await updateContent((prev) => ({ ...prev, ...pickFields(draft) }), submit);
+    if (!res.ok) {
+      toast(res.error, "error");
+      return;
+    }
     toast(submit ? "Contenu transmis à l'équipe STD35. Merci !" : "Modifications enregistrées.");
   }
 
   function pick(kind: MediaAsset["kind"]) {
+    if (uploading) return;
     setUploadKind(kind);
     fileRef.current?.click();
   }
 
-  function handleFiles(e: React.ChangeEvent<HTMLInputElement>) {
-    const files = e.target.files;
-    if (!files?.length) return;
-    Array.from(files).forEach((file) => {
-      const base = {
-        kind: uploadKind,
-        filename: file.name,
-        sizeLabel: formatFileSize(file.size),
-        caption:
-          uploadKind === "logo" ? "Logo importé" : uploadKind === "menu_pdf" ? "Carte PDF" : "Photo réelle ajoutée",
-        previewColor: uploadKind === "menu_pdf" ? "#16a34a" : "#1f5bff",
-      };
-      if (file.type.startsWith("image/") && file.size < 1_500_000) {
-        const reader = new FileReader();
-        reader.onload = () =>
-          addMediaAsset({ ...base, dataUrl: typeof reader.result === "string" ? reader.result : undefined });
-        reader.readAsDataURL(file);
-      } else {
-        addMediaAsset(base);
-      }
-    });
+  // Envoi un par un vers R2 (10 Mo max par fichier) ; on s'arrête à la première erreur.
+  async function handleFiles(e: React.ChangeEvent<HTMLInputElement>) {
+    const files = Array.from(e.target.files ?? []);
     e.target.value = "";
-    toast(files.length > 1 ? `${files.length} fichiers ajoutés.` : "Fichier ajouté.");
+    if (files.length === 0) return;
+    const tooBig = files.find((file) => file.size > 10 * 1024 * 1024);
+    if (tooBig) {
+      toast(`« ${tooBig.name} » dépasse 10 Mo.`, "error");
+      return;
+    }
+    setUploading(true);
+    let added = 0;
+    for (const file of files) {
+      const res = await addMediaAsset(file, uploadKind);
+      if (!res.ok) {
+        toast(res.error, "error");
+        break;
+      }
+      added += 1;
+    }
+    setUploading(false);
+    if (added > 0) {
+      toast(added > 1 ? `${added} fichiers ajoutés.` : `Fichier ajouté (${formatFileSize(files[0].size)}).`);
+    }
   }
 
   function removeAsset(asset: MediaAsset) {
@@ -371,18 +378,28 @@ function MediaThumb({ asset, size }: { asset?: MediaAsset; size: "lg" | "fill" }
   }
   if (!asset) {
     return (
-      <span className={cn(box, "flex items-center justify-center rounded-[8px] border border-dashed border-dash-line-strong text-dash-faint")}>
+      <span
+        className={cn(
+          box,
+          "flex items-center justify-center rounded-[8px] border border-dashed border-dash-line-strong text-dash-faint",
+        )}
+      >
         <ImageIcon className="size-5" />
       </span>
     );
   }
   return (
     <span
-      className={cn(box, "flex flex-col items-center justify-center gap-1.5 overflow-hidden rounded-[8px] border border-dash-line bg-dash-subtle p-2")}
+      className={cn(
+        box,
+        "flex flex-col items-center justify-center gap-1.5 overflow-hidden rounded-[8px] border border-dash-line bg-dash-subtle p-2",
+      )}
       title={asset.caption || asset.filename}
     >
       <ImageIcon className="size-5 shrink-0 text-dash-faint" />
-      {size === "fill" && <span className="w-full truncate text-center text-meta text-dash-muted">{asset.filename}</span>}
+      {size === "fill" && (
+        <span className="w-full truncate text-center text-meta text-dash-muted">{asset.filename}</span>
+      )}
     </span>
   );
 }

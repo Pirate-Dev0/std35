@@ -1,46 +1,35 @@
 "use client";
 
-import {
-  createContext,
-  useCallback,
-  useContext,
-  useEffect,
-  useMemo,
-  useState,
-} from "react";
-import { cloudflareApi, isCloudflareApiEnabled } from "./api";
-import { CURRENT_BILLING_MONTH, DAILY_MODIFICATION_LIMIT, INITIAL_DASHBOARD_STATE, todayKey } from "./mock-data";
-import type {
-  DashboardState,
-  MediaAsset,
-  ModificationCategory,
-  ModificationRequest,
-  SiteContent,
-  SiteStatus,
-} from "./types";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { dashboardApi, type ApiResult } from "./api";
+import { DAILY_MODIFICATION_LIMIT, todayKey } from "./constants";
+import type { DashboardState, MediaAsset, SiteContent } from "./types";
 
-const STORAGE_KEY = "std35_client_dashboard_v1";
+/**
+ * État de l'espace client. Chargé côté serveur depuis D1 (layout de /dashboard), puis mis à jour
+ * par les routes /api/dashboard/* : chaque action renvoie l'état complet relu dans la base.
+ */
+
+export type ActionResult = { ok: true } | { ok: false; error: string };
 
 interface DashboardContextValue {
   state: DashboardState;
   hydrated: boolean;
+  /** Connexion Google configurée sur le serveur (sinon on masque les boutons Google). */
+  googleEnabled: boolean;
   quotaUsedToday: number;
   quotaRemainingToday: number;
   contentCompleteness: number;
-  setSiteStatus: (status: SiteStatus) => void;
-  updateContent: (updater: (prev: SiteContent) => SiteContent, submit?: boolean) => void;
-  addMediaAsset: (asset: Omit<MediaAsset, "id" | "uploadedAt" | "retouched">) => void;
+  /** Enregistre le contenu (affichage immédiat, puis confirmation du serveur). submit = transmettre à STD35. */
+  updateContent: (updater: (prev: SiteContent) => SiteContent, submit?: boolean) => Promise<ActionResult>;
+  addMediaAsset: (file: File, kind: MediaAsset["kind"]) => Promise<ActionResult>;
+  /** Retire le fichier de l'écran tout de suite ; la suppression sur le serveur part quelques secondes après. */
   removeMediaAsset: (id: string) => void;
-  /** Remet un fichier supprimé à sa place (bouton « Annuler » du toast). */
+  /** Remet un fichier retiré à sa place (bouton « Annuler » du toast) et annule sa suppression. */
   restoreMediaAsset: (asset: MediaAsset, index: number) => void;
-  submitModification: (input: {
-    category: ModificationCategory;
-    title: string;
-    details: string;
-    attachments: string[];
-  }) => { ok: boolean; error?: string };
-  validateSitePreview: () => void;
-  resetDemoData: () => void;
+  submitModification: (input: { title: string; details: string; attachments: string[] }) => Promise<ActionResult>;
+  validateSitePreview: () => Promise<ActionResult>;
+  refresh: () => Promise<ActionResult>;
 }
 
 const DashboardContext = createContext<DashboardContextValue | null>(null);
@@ -56,7 +45,12 @@ export interface ContentCheck {
 export function contentChecklist(content: SiteContent, media: MediaAsset[]): ContentCheck[] {
   return [
     { key: "tagline", label: "phrase d'accroche", done: content.tagline.trim().length > 5, href: "/dashboard/infos" },
-    { key: "description", label: "description", done: content.shortDescription.trim().length > 15, href: "/dashboard/infos" },
+    {
+      key: "description",
+      label: "description",
+      done: content.shortDescription.trim().length > 15,
+      href: "/dashboard/infos",
+    },
     { key: "phone", label: "téléphone", done: content.phone.trim().length > 6, href: "/dashboard/infos" },
     { key: "address", label: "adresse", done: content.address.trim().length > 6, href: "/dashboard/infos" },
     {
@@ -65,9 +59,19 @@ export function contentChecklist(content: SiteContent, media: MediaAsset[]): Con
       done: content.hours.some((h) => !h.closed && (h.lunch.trim() !== "" || h.dinner.trim() !== "")),
       href: "/dashboard/horaires",
     },
-    { key: "menu", label: "au moins un plat", done: content.menu.some((cat) => cat.items.length > 0), href: "/dashboard/menu" },
+    {
+      key: "menu",
+      label: "au moins un plat",
+      done: content.menu.some((cat) => cat.items.length > 0),
+      href: "/dashboard/menu",
+    },
     { key: "logo", label: "logo", done: media.some((m) => m.kind === "logo"), href: "/dashboard/infos" },
-    { key: "photos", label: "2 photos", done: media.filter((m) => m.kind === "photo").length >= 2, href: "/dashboard/infos" },
+    {
+      key: "photos",
+      label: "2 photos",
+      done: media.filter((m) => m.kind === "photo").length >= 2,
+      href: "/dashboard/infos",
+    },
   ];
 }
 
@@ -77,57 +81,66 @@ export function computeContentCompleteness(content: SiteContent, media: MediaAss
   return Math.round((passed / checks.length) * 100);
 }
 
-export function DashboardProvider({ children }: { children: React.ReactNode }) {
-  const [state, setState] = useState<DashboardState>(INITIAL_DASHBOARD_STATE);
-  const [hydrated, setHydrated] = useState(false);
+/** Délai avant la suppression réelle d'un fichier : laisse le temps au bouton « Annuler » du toast. */
+const MEDIA_DELETE_DELAY_MS = 6000;
 
-  // Hydratation : API Cloudflare si configurée, sinon localStorage local
-  useEffect(() => {
-    let active = true;
+export function DashboardProvider({
+  initialState,
+  googleEnabled,
+  children,
+}: {
+  initialState: DashboardState;
+  googleEnabled: boolean;
+  children: React.ReactNode;
+}) {
+  const [state, setState] = useState<DashboardState>(initialState);
+  // État affiché le plus récent (pour calculer les mises à jour sans attendre le rendu).
+  const latest = useRef<DashboardState>(initialState);
+  // Dernier état confirmé par le serveur : on y revient si un enregistrement échoue.
+  const confirmed = useRef<DashboardState>(initialState);
+  // Fichiers retirés de l'écran dont la suppression serveur attend encore (bouton « Annuler »).
+  const pendingDeletes = useRef(new Map<string, ReturnType<typeof setTimeout>>());
 
-    async function load() {
-      if (isCloudflareApiEnabled) {
-        try {
-          const remote = await cloudflareApi.fetchDashboard();
-          if (active && remote) {
-            setState(remote);
-            setHydrated(true);
-            return;
-          }
-        } catch {
-          // Repli silencieux sur le stockage local en cas d'API non déployée
-        }
-      }
-
-      try {
-        const raw = window.localStorage.getItem(STORAGE_KEY);
-        if (raw && active) {
-          const parsed = JSON.parse(raw) as DashboardState;
-          if (parsed?.client?.id && parsed?.content && Array.isArray(parsed?.modifications)) {
-            setState(parsed);
-          }
-        }
-      } catch {
-        // Ignorer si localStorage indisponible
-      } finally {
-        if (active) setHydrated(true);
-      }
-    }
-
-    load();
-    return () => {
-      active = false;
-    };
+  /** Affiche un état venu du serveur sans faire réapparaître les fichiers en cours de suppression. */
+  const withoutPending = useCallback((next: DashboardState): DashboardState => {
+    if (pendingDeletes.current.size === 0) return next;
+    return { ...next, media: next.media.filter((m) => !pendingDeletes.current.has(m.id)) };
   }, []);
 
+  const show = useCallback((next: DashboardState) => {
+    latest.current = next;
+    setState(next);
+  }, []);
+
+  const apply = useCallback(
+    (result: ApiResult): ActionResult => {
+      if (result.ok) {
+        confirmed.current = result.state;
+        show(withoutPending(result.state));
+        return { ok: true };
+      }
+      show(withoutPending(confirmed.current));
+      return { ok: false, error: result.error };
+    },
+    [show, withoutPending],
+  );
+
+  // Onglet fermé ou rechargé pendant le délai d'annulation : on envoie quand même les suppressions.
   useEffect(() => {
-    if (!hydrated || isCloudflareApiEnabled) return;
-    try {
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-    } catch {
-      // Ignorer si quota dépassé (ex: grosses images dataUrl)
-    }
-  }, [state, hydrated]);
+    const pending = pendingDeletes.current;
+    const flush = () => {
+      pending.forEach((timer, id) => {
+        clearTimeout(timer);
+        void fetch(`/api/dashboard/media/${encodeURIComponent(id)}`, { method: "DELETE", keepalive: true });
+      });
+      pending.clear();
+    };
+    window.addEventListener("pagehide", flush);
+    return () => {
+      window.removeEventListener("pagehide", flush);
+      flush();
+    };
+  }, []);
 
   const quotaUsedToday = useMemo(() => {
     const today = todayKey();
@@ -137,234 +150,94 @@ export function DashboardProvider({ children }: { children: React.ReactNode }) {
 
   const contentCompleteness = useMemo(
     () => computeContentCompleteness(state.content, state.media),
-    [state.content, state.media]
+    [state.content, state.media],
   );
 
-  const setSiteStatus = useCallback((status: SiteStatus) => {
-    setState((prev) => ({
-      ...prev,
-      client: {
-        ...prev.client,
-        siteStatus: status,
-        sslActive: status === "live",
-      },
-    }));
-  }, []);
-
   const updateContent = useCallback(
-    (updater: (prev: SiteContent) => SiteContent, submit = false) => {
-      setState((prev) => {
-        const nowIso = new Date().toISOString();
-        const nextContent: SiteContent = {
-          ...updater(prev.content),
-          lastSavedAt: nowIso,
-          submittedAt: submit ? nowIso : prev.content.submittedAt,
-        };
-
-        void cloudflareApi.saveContent(nextContent);
-
-        const nextStatus =
-          submit && prev.client.siteStatus === "content_pending"
-            ? "building"
-            : prev.client.siteStatus;
-
-        return {
-          ...prev,
-          client: {
-            ...prev.client,
-            siteStatus: nextStatus,
-            lastUpdatedAt: nowIso,
-          },
-          content: nextContent,
-          activity: submit
-            ? [
-                {
-                  id: `act_${Date.now()}`,
-                  kind: "content",
-                  title: "Contenu transmis à l'équipe STD35",
-                  description:
-                    "Vos informations, horaires et carte ont bien été enregistrés.",
-                  timestamp: "À l'instant",
-                },
-                ...prev.activity,
-              ]
-            : prev.activity,
-        };
-      });
+    async (updater: (prev: SiteContent) => SiteContent, submit = false) => {
+      const content: SiteContent = { ...updater(latest.current.content), lastSavedAt: new Date().toISOString() };
+      show({ ...latest.current, content });
+      return apply(await dashboardApi.saveContent(content, submit));
     },
-    []
+    [apply, show],
   );
 
   const addMediaAsset = useCallback(
-    (asset: Omit<MediaAsset, "id" | "uploadedAt" | "retouched">) => {
-      const nextAsset: MediaAsset = {
-        ...asset,
-        id: `med_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
-        uploadedAt: "Aujourd'hui",
-        retouched: false,
-      };
-      setState((prev) => ({
-        ...prev,
-        media: [nextAsset, ...prev.media],
-      }));
-    },
-    []
+    async (file: File, kind: MediaAsset["kind"]) => apply(await dashboardApi.uploadMedia(file, kind)),
+    [apply],
   );
 
-  const removeMediaAsset = useCallback((id: string) => {
-    setState((prev) => ({
-      ...prev,
-      media: prev.media.filter((item) => item.id !== id),
-    }));
-  }, []);
+  const removeMediaAsset = useCallback(
+    (id: string) => {
+      show({ ...latest.current, media: latest.current.media.filter((m) => m.id !== id) });
+      const timer = setTimeout(async () => {
+        pendingDeletes.current.delete(id);
+        const result = await dashboardApi.removeMedia(id);
+        if (result.ok) {
+          confirmed.current = result.state;
+          show(withoutPending(result.state));
+        }
+      }, MEDIA_DELETE_DELAY_MS);
+      pendingDeletes.current.set(id, timer);
+    },
+    [show, withoutPending],
+  );
 
-  const restoreMediaAsset = useCallback((asset: MediaAsset, index: number) => {
-    setState((prev) => {
-      if (prev.media.some((item) => item.id === asset.id)) return prev;
-      const media = [...prev.media];
+  const restoreMediaAsset = useCallback(
+    (asset: MediaAsset, index: number) => {
+      const timer = pendingDeletes.current.get(asset.id);
+      if (timer) {
+        clearTimeout(timer);
+        pendingDeletes.current.delete(asset.id);
+      }
+      if (latest.current.media.some((item) => item.id === asset.id)) return;
+      const media = [...latest.current.media];
       media.splice(Math.max(0, Math.min(index, media.length)), 0, asset);
-      return { ...prev, media };
-    });
-  }, []);
+      show({ ...latest.current, media });
+    },
+    [show],
+  );
 
   const submitModification = useCallback(
-    (input: {
-      category: ModificationCategory;
-      title: string;
-      details: string;
-      attachments: string[];
-    }) => {
-      const isPreviewRevision = input.category === "retouche_apercu";
-
-      if (!isPreviewRevision && quotaRemainingToday <= 0) {
-        return {
-          ok: false,
-          error: `Vos ${DAILY_MODIFICATION_LIMIT} demandes du jour sont envoyées. Le compteur repart à zéro à minuit.`,
-        };
-      }
-
-      if (
-        isPreviewRevision &&
-        state.client.previewRevisionsUsed >= state.client.previewRevisionsMax
-      ) {
-        return {
-          ok: false,
-          error: "Les 2 séries de retouches d'aperçu incluses ont déjà été utilisées.",
-        };
-      }
-
-      const newReq: ModificationRequest = {
-        id: `mod_${Date.now()}`,
-        billingMonth: CURRENT_BILLING_MONTH,
-        day: todayKey(),
-        category: input.category,
-        title: input.title.trim(),
-        details: input.details.trim(),
-        status: "pending",
-        countsTowardQuota: !isPreviewRevision,
-        turnaroundMinutes: null,
-        attachments: input.attachments,
-        adminNote: null,
-        createdAt: "À l'instant",
-        completedAt: null,
-      };
-
-      void cloudflareApi.createModification(input);
-
-      setState((prev) => ({
-        ...prev,
-        client: isPreviewRevision
-          ? {
-              ...prev.client,
-              previewRevisionsUsed: prev.client.previewRevisionsUsed + 1,
-            }
-          : prev.client,
-        modifications: [newReq, ...prev.modifications],
-        activity: [
-          {
-            id: `act_${Date.now()}`,
-            kind: "modification",
-            title: `Demande envoyée : ${newReq.title}`,
-            description:
-              "Prise en charge prévue sous 24 h ouvrées (moyenne STD35 : 15 min).",
-            timestamp: "À l'instant",
-          },
-          ...prev.activity,
-        ],
-      }));
-
-      return { ok: true };
-    },
-    [
-      quotaRemainingToday,
-      state.client.previewRevisionsMax,
-      state.client.previewRevisionsUsed,
-    ]
+    async (input: { title: string; details: string; attachments: string[] }) =>
+      apply(await dashboardApi.createModification(input)),
+    [apply],
   );
 
-  const validateSitePreview = useCallback(() => {
-    void cloudflareApi.validatePreview();
-    setState((prev) => ({
-      ...prev,
-      client: {
-        ...prev.client,
-        siteStatus: "live",
-        sslActive: true,
-        lastUpdatedAt: new Date().toISOString(),
-      },
-      activity: [
-        {
-          id: `act_${Date.now()}`,
-          kind: "site",
-          title: "Aperçu validé — mise en ligne déclenchée",
-          description: `Connexion DNS sur ${prev.client.liveDomain} et activation HTTPS confirmées.`,
-          timestamp: "À l'instant",
-        },
-        ...prev.activity,
-      ],
-    }));
-  }, []);
+  const validateSitePreview = useCallback(async () => apply(await dashboardApi.validatePreview()), [apply]);
 
-  const resetDemoData = useCallback(() => {
-    try {
-      window.localStorage.removeItem(STORAGE_KEY);
-    } catch {
-      // ignore
-    }
-    setState(INITIAL_DASHBOARD_STATE);
-  }, []);
+  const refresh = useCallback(async () => apply(await dashboardApi.fetchDashboard()), [apply]);
 
   const value = useMemo<DashboardContextValue>(
     () => ({
       state,
-      hydrated,
+      hydrated: true,
+      googleEnabled,
       quotaUsedToday,
       quotaRemainingToday,
       contentCompleteness,
-      setSiteStatus,
       updateContent,
       addMediaAsset,
       removeMediaAsset,
       restoreMediaAsset,
       submitModification,
       validateSitePreview,
-      resetDemoData,
+      refresh,
     }),
     [
       state,
-      hydrated,
+      googleEnabled,
       quotaUsedToday,
       quotaRemainingToday,
       contentCompleteness,
-      setSiteStatus,
       updateContent,
       addMediaAsset,
       removeMediaAsset,
       restoreMediaAsset,
       submitModification,
       validateSitePreview,
-      resetDemoData,
-    ]
+      refresh,
+    ],
   );
 
   return <DashboardContext.Provider value={value}>{children}</DashboardContext.Provider>;

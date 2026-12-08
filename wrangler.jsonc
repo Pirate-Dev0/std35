@@ -1,10 +1,47 @@
-// Config Cloudflare Workers : sert les fichiers statiques générés par `npm run build` (dossier out/).
+// Config Cloudflare Workers : le site tourne avec l'adaptateur OpenNext (pages + routes API + comptes).
+// Build : `npm run cf:build` (génère .open-next/), déploiement : `npm run deploy`.
 // Le nom doit rester identique au nom du Worker dans le tableau de bord Cloudflare.
 {
+  "$schema": "node_modules/wrangler/config-schema.json",
   "name": "std35",
+  "main": ".open-next/worker.js",
   "compatibility_date": "2026-11-01",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
   "assets": {
-    "directory": "./out",
-    "not_found_handling": "404-page"
+    "directory": ".open-next/assets",
+    "binding": "ASSETS"
+  },
+  "services": [
+    {
+      // Référence du Worker vers lui-même, demandée par OpenNext (doit porter le nom du Worker).
+      "binding": "WORKER_SELF_REFERENCE",
+      "service": "std35"
+    }
+  ],
+  // Base de données : comptes (Better Auth), fiches commerce, contenu des sites, demandes, factures.
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "std35-db",
+      "database_id": "bdab8bdd-3bee-49b1-8ff7-9c0658826b65",
+      "migrations_dir": "cloudflare/migrations"
+    }
+  ],
+  // Photos, logos et cartes PDF des clients. R2 doit d'abord être activé dans le tableau de bord
+  // Cloudflare, puis : `npx wrangler r2 bucket create std35-media` et décommenter ce bloc.
+  // Tant qu'il est commenté, l'envoi de photos répond « stockage pas encore activé ».
+  // "r2_buckets": [
+  //   {
+  //     "binding": "MEDIA",
+  //     "bucket_name": "std35-media"
+  //   }
+  // ],
+  // Variables non secrètes. Les secrets (BETTER_AUTH_SECRET, GOOGLE_CLIENT_SECRET, RESEND_API_KEY)
+  // se règlent avec `npx wrangler secret put NOM` et, en local, dans le fichier .dev.vars.
+  "vars": {
+    "BETTER_AUTH_URL": "https://std35.pirate-dev.workers.dev"
+  },
+  "observability": {
+    "enabled": true
   }
 }

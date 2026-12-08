@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { ArrowUpRight, Check, ChevronRight, Copy, Plus } from "lucide-react";
-import { DAILY_MODIFICATION_LIMIT } from "@/lib/dashboard/mock-data";
+import { DAILY_MODIFICATION_LIMIT } from "@/lib/dashboard/constants";
 import { contentChecklist, useDashboard } from "@/lib/dashboard/store";
 import { cn } from "@/lib/utils";
 import { euros, formatDate, plural } from "./format";
@@ -37,9 +37,15 @@ export function OverviewView() {
   const stageMeta = getSiteStageMeta(client.siteStatus);
   const currentStageIndex = getSiteStageIndex(client.siteStatus);
   const isLive = client.siteStatus === "live";
-  const displayUrl = isLive ? `https://${client.liveDomain}` : client.previewUrl;
+  // Vide tant que le premier aperçu n'est pas publié : liens et boutons masqués.
+  const displayUrl = isLive && client.liveDomain ? `https://${client.liveDomain}` : client.previewUrl;
   const shortUrl = displayUrl.replace(/^https?:\/\//, "");
   const missing = contentChecklist(content, media).filter((c) => !c.done);
+
+  async function handleValidate() {
+    const res = await validateSitePreview();
+    toast(res.ok ? "Aperçu validé : on lance la mise en ligne." : res.error, res.ok ? "ok" : "error");
+  }
 
   function handleCopyUrl() {
     if (typeof navigator !== "undefined" && navigator.clipboard) {
@@ -49,7 +55,7 @@ export function OverviewView() {
           toast("Lien copié.");
           setTimeout(() => setCopied(false), 1800);
         },
-        () => toast("Impossible de copier le lien ici.", "error")
+        () => toast("Impossible de copier le lien ici.", "error"),
       );
     }
   }
@@ -70,16 +76,13 @@ export function OverviewView() {
       href: "/dashboard/abonnement",
       label: "Prochain paiement",
       value: euros(client.monthlyPriceHt),
-      meta: `HT, le ${formatDate(client.nextBillingDate)}`,
+      meta: client.nextBillingDate ? `HT, le ${formatDate(client.nextBillingDate)}` : "HT, à la mise en ligne",
     },
     {
       href: missing[0]?.href ?? "/dashboard/infos",
       label: "Contenu du site",
       value: `${contentCompleteness} %`,
-      meta:
-        missing.length === 0
-          ? "Tout est là"
-          : `${missing.length} ${plural(missing.length, "élément")} à compléter`,
+      meta: missing.length === 0 ? "Tout est là" : `${missing.length} ${plural(missing.length, "élément")} à compléter`,
     },
   ];
 
@@ -93,14 +96,16 @@ export function OverviewView() {
           </h1>
           <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1">
             <Status tone={stageMeta.tone}>{stageMeta.label}</Status>
-            <a
-              href={displayUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="hidden text-ui text-dash-muted underline decoration-dash-line-strong underline-offset-4 hover:text-dash-fg lg:inline"
-            >
-              {shortUrl}
-            </a>
+            {displayUrl && (
+              <a
+                href={displayUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="hidden text-ui text-dash-muted underline decoration-dash-line-strong underline-offset-4 hover:text-dash-fg lg:inline"
+              >
+                {shortUrl}
+              </a>
+            )}
           </div>
         </header>
 
@@ -114,19 +119,21 @@ export function OverviewView() {
             <Plus className="size-4" />
             Demander une modification
           </button>
-          <div className="flex items-center gap-2 rounded-[12px] border border-dash-line bg-dash-card py-2 pr-2 pl-4">
-            <div className="min-w-0 flex-1">
-              <p className="text-meta text-dash-muted">Votre site</p>
-              <p className="truncate text-ui font-semibold text-dash-fg">{shortUrl}</p>
+          {displayUrl && (
+            <div className="flex items-center gap-2 rounded-[12px] border border-dash-line bg-dash-card py-2 pr-2 pl-4">
+              <div className="min-w-0 flex-1">
+                <p className="text-meta text-dash-muted">Votre site</p>
+                <p className="truncate text-ui font-semibold text-dash-fg">{shortUrl}</p>
+              </div>
+              <button type="button" onClick={handleCopyUrl} aria-label="Copier le lien" className={iconButtonClass()}>
+                {copied ? <Check className="size-4" /> : <Copy className="size-4" />}
+              </button>
+              <a href={displayUrl} target="_blank" rel="noopener noreferrer" className={buttonClass("secondary", "sm")}>
+                Ouvrir
+                <ArrowUpRight className="size-4" />
+              </a>
             </div>
-            <button type="button" onClick={handleCopyUrl} aria-label="Copier le lien" className={iconButtonClass()}>
-              {copied ? <Check className="size-4" /> : <Copy className="size-4" />}
-            </button>
-            <a href={displayUrl} target="_blank" rel="noopener noreferrer" className={buttonClass("secondary", "sm")}>
-              Ouvrir
-              <ArrowUpRight className="size-4" />
-            </a>
-          </div>
+          )}
         </div>
 
         {/* Ce qui attend le client, selon l'étape */}
@@ -144,17 +151,13 @@ export function OverviewView() {
         {client.siteStatus === "preview_ready" && (
           <NextStep
             title="Votre aperçu est prêt : vérifiez-le sur votre téléphone."
-            text={`Textes, prix, horaires. Dès votre feu vert, on branche ${client.liveDomain}. Retouches utilisées : ${client.previewRevisionsUsed} sur ${client.previewRevisionsMax}.`}
+            text={`Textes, prix, horaires. Dès votre feu vert, on branche ${client.liveDomain || "votre nom de domaine"}. Retouches utilisées : ${client.previewRevisionsUsed} sur ${client.previewRevisionsMax}.`}
             action={
               <>
-                <button type="button" onClick={validateSitePreview} className={buttonClass("primary")}>
+                <button type="button" onClick={handleValidate} className={buttonClass("primary")}>
                   Valider et mettre en ligne
                 </button>
-                <button
-                  type="button"
-                  onClick={() => openModificationModal()}
-                  className={buttonClass("secondary")}
-                >
+                <button type="button" onClick={() => openModificationModal()} className={buttonClass("secondary")}>
                   Demander une retouche
                 </button>
               </>
@@ -208,16 +211,18 @@ export function OverviewView() {
           Demander une modification
         </button>
         <SitePreviewCanvas client={client} content={content} url={displayUrl} className="min-h-0 flex-1" />
-        <div className="mt-3 flex items-center justify-center gap-6">
-          <button type="button" onClick={handleCopyUrl} className={buttonClass("ghost")}>
-            {copied ? <Check className="size-4" /> : <Copy className="size-4" />}
-            Copier le lien
-          </button>
-          <a href={displayUrl} target="_blank" rel="noopener noreferrer" className={buttonClass("ghost")}>
-            Ouvrir
-            <ArrowUpRight className="size-4" />
-          </a>
-        </div>
+        {displayUrl && (
+          <div className="mt-3 flex items-center justify-center gap-6">
+            <button type="button" onClick={handleCopyUrl} className={buttonClass("ghost")}>
+              {copied ? <Check className="size-4" /> : <Copy className="size-4" />}
+              Copier le lien
+            </button>
+            <a href={displayUrl} target="_blank" rel="noopener noreferrer" className={buttonClass("ghost")}>
+              Ouvrir
+              <ArrowUpRight className="size-4" />
+            </a>
+          </div>
+        )}
       </aside>
     </div>
   );
@@ -245,7 +250,9 @@ function StatStrip({ items }: { items: StatItem[] }) {
             </span>
             <span className="block truncate text-meta text-dash-muted sm:hidden">{item.meta}</span>
           </span>
-          <span className="font-wide text-h2 font-extrabold text-dash-fg tabular-nums sm:mt-2 sm:text-stat">{item.value}</span>
+          <span className="font-wide text-h2 font-extrabold text-dash-fg tabular-nums sm:mt-2 sm:text-stat">
+            {item.value}
+          </span>
           <ChevronRight className="size-4 shrink-0 text-dash-faint sm:hidden" />
           <span className="mt-1 hidden text-meta text-dash-muted sm:block">{item.meta}</span>
         </Link>
@@ -294,14 +301,14 @@ function Stepper({ stageIndex, label, description }: { stageIndex: number; label
                 <span
                   className={cn(
                     "block h-full rounded-full bg-dash-accent transition-[width] duration-500",
-                    done ? "w-full" : current ? "w-1/2" : "w-0"
+                    done ? "w-full" : current ? "w-1/2" : "w-0",
                   )}
                 />
               </span>
               <span
                 className={cn(
                   "mt-2 block text-meta leading-tight [overflow-wrap:anywhere]",
-                  current ? "font-semibold text-dash-fg" : done ? "text-dash-fg-2" : "text-dash-muted"
+                  current ? "font-semibold text-dash-fg" : done ? "text-dash-fg-2" : "text-dash-muted",
                 )}
               >
                 {stage.shortLabel}

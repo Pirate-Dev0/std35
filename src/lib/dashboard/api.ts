@@ -1,75 +1,73 @@
-import type { DashboardState, ModificationRequest, SiteContent } from "./types";
+import type { DashboardState, MediaAsset, SiteContent } from "./types";
 
 /**
- * Adaptateur API Cloudflare Workers.
- * Si NEXT_PUBLIC_DASHBOARD_API_URL est défini, les actions appellent le Worker Cloudflare (D1 + R2).
- * Sinon, le store fonctionne en mode autonome local (localStorage) pour la démo et le développement.
+ * Appels du navigateur vers les routes API de l'espace client (même Worker Cloudflare, /api/dashboard/*).
+ * Chaque action renvoie l'état complet relu dans D1, ou un message d'erreur prêt à afficher.
  */
 
-const API_BASE = process.env.NEXT_PUBLIC_DASHBOARD_API_URL?.replace(/\/$/, "") ?? "";
+export type ApiResult = { ok: true; state: DashboardState } | { ok: false; error: string; status: number };
 
-export const isCloudflareApiEnabled = Boolean(API_BASE);
+async function call(path: string, init?: RequestInit): Promise<ApiResult> {
+  try {
+    const response = await fetch(path, { ...init, credentials: "same-origin" });
+    const data = (await response.json().catch(() => null)) as
+      | { ok: true; state: DashboardState }
+      | { ok: false; error?: string }
+      | null;
 
-async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> {
-  const response = await fetch(`${API_BASE}${path}`, {
-    ...init,
-    credentials: "include",
-    headers: {
-      "Content-Type": "application/json",
-      ...(init?.headers ?? {}),
-    },
-  });
-
-  if (!response.ok) {
-    throw new Error(`Erreur API Cloudflare (${response.status})`);
+    if (response.status === 401 && typeof window !== "undefined") {
+      // Session expirée pendant l'utilisation : retour à la connexion (rechargement complet voulu, hors composant).
+      // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+      window.location.assign("/dashboard/connexion");
+    }
+    if (!response.ok || !data || !data.ok) {
+      const error = data && !data.ok && data.error ? data.error : "Impossible d'enregistrer pour le moment. Réessayez.";
+      return { ok: false, error, status: response.status };
+    }
+    return data;
+  } catch {
+    return { ok: false, error: "Pas de connexion internet. Réessayez.", status: 0 };
   }
-
-  return (await response.json()) as T;
 }
 
-export const cloudflareApi = {
-  requestMagicLink(email: string) {
-    if (!isCloudflareApiEnabled) {
-      return Promise.resolve({ ok: true, mode: "local" as const });
-    }
-    return apiFetch<{ ok: boolean }>("/auth/magic-link", {
-      method: "POST",
-      body: JSON.stringify({ email }),
-    });
-  },
+function json(method: string, body?: unknown): RequestInit {
+  return {
+    method,
+    headers: { "Content-Type": "application/json" },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  };
+}
 
+export const dashboardApi = {
   fetchDashboard() {
-    if (!isCloudflareApiEnabled) return Promise.resolve(null);
-    return apiFetch<DashboardState>("/dashboard");
+    return call("/api/dashboard");
   },
 
-  saveContent(content: SiteContent) {
-    if (!isCloudflareApiEnabled) return Promise.resolve({ ok: true });
-    return apiFetch<{ ok: boolean }>("/dashboard/content", {
-      method: "PUT",
-      body: JSON.stringify(content),
-    });
+  saveContent(content: SiteContent, submit: boolean) {
+    return call("/api/dashboard/content", json("PUT", { content, submit }));
   },
 
-  createModification(payload: Pick<ModificationRequest, "category" | "title" | "details" | "attachments">) {
-    if (!isCloudflareApiEnabled) return Promise.resolve({ ok: true });
-    return apiFetch<{ ok: boolean }>("/dashboard/modifications", {
-      method: "POST",
-      body: JSON.stringify(payload),
-    });
+  createModification(payload: { title: string; details: string; attachments: string[] }) {
+    return call("/api/dashboard/modifications", json("POST", payload));
   },
 
   validatePreview() {
-    if (!isCloudflareApiEnabled) return Promise.resolve({ ok: true });
-    return apiFetch<{ ok: boolean }>("/dashboard/site/validate", {
-      method: "POST",
-    });
+    return call("/api/dashboard/site/validate", json("POST"));
   },
 
-  openStripePortal() {
-    if (!isCloudflareApiEnabled) return Promise.resolve({ url: null as string | null });
-    return apiFetch<{ url: string }>("/billing/portal", {
-      method: "POST",
-    });
+  uploadMedia(file: File, kind: MediaAsset["kind"]) {
+    const form = new FormData();
+    form.append("file", file);
+    form.append("kind", kind);
+    return call("/api/dashboard/media", { method: "POST", body: form });
+  },
+
+  removeMedia(id: string) {
+    return call(`/api/dashboard/media/${encodeURIComponent(id)}`, { method: "DELETE" });
+  },
+
+  /** Portail Stripe : pas encore branché (abonnement Stripe à venir). */
+  async openStripePortal(): Promise<{ url: string | null }> {
+    return { url: null };
   },
 };

@@ -393,7 +393,7 @@ function DeviceFrame({
         </span>
         <span className="mx-auto flex h-6 w-[320px] items-center justify-center gap-2 rounded-[6px] bg-white text-[12px] text-[#6b6b66]">
           <Lock className="size-3" />
-          {url.replace(/^https?:\/\//, "")}
+          {url ? url.replace(/^https?:\/\//, "") : "Adresse bientôt disponible"}
         </span>
         <span className="w-[52px]" />
       </div>

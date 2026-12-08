@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import {
   ArrowUpRight,
   Clock,
@@ -16,6 +16,7 @@ import {
   X,
 } from "lucide-react";
 import { Logo } from "@/components/brand/logo";
+import { authClient } from "@/lib/auth/client";
 import { useDashboard } from "@/lib/dashboard/store";
 import { cn } from "@/lib/utils";
 import { OverlaysProvider } from "./overlays";
@@ -76,6 +77,15 @@ function ShellInner({ children }: { children: React.ReactNode }) {
   const { state } = useDashboard();
   const { theme } = useDashTheme();
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  const router = useRouter();
+  const [signingOut, setSigningOut] = useState(false);
+
+  async function signOut() {
+    setSigningOut(true);
+    await authClient.signOut();
+    router.replace("/dashboard/connexion");
+    router.refresh();
+  }
 
   // Tiroir mobile : Échap le ferme, la page ne défile plus derrière.
   useEffect(() => {
@@ -90,15 +100,6 @@ function ShellInner({ children }: { children: React.ReactNode }) {
     };
   }, [mobileNavOpen]);
 
-  // L'écran de connexion par lien magique s'affiche en pleine page épurée, sans barre latérale.
-  if (pathname?.endsWith("/connexion")) {
-    return (
-      <div id="dash-root" className="dash-light light relative z-[60] min-h-screen bg-dash-surface text-dash-fg antialiased">
-        {children}
-      </div>
-    );
-  }
-
   const normalizedPath =
     pathname && pathname.length > 1 && pathname.endsWith("/") ? pathname.slice(0, -1) : pathname || "/dashboard";
 
@@ -107,7 +108,8 @@ function ShellInner({ children }: { children: React.ReactNode }) {
 
   const { client } = state;
   const stage = getSiteStageMeta(client.siteStatus);
-  const siteUrl = client.siteStatus === "live" ? `https://${client.liveDomain}` : client.previewUrl;
+  const siteUrl =
+    client.siteStatus === "live" && client.liveDomain ? `https://${client.liveDomain}` : client.previewUrl;
   const themeClass = theme === "dark" ? "dash-dark" : "dash-light";
 
   const navLink = (item: NavItem) => {
@@ -121,7 +123,7 @@ function ShellInner({ children }: { children: React.ReactNode }) {
         aria-current={active ? "page" : undefined}
         className={cn(
           "flex h-9 items-center gap-2.5 rounded-[8px] px-2.5 text-ui font-medium transition-colors",
-          active ? "bg-dash-accent/10 text-dash-accent-fg" : "text-dash-fg-2 hover:bg-dash-hover hover:text-dash-fg"
+          active ? "bg-dash-accent/10 text-dash-accent-fg" : "text-dash-fg-2 hover:bg-dash-hover hover:text-dash-fg",
         )}
       >
         <Icon
@@ -133,9 +135,7 @@ function ShellInner({ children }: { children: React.ReactNode }) {
     );
   };
 
-  const groupLabel = (label: string) => (
-    <p className="px-2.5 pb-1 text-meta font-medium text-dash-muted">{label}</p>
-  );
+  const groupLabel = (label: string) => <p className="px-2.5 pb-1 text-meta font-medium text-dash-muted">{label}</p>;
 
   const sidebarContent = (
     <div className="flex h-full flex-col overflow-y-auto px-3 pt-4 pb-3">
@@ -163,16 +163,19 @@ function ShellInner({ children }: { children: React.ReactNode }) {
             {stage.label}
           </p>
         </div>
-        <a
-          href={siteUrl}
-          target="_blank"
-          rel="noopener noreferrer"
-          aria-label="Voir mon site (nouvel onglet)"
-          title="Voir mon site"
-          className={iconButtonClass()}
-        >
-          <ArrowUpRight className="size-4" />
-        </a>
+        {/* Lien masqué tant que le site n'a pas encore d'adresse (avant le premier aperçu) */}
+        {siteUrl && (
+          <a
+            href={siteUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="Voir mon site (nouvel onglet)"
+            title="Voir mon site"
+            className={iconButtonClass()}
+          >
+            <ArrowUpRight className="size-4" />
+          </a>
+        )}
       </div>
 
       {/* Navigation principale */}
@@ -204,24 +207,34 @@ function ShellInner({ children }: { children: React.ReactNode }) {
               <span className="block truncate text-meta text-dash-muted">{client.email}</span>
             </span>
           </Link>
-          <Link
-            href="/dashboard/connexion"
+          <button
+            type="button"
+            onClick={signOut}
+            disabled={signingOut}
             aria-label="Se déconnecter"
             title="Se déconnecter"
             className={iconButtonClass()}
           >
             <LogOut className="size-4" />
-          </Link>
+          </button>
         </div>
       </div>
     </div>
   );
 
   return (
-    <div id="dash-root" className={cn(themeClass, "light relative z-[60] min-h-screen bg-dash-surface text-dash-fg antialiased")}>
+    <div
+      id="dash-root"
+      className={cn(themeClass, "light relative z-[60] min-h-screen bg-dash-surface text-dash-fg antialiased")}
+    >
       <OverlaysProvider>
         {/* Barre latérale fixe (ordinateur) : pas de barre du haut, le contenu commence en haut de l'écran */}
-        <aside className={cn("fixed inset-y-0 left-0 z-30 hidden border-r border-dash-line bg-dash-surface lg:block", SIDEBAR_W)}>
+        <aside
+          className={cn(
+            "fixed inset-y-0 left-0 z-30 hidden border-r border-dash-line bg-dash-surface lg:block",
+            SIDEBAR_W,
+          )}
+        >
           {sidebarContent}
         </aside>
 
