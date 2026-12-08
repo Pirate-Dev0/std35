@@ -7,7 +7,7 @@ Tout tourne sur **un seul Worker Cloudflare, `std35`**, construit avec l'adaptat
 | **OpenNext** (`@opennextjs/cloudflare`) | Fait tourner Next.js (pages serveur + routes API) sur Cloudflare Workers |
 | **Better Auth** | Comptes : email + mot de passe, connexion Google, sessions par cookie, mot de passe oublié, vérification d'email |
 | **D1** (`std35-db`, binding `DB`) | Comptes, sessions, fiches commerce, contenu des sites, demandes, factures, activité |
-| **R2** (`std35-media`, binding `MEDIA`) | Photos, logos et cartes PDF des clients — **à activer** (voir plus bas) |
+| **R2** (`std35-media`, binding `MEDIA`) | Photos, logos et cartes PDF des clients — activé le 8 déc. 2026 (Europe de l'Ouest) |
 | **Resend** | Emails de vérification et de mot de passe oublié — **à brancher** quand le domaine sera acheté |
 | **Stripe** | Abonnement mensuel (Checkout), portail client (moyen de paiement, factures), webhooks → D1 |
 
@@ -82,11 +82,10 @@ Google Cloud Console > Identifiants > ID client OAuth (application Web), URI de 
 - `https://std35.pirate-dev.workers.dev/api/auth/callback/google` (ancienne adresse)
 - `http://localhost:3035/api/auth/callback/google` (local)
 
-## Activer les photos (R2)
+## Photos (R2)
 
-1. Tableau de bord Cloudflare > R2 > activer (gratuit jusqu'à 10 Go, carte bancaire demandée).
-2. `npx wrangler r2 bucket create std35-media`
-3. Décommenter le bloc `r2_buckets` dans `wrangler.jsonc`, puis redéployer.
+R2 activé sur le compte et bucket `std35-media` créé le 8 déc. 2026 (indice de région : Europe de l'Ouest), relié au Worker par le binding `MEDIA` dans `wrangler.jsonc`.
+Gratuit jusqu'à 10 Go stockés par mois ; la bande passante sortante n'est pas facturée.
 
 ## Paiements (Stripe)
 

@@ -27,15 +27,13 @@
       "migrations_dir": "cloudflare/migrations"
     }
   ],
-  // Photos, logos et cartes PDF des clients. R2 doit d'abord être activé dans le tableau de bord
-  // Cloudflare, puis : `npx wrangler r2 bucket create std35-media` et décommenter ce bloc.
-  // Tant qu'il est commenté, l'envoi de photos répond « stockage pas encore activé ».
-  // "r2_buckets": [
-  //   {
-  //     "binding": "MEDIA",
-  //     "bucket_name": "std35-media"
-  //   }
-  // ],
+  // Photos, logos et cartes PDF des clients (bucket R2 std35-media, Europe de l'Ouest).
+  "r2_buckets": [
+    {
+      "binding": "MEDIA",
+      "bucket_name": "std35-media"
+    }
+  ],
   // Variables non secrètes. Les secrets (BETTER_AUTH_SECRET, GOOGLE_CLIENT_SECRET, RESEND_API_KEY,
   // STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET)
   // se règlent avec `npx wrangler secret put NOM` et, en local, dans le fichier .dev.vars.
