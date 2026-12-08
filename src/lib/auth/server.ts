@@ -149,9 +149,13 @@ export async function getAuth(): Promise<Auth> {
 }
 
 /** Session de la requête en cours (pages et routes serveur), ou null si personne n'est connecté. */
-export async function getSession() {
+export async function getSession({ fresh = false }: { fresh?: boolean } = {}) {
   const auth = await getAuth();
-  return auth.api.getSession({ headers: await headers() });
+  return auth.api.getSession({
+    headers: await headers(),
+    // fresh : relit la base au lieu du cache de 5 min (droits admin, adresse tout juste confirmée).
+    query: fresh ? { disableCookieCache: true } : undefined,
+  });
 }
 
 /**
@@ -172,7 +176,7 @@ export function isAdminUser(env: CloudflareEnv, user: { email: string; emailVeri
 
 /** Session admin de la requête en cours, ou null. */
 export async function getAdminSession() {
-  const session = await getSession();
+  const session = await getSession({ fresh: true });
   if (!session) return null;
   const env = await getEnv();
   return isAdminUser(env, session.user) ? { ...session, env } : null;
