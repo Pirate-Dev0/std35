@@ -11,3 +11,8 @@ ADMIN_EMAILS=
 # Envoi des emails (vérification, mot de passe oublié). Vide : le lien s'affiche dans le terminal.
 RESEND_API_KEY=
 EMAIL_FROM=
+# Paiements Stripe (mode test : clés sk_test_…). Vide : « Valider et mettre en ligne » met en ligne sans paiement.
+# Clé secrète : tableau de bord Stripe > Développeurs > Clés API
+STRIPE_SECRET_KEY=
+# Secret du webhook : affiché par `stripe listen --forward-to localhost:3035/api/stripe/webhook`
+STRIPE_WEBHOOK_SECRET=

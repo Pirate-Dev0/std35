@@ -28,7 +28,10 @@ interface DashboardContextValue {
   /** Remet un fichier retiré à sa place (bouton « Annuler » du toast) et annule sa suppression. */
   restoreMediaAsset: (asset: MediaAsset, index: number) => void;
   submitModification: (input: { title: string; details: string; attachments: string[] }) => Promise<ActionResult>;
-  validateSitePreview: () => Promise<ActionResult>;
+  /** Valide l'aperçu. redirecting = le navigateur part vers la page de paiement Stripe. */
+  validateSitePreview: () => Promise<ActionResult & { redirecting?: boolean }>;
+  /** Résilie à la fin du mois payé (true) ou annule une résiliation programmée (false). */
+  setCancellation: (cancel: boolean) => Promise<ActionResult>;
   refresh: () => Promise<ActionResult>;
 }
 
@@ -115,8 +118,10 @@ export function DashboardProvider({
   const apply = useCallback(
     (result: ApiResult): ActionResult => {
       if (result.ok) {
-        confirmed.current = result.state;
-        show(withoutPending(result.state));
+        if (result.state) {
+          confirmed.current = result.state;
+          show(withoutPending(result.state));
+        }
         return { ok: true };
       }
       show(withoutPending(confirmed.current));
@@ -173,7 +178,7 @@ export function DashboardProvider({
       const timer = setTimeout(async () => {
         pendingDeletes.current.delete(id);
         const result = await dashboardApi.removeMedia(id);
-        if (result.ok) {
+        if (result.ok && result.state) {
           confirmed.current = result.state;
           show(withoutPending(result.state));
         }
@@ -204,7 +209,19 @@ export function DashboardProvider({
     [apply],
   );
 
-  const validateSitePreview = useCallback(async () => apply(await dashboardApi.validatePreview()), [apply]);
+  const validateSitePreview = useCallback(async () => {
+    const result = await dashboardApi.validatePreview();
+    if (result.ok && result.checkoutUrl) {
+      window.location.assign(result.checkoutUrl);
+      return { ok: true as const, redirecting: true };
+    }
+    return apply(result);
+  }, [apply]);
+
+  const setCancellation = useCallback(
+    async (cancel: boolean) => apply(await dashboardApi.setCancellation(cancel)),
+    [apply],
+  );
 
   const refresh = useCallback(async () => apply(await dashboardApi.fetchDashboard()), [apply]);
 
@@ -222,6 +239,7 @@ export function DashboardProvider({
       restoreMediaAsset,
       submitModification,
       validateSitePreview,
+      setCancellation,
       refresh,
     }),
     [
@@ -236,6 +254,7 @@ export function DashboardProvider({
       restoreMediaAsset,
       submitModification,
       validateSitePreview,
+      setCancellation,
       refresh,
     ],
   );

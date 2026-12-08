@@ -5,13 +5,17 @@ import type { DashboardState, MediaAsset, SiteContent } from "./types";
  * Chaque action renvoie l'état complet relu dans D1, ou un message d'erreur prêt à afficher.
  */
 
-export type ApiResult = { ok: true; state: DashboardState } | { ok: false; error: string; status: number };
+export type ApiResult =
+  | { ok: true; state: DashboardState; checkoutUrl?: undefined }
+  | { ok: true; checkoutUrl: string; state?: undefined }
+  | { ok: false; error: string; status: number };
 
 async function call(path: string, init?: RequestInit): Promise<ApiResult> {
   try {
     const response = await fetch(path, { ...init, credentials: "same-origin" });
     const data = (await response.json().catch(() => null)) as
       | { ok: true; state: DashboardState }
+      | { ok: true; checkoutUrl: string }
       | { ok: false; error?: string }
       | null;
 
@@ -24,7 +28,7 @@ async function call(path: string, init?: RequestInit): Promise<ApiResult> {
       const error = data && !data.ok && data.error ? data.error : "Impossible d'enregistrer pour le moment. Réessayez.";
       return { ok: false, error, status: response.status };
     }
-    return data;
+    return data as ApiResult;
   } catch {
     return { ok: false, error: "Pas de connexion internet. Réessayez.", status: 0 };
   }
@@ -66,8 +70,19 @@ export const dashboardApi = {
     return call(`/api/dashboard/media/${encodeURIComponent(id)}`, { method: "DELETE" });
   },
 
-  /** Portail Stripe : pas encore branché (abonnement Stripe à venir). */
-  async openStripePortal(): Promise<{ url: string | null }> {
-    return { url: null };
+  /** Résilie à la fin du mois payé (cancel = true) ou annule une résiliation programmée. */
+  setCancellation(cancel: boolean) {
+    return call("/api/dashboard/billing/resiliation", json("POST", { cancel }));
+  },
+
+  /** Portail Stripe (moyen de paiement, factures) : adresse à ouvrir, ou null si indisponible. */
+  async openStripePortal(): Promise<{ url: string | null; error?: string }> {
+    try {
+      const response = await fetch("/api/dashboard/billing/portail", { method: "POST", credentials: "same-origin" });
+      const data = (await response.json().catch(() => null)) as { ok: boolean; url?: string; error?: string } | null;
+      return { url: data?.ok && data.url ? data.url : null, error: data?.error };
+    } catch {
+      return { url: null, error: "Pas de connexion internet. Réessayez." };
+    }
   },
 };

@@ -9,6 +9,7 @@ Tout tourne sur **un seul Worker Cloudflare, `std35`**, construit avec l'adaptat
 | **D1** (`std35-db`, binding `DB`) | Comptes, sessions, fiches commerce, contenu des sites, demandes, factures, activité |
 | **R2** (`std35-media`, binding `MEDIA`) | Photos, logos et cartes PDF des clients — **à activer** (voir plus bas) |
 | **Resend** | Emails de vérification et de mot de passe oublié — **à brancher** quand le domaine sera acheté |
+| **Stripe** | Abonnement mensuel (Checkout), portail client (moyen de paiement, factures), webhooks → D1 |
 
 ## Parcours d'un client
 
@@ -48,7 +49,11 @@ Un admin connecté sans fiche commerce est envoyé sur `/admin` au lieu de la pa
 | `GET` | `/api/dashboard` | État complet du client (`client`, `content`, `media`, `modifications`, `invoices`, `activity`) |
 | `PUT` | `/api/dashboard/content` | Enregistre le contenu du site (`submit: true` = transmis à STD35) |
 | `POST` | `/api/dashboard/modifications` | Crée une demande ; quota de 3 par jour (heure de Paris) vérifié côté serveur |
-| `POST` | `/api/dashboard/site/validate` | Valide l'aperçu (seulement à l'état `preview_ready`) |
+| `POST` | `/api/dashboard/site/validate` | Valide l'aperçu (seulement à l'état `preview_ready`). Stripe configuré et pas d'abonnement : renvoie `checkoutUrl` (page de paiement) au lieu de mettre en ligne |
+| `GET` | `/api/dashboard/billing/retour` | Retour de Stripe Checkout : enregistre le paiement, met en ligne, renvoie sur `/dashboard?paiement=ok` |
+| `POST` | `/api/dashboard/billing/portail` | Adresse du portail client Stripe (moyen de paiement, factures, adresse) |
+| `POST` | `/api/dashboard/billing/resiliation` | `{ cancel: true }` résilie à la fin du mois payé (après l'engagement), `{ cancel: false }` annule la résiliation |
+| `POST` | `/api/stripe/webhook` | Webhook Stripe (signature vérifiée) : abonnement, moyen de paiement, factures |
 | `POST` | `/api/dashboard/media` | Envoie un fichier dans R2 (10 Mo max, images ou PDF) |
 | `GET` `DELETE` | `/api/dashboard/media/[id]` | Lit ou supprime un fichier (réservé au compte propriétaire) |
 | `PATCH` | `/api/admin/clients/[id]` | Admin : étape du site, aperçu, domaine, HTTPS, abonnement |
@@ -66,6 +71,9 @@ Chaque route `/api/dashboard/*` vérifie la session et ne lit que les données d
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | secrets | Connexion Google. Absents : bouton Google masqué |
 | `RESEND_API_KEY`, `EMAIL_FROM` | secrets | Envoi des emails. Absents : le lien est écrit dans les logs du Worker |
 | `ADMIN_EMAILS` | secret | Emails ayant accès à `/admin` (secret car le dépôt est public) |
+| `STRIPE_SECRET_KEY` | secret | Clé secrète Stripe. Absente : la validation met en ligne sans paiement |
+| `STRIPE_WEBHOOK_SECRET` | secret | Secret de signature du webhook (`whsec_…`) |
+| `STRIPE_PRICE_ID` | secret (optionnel) | Force un prix ; par défaut, le prix dont la clé de recherche est `std35_mensuel` |
 
 En production : `npx wrangler secret put NOM`. En local : fichier `.dev.vars` (modèle : `.dev.vars.example`).
 
@@ -79,3 +87,31 @@ Google Cloud Console > Identifiants > ID client OAuth (application Web), URI de 
 1. Tableau de bord Cloudflare > R2 > activer (gratuit jusqu'à 10 Go, carte bancaire demandée).
 2. `npx wrangler r2 bucket create std35-media`
 3. Décommenter le bloc `r2_buckets` dans `wrangler.jsonc`, puis redéployer.
+
+## Paiements (Stripe)
+
+Code : `src/lib/billing/stripe.ts`. Le site passe en ligne quand le client a payé, pas avant.
+
+1. Le client clique « Valider et mettre en ligne » → page de paiement Stripe (carte ou SEPA), abonnement mensuel au tarif de sa fiche (`monthly_price_ht_cents` : le tarif fondateur reste bloqué même si le prix public change).
+2. Paiement terminé → retour sur `/api/dashboard/billing/retour` **et** webhook `checkout.session.completed` : le premier arrivé relie l'abonnement à la fiche, remplit l'engagement et met le site en ligne ; le second ne change rien.
+3. Ensuite, les webhooks tiennent D1 à jour : prochain prélèvement, moyen de paiement, factures (avec PDF Stripe), échecs de prélèvement, résiliation. Abonnement terminé → site `suspended`.
+
+- **Prix** : produit « Abonnement STD35 », prix mensuel 35 € HT avec la clé de recherche `std35_mensuel` (même code en test et en réel). Pour changer le prix public : créer un nouveau prix et lui transférer la clé ; les abonnés en cours gardent leur prix.
+- **Portail client** : sa configuration (sans bouton de résiliation, à cause de l'engagement) est créée automatiquement au premier usage. La résiliation passe par l'espace client, seulement après l'engagement, à la fin du mois payé.
+- **Relances d'impayés** : réglées dans Stripe (Paramètres > Billing > Abonnements et e-mails > Gérer les paiements échoués). Le délai avant que l'abonnement soit annulé est le « délai avant suspension » des CGV.
+
+### Webhook
+
+Tableau de bord Stripe > Développeurs > Webhooks > Ajouter une destination :
+- adresse : `https://std35.com/api/stripe/webhook`
+- événements : `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `customer.subscription.created`, `customer.subscription.updated`, `customer.subscription.deleted`, `customer.updated`, `invoice.finalized`, `invoice.paid`, `invoice.payment_failed`, `invoice.voided`, `invoice.marked_uncollectible`
+- puis `npx wrangler secret put STRIPE_WEBHOOK_SECRET` avec le secret `whsec_…` affiché.
+
+### Tester en local
+
+```bash
+stripe login
+stripe listen --forward-to localhost:3035/api/stripe/webhook   # affiche le whsec_… à mettre dans .dev.vars
+```
+
+Carte de test : `4242 4242 4242 4242`, date future, n'importe quel code. Échec de paiement : `4000 0000 0000 0341` (s'enregistre, puis le prélèvement échoue). SEPA : IBAN `FR1420041010050500013M02606`.

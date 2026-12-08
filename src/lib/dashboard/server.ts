@@ -140,6 +140,8 @@ export interface ClientRow {
   commitment_start_date: string | null;
   commitment_months: number;
   next_billing_date: string | null;
+  subscription_status: string | null;
+  cancel_at: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -274,6 +276,8 @@ export async function loadDashboardState(
     commitmentMonths: client.commitment_months,
     monthsCompleted: monthsBetween(client.commitment_start_date),
     nextBillingDate: client.next_billing_date ?? "",
+    subscriptionStatus: client.subscription_status ?? "",
+    cancelAt: client.cancel_at ?? "",
     stripePortalUrl: null,
     lastUpdatedAt: toIso(client.updated_at) ?? new Date().toISOString(),
     memberSince: new Intl.DateTimeFormat("fr-FR", { timeZone: TIME_ZONE, month: "long", year: "numeric" }).format(
@@ -344,7 +348,7 @@ function newId(prefix: string) {
   return `${prefix}_${crypto.randomUUID().replace(/-/g, "")}`;
 }
 
-function activityStatement(db: D1Database, clientId: string, kind: ActivityItem["kind"], title: string, description: string) {
+export function activityStatement(db: D1Database, clientId: string, kind: ActivityItem["kind"], title: string, description: string) {
   return db
     .prepare("INSERT INTO activity_logs (id, client_id, kind, title, description) VALUES (?, ?, ?, ?, ?)")
     .bind(newId("act"), clientId, kind, title, description);
@@ -563,10 +567,24 @@ export async function validatePreview(db: D1Database, client: ClientRow): Promis
   if (client.site_status !== "preview_ready") {
     return { ok: false, error: "Il n'y a pas d'aperçu à valider pour le moment." };
   }
+  await goLive(db, client);
+  return { ok: true };
+}
+
+/**
+ * Passe le site de « Aperçu prêt » à « En ligne », une seule fois : le bouton de validation, le webhook Stripe
+ * et la page de retour du paiement peuvent tous l'appeler. Renvoie true si c'est cet appel qui a fait le passage.
+ */
+export async function goLive(db: D1Database, client: ClientRow, extra: D1PreparedStatement[] = []): Promise<boolean> {
+  const result = await db
+    .prepare(
+      "UPDATE clients SET site_status = 'live', ssl_active = 1, updated_at = datetime('now') WHERE id = ? AND site_status = 'preview_ready'"
+    )
+    .bind(client.id)
+    .run();
+  if (!result.meta.changes) return false;
   await db.batch([
-    db
-      .prepare("UPDATE clients SET site_status = 'live', ssl_active = 1, updated_at = datetime('now') WHERE id = ?")
-      .bind(client.id),
+    ...extra,
     activityStatement(
       db,
       client.id,
@@ -577,7 +595,7 @@ export async function validatePreview(db: D1Database, client: ClientRow): Promis
         : "On branche votre nom de domaine et on vous envoie le lien final."
     ),
   ]);
-  return { ok: true };
+  return true;
 }
 
 // ---------------------------------------------------------------------------

@@ -44,6 +44,10 @@ export interface ClientProfile {
   commitmentMonths: number;
   monthsCompleted: number;
   nextBillingDate: string; // YYYY-MM-DD
+  /** État de l'abonnement Stripe (« active », « past_due », « canceled »…), vide tant qu'il n'a pas démarré. */
+  subscriptionStatus: string;
+  /** Dernier jour payé si une résiliation est programmée (YYYY-MM-DD), vide sinon. */
+  cancelAt: string;
   stripePortalUrl: string | null;
   lastUpdatedAt: string;
   /** Mois de création de l'espace, déjà mis en forme (« décembre 2026 »). */

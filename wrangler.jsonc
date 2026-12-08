@@ -36,7 +36,8 @@
   //     "bucket_name": "std35-media"
   //   }
   // ],
-  // Variables non secrètes. Les secrets (BETTER_AUTH_SECRET, GOOGLE_CLIENT_SECRET, RESEND_API_KEY)
+  // Variables non secrètes. Les secrets (BETTER_AUTH_SECRET, GOOGLE_CLIENT_SECRET, RESEND_API_KEY,
+  // STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET)
   // se règlent avec `npx wrangler secret put NOM` et, en local, dans le fichier .dev.vars.
   "vars": {
     "BETTER_AUTH_URL": "https://std35.com"

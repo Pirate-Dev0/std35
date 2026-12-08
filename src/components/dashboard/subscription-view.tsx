@@ -20,6 +20,7 @@ import {
   Section,
   SectionTitle,
   Status,
+  type Tone,
 } from "./ui";
 
 /**
@@ -42,11 +43,21 @@ const INVOICE_STATUS = {
   failed: { label: "Échec", tone: "danger" },
 } as const;
 
+/** État affiché à côté de « Paiement », selon l'abonnement Stripe. */
+function paymentStatus(subscriptionStatus: string, cancelAt: string): { tone: Tone; label: string } {
+  if (subscriptionStatus === "past_due" || subscriptionStatus === "unpaid") return { tone: "danger", label: "Paiement en échec" };
+  if (subscriptionStatus === "canceled") return { tone: "neutral", label: "Terminé" };
+  if (cancelAt) return { tone: "warn", label: "Résiliation programmée" };
+  return { tone: "ok", label: "Actif" };
+}
+
 export function SubscriptionView() {
-  const { state } = useDashboard();
+  const { state, setCancellation } = useDashboard();
   const { client, invoices } = state;
   const { toast } = useOverlays();
   const [loading, setLoading] = useState(false);
+  const [confirmingCancel, setConfirmingCancel] = useState(false);
+  const [cancelling, setCancelling] = useState(false);
 
   // Pas de date de début tant que l'abonnement n'a pas démarré (il démarre à la mise en ligne du site).
   const subscribed = client.commitmentStartDate !== "";
@@ -59,20 +70,31 @@ export function SubscriptionView() {
     ? client.paymentMethodLabel.split("·").map((s) => s.trim())
     : ["Aucun pour l'instant", ""];
 
+  const status = paymentStatus(client.subscriptionStatus, client.cancelAt);
+  const paymentFailed = status.tone === "danger";
+
   async function openPortal() {
     setLoading(true);
-    try {
-      const res = await dashboardApi.openStripePortal();
-      if (res.url) {
-        window.open(res.url, "_blank", "noopener,noreferrer");
-      } else {
-        toast("Le changement de moyen de paiement arrive bientôt : écrivez-nous en attendant.", "info");
-      }
-    } catch {
-      toast("Impossible de joindre le portail de paiement pour le moment.", "error");
-    } finally {
-      setLoading(false);
+    const res = await dashboardApi.openStripePortal();
+    if (res.url) {
+      // Même onglet : le portail Stripe a un bouton « Retour » vers cette page.
+      window.location.assign(res.url);
+      return;
     }
+    setLoading(false);
+    toast(res.error ?? "Impossible de joindre le portail de paiement pour le moment.", "error");
+  }
+
+  async function changeCancellation(cancel: boolean) {
+    setCancelling(true);
+    const res = await setCancellation(cancel);
+    setCancelling(false);
+    setConfirmingCancel(false);
+    if (!res.ok) {
+      toast(res.error, "error");
+      return;
+    }
+    toast(cancel ? "Résiliation programmée. Votre site reste en ligne jusqu'à la fin du mois payé." : "Résiliation annulée.");
   }
 
   function handleDownload(invoice: InvoiceRecord) {
@@ -131,8 +153,14 @@ export function SubscriptionView() {
 
         <Section
           title="Paiement"
-          aside={subscribed ? <Status tone="ok">Actif</Status> : <Status>Pas encore démarré</Status>}
+          aside={subscribed ? <Status tone={status.tone}>{status.label}</Status> : <Status>Pas encore démarré</Status>}
         >
+          {paymentFailed && (
+            <p className="mb-4 text-ui font-semibold text-dash-fg">
+              Le dernier prélèvement n&apos;est pas passé. Mettez à jour votre moyen de paiement pour garder votre site en
+              ligne : Stripe réessaie automatiquement dans les prochains jours.
+            </p>
+          )}
           {!subscribed ? (
             <DataList
               items={[
@@ -144,15 +172,19 @@ export function SubscriptionView() {
           ) : (
             <DataList
               items={[
-                {
-                  label: "Prochain prélèvement",
-                  value: (
-                    <>
-                      <span className="tabular-nums">{euros(client.monthlyPriceHt)}</span> HT le{" "}
-                      {formatDate(client.nextBillingDate)}
-                    </>
-                  ),
-                },
+                client.cancelAt
+                  ? { label: "Fin de l'abonnement", value: `Le ${formatDate(client.cancelAt)}, sans autre prélèvement` }
+                  : {
+                      label: "Prochain prélèvement",
+                      value: client.nextBillingDate ? (
+                        <>
+                          <span className="tabular-nums">{euros(client.monthlyPriceHt)}</span> HT le{" "}
+                          {formatDate(client.nextBillingDate)}
+                        </>
+                      ) : (
+                        "—"
+                      ),
+                    },
                 {
                   label: "Moyen de paiement",
                   value: (
@@ -188,9 +220,9 @@ export function SubscriptionView() {
               type="button"
               onClick={openPortal}
               disabled={loading}
-              className={`${buttonClass("secondary", "sm")} mt-5`}
+              className={`${buttonClass(paymentFailed ? "primary" : "secondary", "sm")} mt-5`}
             >
-              Changer de moyen de paiement
+              {loading ? "Ouverture…" : "Moyen de paiement et factures"}
               <ArrowUpRight className="size-4" />
             </button>
           )}
@@ -311,19 +343,47 @@ export function SubscriptionView() {
         )}
       </section>
 
-      {subscribed && (
+      {subscribed && client.subscriptionStatus !== "canceled" && (
         <Section
           title="Résiliation"
           hint={
-            committed
-              ? `Engagement de ${client.commitmentMonths} mois en cours : résiliable à partir du ${formatDate(commitmentEnd, "long")}, puis à tout moment, en un clic.`
-              : "Sans engagement : vous pouvez résilier à tout moment."
+            client.cancelAt
+              ? `Résiliation programmée : votre site reste en ligne jusqu'au ${formatDate(client.cancelAt, "long")}, sans autre prélèvement.`
+              : committed
+                ? `Engagement de ${client.commitmentMonths} mois en cours : résiliable à partir du ${formatDate(commitmentEnd, "long")}, puis à tout moment, en un clic.`
+                : "Sans engagement : vous pouvez résilier à tout moment. Le site reste en ligne jusqu'à la fin du mois payé."
           }
         >
-          {!committed && (
-            <button type="button" className={buttonClass("danger", "sm")}>
-              Résilier mon abonnement
+          {client.cancelAt ? (
+            <button
+              type="button"
+              onClick={() => changeCancellation(false)}
+              disabled={cancelling}
+              className={buttonClass("secondary", "sm")}
+            >
+              Garder mon abonnement
             </button>
+          ) : (
+            !committed &&
+            (confirmingCancel ? (
+              <div className="flex flex-wrap gap-3">
+                <button
+                  type="button"
+                  onClick={() => changeCancellation(true)}
+                  disabled={cancelling}
+                  className={buttonClass("danger", "sm")}
+                >
+                  {cancelling ? "Un instant…" : "Confirmer la résiliation"}
+                </button>
+                <button type="button" onClick={() => setConfirmingCancel(false)} className={buttonClass("secondary", "sm")}>
+                  Garder mon abonnement
+                </button>
+              </div>
+            ) : (
+              <button type="button" onClick={() => setConfirmingCancel(true)} className={buttonClass("danger", "sm")}>
+                Résilier mon abonnement
+              </button>
+            ))
           )}
         </Section>
       )}
