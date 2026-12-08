@@ -48,12 +48,27 @@ function AppLink({ to, className, children, ...rest }: { to: string; className?:
 }
 
 const R = L.reviews;
-const hasReviews = R.items.length > 0;
 /** Menu du haut : « Avis » ajouté après « Comment ça marche » seulement s'il y a des avis. */
 type NavLink = { href: string; label: string };
-const NAV = hasReviews
-  ? L.nav.flatMap<NavLink>((n) => (n.href === "#comment" ? [n, { href: "#avis", label: R.navLabel }] : [n]))
-  : L.nav;
+const NAV_WITH_REVIEWS = L.nav.flatMap<NavLink>((n) =>
+  n.href === "#comment" ? [n, { href: "#avis", label: R.navLabel }] : [n],
+);
+
+/**
+ * Aperçu de la section Avis tant qu'elle est vide : ajouter ?apercu-avis à l'adresse affiche
+ * des cartes de test entre crochets. Sans ce paramètre, ou dès qu'il y a de vrais avis, ignoré.
+ */
+const PREVIEW_REVIEWS: readonly Review[] = [1, 2, 3, 4].map((i) => ({
+  quote: `[Texte de l'avis n°${i} : ce que le client a écrit, deux ou trois lignes maximum.]`,
+  name: "[Prénom N.]",
+  role: "[Rôle]",
+  resto: `[Resto ${i}]`,
+  city: "[Ville]",
+  rating: 5,
+  url: i % 2 ? "#avis" : undefined,
+}));
+const noSubscribe = () => () => {};
+const readPreview = () => new URLSearchParams(location.search).has("apercu-avis");
 
 function Stars({ n }: { n: number }) {
   return (
@@ -120,10 +135,13 @@ function Marquee({ items, reverse }: { items: readonly Review[]; reverse?: boole
 }
 
 /** Deux rangées : les avis coupés en deux s'il y en a 6 ou plus, sinon tous dans chaque rangée. */
-const ROWS: readonly (readonly Review[])[] =
-  R.items.length >= 6
-    ? [R.items.slice(0, Math.ceil(R.items.length / 2)), R.items.slice(Math.ceil(R.items.length / 2))]
-    : [R.items, [...R.items].reverse()];
+function rows(items: readonly Review[]): [readonly Review[], readonly Review[]] {
+  if (items.length >= 6) {
+    const half = Math.ceil(items.length / 2);
+    return [items.slice(0, half), items.slice(half)];
+  }
+  return [items, [...items].reverse()];
+}
 
 const Arrow = () => (
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -311,6 +329,12 @@ export function Landing() {
       sky?.removeEventListener("touchend", onEnd);
     };
   }, [go, exitZoom]);
+
+  const preview = useSyncExternalStore(noSubscribe, readPreview, () => false);
+  const reviews: readonly Review[] = R.items.length > 0 ? R.items : preview ? PREVIEW_REVIEWS : [];
+  const hasReviews = reviews.length > 0;
+  const NAV = hasReviews ? NAV_WITH_REVIEWS : L.nav;
+  const ROWS = rows(reviews);
 
   const h = L.hero;
   const p = L.pricing;
