@@ -158,6 +158,10 @@ export async function createSubscriptionCheckout(
   const base = env.BETTER_AUTH_URL.replace(/\/$/, "");
   const session = await stripe.checkout.sessions.create({
     mode: "subscription",
+    // Pas de « Managed Payments » (Stripe vendeur officiel, qui facturerait la TVA à la place de STD35) : activé par
+    // défaut sur les nouveaux comptes, il interdit aussi le texte sous le bouton de paiement.
+    // STD35 vend en son nom, TVA non applicable (art. 293 B du CGI).
+    managed_payments: { enabled: false },
     customer: customerId,
     client_reference_id: client.id,
     line_items: [await lineItemFor(stripe, env, client)],

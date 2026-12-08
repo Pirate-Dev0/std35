@@ -17,7 +17,7 @@ export async function POST(request: Request) {
     const result = await setCancellation(ctx.env, stripe, ctx.client, body.cancel);
     if (!result.ok) return jsonError(result.error, 409);
   } catch (error) {
-    console.error("[stripe] résiliation", error);
+    console.error("[stripe] résiliation :", error instanceof Error ? error.message : error);
     return jsonError("Impossible de joindre Stripe pour le moment. Réessayez.", 502);
   }
   return stateResponse(ctx);

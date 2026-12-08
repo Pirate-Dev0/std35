@@ -35,7 +35,7 @@ export async function POST(request: Request) {
   try {
     await handleStripeEvent(env, stripe, event);
   } catch (error) {
-    console.error(`[stripe] ${event.type} (${event.id})`, error);
+    console.error(`[stripe] ${event.type} (${event.id}) :`, error instanceof Error ? error.message : error);
     return new Response("Erreur de traitement.", { status: 500 });
   }
   return Response.json({ received: true });

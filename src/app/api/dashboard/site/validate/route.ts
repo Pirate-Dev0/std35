@@ -20,7 +20,7 @@ export async function POST() {
       const checkoutUrl = await createSubscriptionCheckout(ctx.env, stripe, ctx.client, ctx.user);
       return NextResponse.json({ ok: true, checkoutUrl });
     } catch (error) {
-      console.error("[stripe] création du paiement impossible", error);
+      console.error("[stripe] création du paiement impossible :", error instanceof Error ? error.message : error);
       return jsonError("Le paiement sécurisé est indisponible pour le moment. Réessayez dans quelques minutes.", 502);
     }
   }

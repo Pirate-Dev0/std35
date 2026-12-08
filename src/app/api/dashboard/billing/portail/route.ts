@@ -14,7 +14,7 @@ export async function POST() {
     const url = await createPortalSession(ctx.env, stripe, ctx.client);
     return NextResponse.json({ ok: true, url });
   } catch (error) {
-    console.error("[stripe] portail client", error);
+    console.error("[stripe] portail client :", error instanceof Error ? error.message : error);
     return jsonError("Impossible d'ouvrir le portail de paiement pour le moment.", 502);
   }
 }
