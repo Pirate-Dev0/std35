@@ -55,6 +55,25 @@ function SignInPanel({ googleEnabled, initialError }: { googleEnabled: boolean; 
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(initialError);
+  const [notice, setNotice] = useState<string | null>(null);
+
+  // Sans mot de passe ni Google relié : le lien de confirmation suffit (il confirme l'adresse et connecte).
+  async function sendConfirmationLink() {
+    setError(null);
+    setNotice(null);
+    if (!email.trim()) {
+      setError("Écris d'abord ton adresse email ci-dessus.");
+      return;
+    }
+    setLoading(true);
+    const { error: err } = await authClient.sendVerificationEmail({ email: email.trim(), callbackURL: "/admin" });
+    setLoading(false);
+    if (err) setError(authErrorMessage(err));
+    else
+      setNotice(
+        `Si un compte non confirmé existe pour ${email.trim()}, un lien vient d'y être envoyé (regarde les spams). Il te connecte directement.`
+      );
+  }
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -105,6 +124,17 @@ function SignInPanel({ googleEnabled, initialError }: { googleEnabled: boolean; 
         <FormError message={error} />
         <SubmitButton loading={loading}>Entrer dans l&apos;admin</SubmitButton>
       </form>
+      <div className="mt-5 border-t border-dash-line pt-4 text-center">
+        <button
+          type="button"
+          onClick={sendConfirmationLink}
+          disabled={loading}
+          className="text-meta font-medium text-dash-muted underline underline-offset-4 hover:text-dash-fg"
+        >
+          Pas de mot de passe ? Recevoir un lien de connexion
+        </button>
+        {notice && <p className="mt-2 text-meta text-dash-muted">{notice}</p>}
+      </div>
     </>
   );
 }
