@@ -18,7 +18,7 @@ export async function GET(request: NextRequest) {
       const client = await fulfillCheckout(ctx.env, stripe, sessionId, ctx.client.id);
       if (!client) outcome = "en-attente";
     } catch (error) {
-      console.error("[stripe] retour de paiement", error);
+      console.error("[stripe] retour de paiement :", error instanceof Error ? error.message : error);
       outcome = "en-attente";
     }
   }
