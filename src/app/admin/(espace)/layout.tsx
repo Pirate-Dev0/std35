@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
-import { AdminHeader } from "@/components/admin/admin-header";
+import { AdminShell } from "@/components/admin/admin-shell";
+import { getAdminCounts } from "@/lib/admin/server";
 import { getAdminSession } from "@/lib/auth/server";
 
 /**
@@ -9,11 +10,11 @@ import { getAdminSession } from "@/lib/auth/server";
 export default async function AdminEspaceLayout({ children }: { children: React.ReactNode }) {
   const admin = await getAdminSession();
   if (!admin) redirect("/admin/connexion");
+  const counts = await getAdminCounts(admin.env.DB);
 
   return (
-    <>
-      <AdminHeader email={admin.user.email} />
-      <main className="mx-auto max-w-[1200px] px-4 py-8 sm:px-6 sm:py-10">{children}</main>
-    </>
+    <AdminShell email={admin.user.email} counts={counts}>
+      {children}
+    </AdminShell>
   );
 }
