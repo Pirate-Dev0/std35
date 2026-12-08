@@ -5,7 +5,7 @@ import Lenis from "lenis";
 import "lenis/dist/lenis.css";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { Logo } from "@/components/brand/logo";
-import { basePath, site } from "@/config/site";
+import { basePath, site, type Review } from "@/config/site";
 import type { PhoneLayout, PhoneMode } from "./phone-scene";
 import "./landing.css";
 
@@ -46,6 +46,84 @@ function AppLink({ to, className, children, ...rest }: { to: string; className?:
     </Link>
   );
 }
+
+const R = L.reviews;
+const hasReviews = R.items.length > 0;
+/** Menu du haut : « Avis » ajouté après « Comment ça marche » seulement s'il y a des avis. */
+type NavLink = { href: string; label: string };
+const NAV = hasReviews
+  ? L.nav.flatMap<NavLink>((n) => (n.href === "#comment" ? [n, { href: "#avis", label: R.navLabel }] : [n]))
+  : L.nav;
+
+function Stars({ n }: { n: number }) {
+  return (
+    <p className="stars" aria-label={`${n} sur 5`}>
+      {[1, 2, 3, 4, 5].map((i) => (
+        <svg key={i} viewBox="0 0 24 24" className={i <= n ? "on" : undefined} aria-hidden="true">
+          <path d="M12 2.8l2.8 5.9 6.4.8-4.7 4.4 1.2 6.4L12 17.2l-5.7 3.1 1.2-6.4-4.7-4.4 6.4-.8z" />
+        </svg>
+      ))}
+    </p>
+  );
+}
+
+/** Une carte d'avis du défilement : photo ronde (ou initiale), nom, resto, étoiles, texte. */
+function ReviewCard({ r }: { r: Review }) {
+  return (
+    <figure className="rev">
+      <figcaption>
+        {r.photo ? (
+          // eslint-disable-next-line @next/next/no-img-element -- export statique
+          <img className="who" src={`${ASSETS}/${r.photo}${V}`} alt="" loading="lazy" />
+        ) : (
+          <span className="who" aria-hidden="true">
+            {r.resto.charAt(0)}
+          </span>
+        )}
+        <span className="by">
+          <b>{r.name}</b>
+          <span>
+            {r.role}, {r.resto} · {r.city}
+          </span>
+        </span>
+      </figcaption>
+      {r.rating ? <Stars n={r.rating} /> : null}
+      <blockquote>
+        <p>{r.quote}</p>
+      </blockquote>
+      {r.url ? (
+        <a className="textlink" href={r.url} target="_blank" rel="noopener noreferrer">
+          {R.siteLabel}
+        </a>
+      ) : null}
+    </figure>
+  );
+}
+
+/**
+ * Bande qui défile en boucle (façon marquee de 21st.dev). Le contenu est répété pour remplir
+ * la largeur ; seule la première copie est lue par les lecteurs d'écran. Pause au survol.
+ */
+function Marquee({ items, reverse }: { items: readonly Review[]; reverse?: boolean }) {
+  const copies = Math.max(2, Math.ceil(8 / items.length));
+  return (
+    <div className={reverse ? "marquee rev-dir" : "marquee"}>
+      {Array.from({ length: copies }, (_, c) => (
+        <div className="mq-track" key={c} aria-hidden={c > 0 || undefined}>
+          {items.map((r, n) => (
+            <ReviewCard key={`${r.resto}-${n}`} r={r} />
+          ))}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/** Deux rangées : les avis coupés en deux s'il y en a 6 ou plus, sinon tous dans chaque rangée. */
+const ROWS: readonly (readonly Review[])[] =
+  R.items.length >= 6
+    ? [R.items.slice(0, Math.ceil(R.items.length / 2)), R.items.slice(Math.ceil(R.items.length / 2))]
+    : [R.items, [...R.items].reverse()];
 
 const Arrow = () => (
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -247,7 +325,7 @@ export function Landing() {
               <Logo />
             </a>
             <div className="links">
-              {L.nav.map((n) => (
+              {NAV.map((n) => (
                 <a key={n.href} href={n.href}>
                   {n.label}
                 </a>
@@ -360,6 +438,26 @@ export function Landing() {
           </div>
         </section>
 
+        {hasReviews ? (
+          <section className="band" id="avis">
+            <div className="wrap reviews">
+              <header className="head">
+                <h2>{R.title}</h2>
+                <p>{R.sub}</p>
+                {R.allLink ? (
+                  <a className="textlink" href={R.allLink} target="_blank" rel="noopener noreferrer">
+                    {R.allLabel}
+                  </a>
+                ) : null}
+              </header>
+            </div>
+            <div className="revs">
+              <Marquee items={ROWS[0]} />
+              <Marquee items={ROWS[1]} reverse />
+            </div>
+          </section>
+        ) : null}
+
         <section className="band tint" id="tarif">
           <div className="wrap pricing">
             <header className="head">
@@ -439,6 +537,7 @@ export function Landing() {
         </a>
         <nav>
           <a href="#comment">Comment ça marche</a>
+          {hasReviews ? <a href="#avis">{R.navLabel}</a> : null}
           <a href="#tarif">Tarif</a>
           <a href="#faq">Questions</a>
           <AppLink to={site.links.login}>{L.footer.account}</AppLink>
