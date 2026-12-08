@@ -229,7 +229,7 @@ export function SubscriptionView() {
               type="button"
               onClick={openPortal}
               disabled={loading}
-              className={`${buttonClass(paymentFailed ? "primary" : "secondary", "sm")} mt-5`}
+              className={`${buttonClass(paymentFailed ? "primary" : "secondary", "sm")} mt-5 w-full sm:w-auto`}
             >
               {loading ? "Ouverture…" : "Moyen de paiement et factures"}
               <ArrowUpRight className="size-4" />
@@ -368,7 +368,7 @@ export function SubscriptionView() {
               type="button"
               onClick={() => changeCancellation(false)}
               disabled={cancelling}
-              className={buttonClass("secondary", "sm")}
+              className={`${buttonClass("secondary", "sm")} w-full sm:w-auto`}
             >
               {cancelling ? "Un instant…" : "Garder mon abonnement"}
             </button>
@@ -379,7 +379,7 @@ export function SubscriptionView() {
                   ? `Votre abonnement s'arrêtera le ${formatDate(commitmentEnd, "long")}, à la fin de votre engagement. Vous serez prélevé chaque mois jusque-là et votre site restera en ligne.`
                   : "Votre site restera en ligne jusqu'à la fin du mois déjà payé, puis l'abonnement s'arrêtera."}
               </p>
-              <div className="flex flex-wrap gap-3">
+              <div className="flex flex-col gap-3 *:w-full sm:flex-row sm:flex-wrap sm:*:w-auto">
                 <button
                   type="button"
                   onClick={() => changeCancellation(true)}
@@ -394,7 +394,11 @@ export function SubscriptionView() {
               </div>
             </div>
           ) : (
-            <button type="button" onClick={() => setConfirmingCancel(true)} className={buttonClass("danger", "sm")}>
+            <button
+              type="button"
+              onClick={() => setConfirmingCancel(true)}
+              className={`${buttonClass("danger", "sm")} w-full sm:w-auto`}
+            >
               Résilier votre contrat
             </button>
           )}
