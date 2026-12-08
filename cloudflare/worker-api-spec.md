@@ -70,7 +70,8 @@ Chaque route `/api/dashboard/*` vérifie la session et ne lit que les données d
 En production : `npx wrangler secret put NOM`. En local : fichier `.dev.vars` (modèle : `.dev.vars.example`).
 
 Google Cloud Console > Identifiants > ID client OAuth (application Web), URI de redirection autorisés :
-- `https://std35.pirate-dev.workers.dev/api/auth/callback/google`
+- `https://std35.com/api/auth/callback/google`
+- `https://std35.pirate-dev.workers.dev/api/auth/callback/google` (ancienne adresse)
 - `http://localhost:3035/api/auth/callback/google` (local)
 
 ## Activer les photos (R2)

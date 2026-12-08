@@ -3,7 +3,7 @@
 interface __BaseEnv_CloudflareEnv {
 	DB: D1Database;
 	ASSETS: Fetcher;
-	BETTER_AUTH_URL: "https://std35.pirate-dev.workers.dev";
+	BETTER_AUTH_URL: "https://std35.com";
 	WORKER_SELF_REFERENCE: Fetcher /* std35 */;
 }
 declare namespace Cloudflare {
