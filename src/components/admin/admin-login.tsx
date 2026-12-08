@@ -41,7 +41,7 @@ export function AdminLoginForm({
   return (
     <AuthFrame title="Admin STD35" subtitle="Accès réservé à l'équipe." backHref="/" backLabel="Retour au site">
       {refusal ? (
-        <RefusalPanel refusal={refusal} googleEnabled={googleEnabled} />
+        <RefusalPanel refusal={refusal} />
       ) : (
         <SignInPanel googleEnabled={googleEnabled} initialError={initialError} />
       )}
@@ -114,10 +114,10 @@ const REFUSAL_TEXT: Record<AdminRefusal["reason"], string> = {
     "Aucune adresse admin n'est réglée sur le serveur. Ajoute la tienne avec « npx wrangler secret put ADMIN_EMAILS », puis recharge cette page.",
   not_listed: "Cette adresse n'a pas accès à l'admin. Connecte-toi avec l'adresse admin.",
   not_verified:
-    "Cette adresse est bien admin, mais elle n'est pas encore confirmée. Clique sur le lien reçu par email, ou connecte-toi avec Google (même adresse).",
+    "Cette adresse est bien admin, mais elle n'est pas encore confirmée. Reçois le lien de confirmation et clique dessus : tu arriveras directement dans l'admin.",
 };
 
-function RefusalPanel({ refusal, googleEnabled }: { refusal: AdminRefusal; googleEnabled: boolean }) {
+function RefusalPanel({ refusal }: { refusal: AdminRefusal }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
@@ -163,7 +163,6 @@ function RefusalPanel({ refusal, googleEnabled }: { refusal: AdminRefusal; googl
           </button>
           {notice && <p className="text-meta text-dash-muted">{notice}</p>}
           <FormError message={error} />
-          {googleEnabled && <GoogleButton label="Confirmer avec Google" {...GOOGLE_ADMIN} />}
         </div>
       )}
 

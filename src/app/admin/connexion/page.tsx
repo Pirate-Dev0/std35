@@ -24,12 +24,13 @@ export default async function AdminConnexionPage({ searchParams }: PageProps<"/a
     };
   }
 
-  const { erreur } = await searchParams;
-  return (
-    <AdminLoginForm
-      googleEnabled={isGoogleConfigured(env)}
-      refusal={refusal}
-      initialError={erreur ? "La connexion avec Google n'a pas abouti. Réessaie ou utilise ton mot de passe." : null}
-    />
-  );
+  const { erreur, error } = await searchParams;
+  let initialError: string | null = null;
+  if (erreur) {
+    initialError =
+      error === "account_not_linked"
+        ? "Un compte avec mot de passe existe déjà pour cette adresse, et elle n'est pas encore confirmée : Google ne peut pas s'y rattacher. Connecte-toi avec ton mot de passe puis confirme ton adresse (ou « Mot de passe oublié » sur l'espace client)."
+        : "La connexion avec Google n'a pas abouti. Réessaie ou utilise ton mot de passe.";
+  }
+  return <AdminLoginForm googleEnabled={isGoogleConfigured(env)} refusal={refusal} initialError={initialError} />;
 }
