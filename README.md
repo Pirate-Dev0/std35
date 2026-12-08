@@ -20,7 +20,7 @@ On crée et on héberge des sites vitrines pour les commerces de proximité. La 
 
 **Conditions**
 - Le nom de domaine est enregistré **au nom du client**.
-- Le site appartient à STD35 tant que l'abonnement court. Après 12 mois, le client peut le racheter (prix à fixer), sinon le site est coupé.
+- Le site appartient à STD35 tant que l'abonnement court. Après les 12 mois, l'abonnement continue de mois en mois et le site reste en ligne tant que le client paie. S'il résilie, il peut racheter son site (prix à fixer), sinon le site est coupé à la fin du dernier mois payé.
 - Impayé : site suspendu si le paiement n'est pas régularisé (délai à fixer dans les CGV).
 - Prix toujours annoncé **HT**, pour que rien ne change pour le client le jour où la TVA s'applique.
 
@@ -66,7 +66,7 @@ Tous les sites sont codés par moi, sans freelance et sans Webflow, à partir d'
 ## Plateforme STD35
 
 - **Landing page** (v2, en ligne) : hero ciel bleu et nuages roses, iPhone 3D (three.js) posé sur un socle qui affiche 4 sites d'exemple (café, sushi, burger, pizzeria), puis étapes, inclus, tarif + FAQ, appel à créer son espace client. Textes et liens dans `src/config/site.ts`, images et modèle 3D dans `public/lp/`. Les boutons mènent à l'espace client (`/dashboard/connexion`).
-- **Paiement** (branché, en mode test) : le client valide son aperçu → page de paiement Stripe (carte ou SEPA) → abonnement mensuel et mise en ligne. Portail client Stripe pour la carte et les factures ; résiliation depuis l'espace client, seulement après les 12 mois d'engagement. Détails : section « Paiements » de `cloudflare/worker-api-spec.md`.
+- **Paiement** (branché, en mode test) : le client valide son aperçu → page de paiement Stripe (carte ou SEPA) → abonnement mensuel et mise en ligne. Portail client Stripe pour la carte et les factures ; bouton « Résilier votre contrat » toujours visible dans l'espace client : pendant les 12 mois d'engagement, l'arrêt est programmé à la fin de l'engagement ; après, à la fin du mois payé. Détails : section « Paiements » de `cloudflare/worker-api-spec.md`.
 - **Espace client** : vrais comptes (Google ou email + mot de passe, Better Auth), données dans Cloudflare D1, aperçu et statut du site, carte, horaires, infos et photos, demandes de modification (3 par jour), factures. Détails : `cloudflare/worker-api-spec.md`.
 
 ## Marketing : les 10 premiers clients
