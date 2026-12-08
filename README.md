@@ -20,7 +20,7 @@ On crée et on héberge des sites vitrines pour les commerces de proximité. La 
 
 **Conditions**
 - Le nom de domaine est enregistré **au nom du client**.
-- Le site appartient à STD35 tant que l'abonnement court. Après 12 mois, le client peut le racheter (prix à fixer), sinon le site est coupé.
+- Le site appartient à STD35 tant que l'abonnement court. Après les 12 mois, l'abonnement continue de mois en mois et le site reste en ligne tant que le client paie. S'il résilie, il peut racheter son site (prix à fixer), sinon le site est coupé à la fin du dernier mois payé.
 - Impayé : site suspendu si le paiement n'est pas régularisé (délai à fixer dans les CGV).
 - Prix toujours annoncé **HT**, pour que rien ne change pour le client le jour où la TVA s'applique.
 
