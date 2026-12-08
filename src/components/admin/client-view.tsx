@@ -403,7 +403,7 @@ function SiteForm({ client }: { client: AdminClientDetail }) {
 
       <Section
         title="Abonnement"
-        hint="En attendant Stripe : ce qui s'affiche dans la page Abonnement du client. Vide = pas encore démarré."
+        hint="Rempli automatiquement par Stripe au paiement puis à chaque prélèvement. À corriger à la main seulement en cas de besoin (le prochain événement Stripe réécrit ces champs). Vide = pas encore démarré."
       >
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div>

@@ -42,10 +42,31 @@ export function OverviewView() {
   const shortUrl = displayUrl.replace(/^https?:\/\//, "");
   const missing = contentChecklist(content, media).filter((c) => !c.done);
 
+  const [validating, setValidating] = useState(false);
+
   async function handleValidate() {
+    setValidating(true);
     const res = await validateSitePreview();
+    if (res.ok && res.redirecting) {
+      toast("Redirection vers le paiement sécurisé…", "info");
+      return; // le bouton reste désactivé pendant le départ vers Stripe
+    }
+    setValidating(false);
     toast(res.ok ? "Aperçu validé : on lance la mise en ligne." : res.error, res.ok ? "ok" : "error");
   }
+
+  // Retour de la page de paiement Stripe (?paiement=…) : un message, puis on nettoie l'adresse.
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const outcome = params.get("paiement");
+    if (!outcome) return;
+    if (outcome === "ok") toast("Paiement enregistré : on lance la mise en ligne de votre site.");
+    else if (outcome === "annule") toast("Paiement annulé : votre aperçu attend toujours votre feu vert.", "info");
+    else toast("Paiement reçu : la mise en ligne démarre dans quelques instants.", "info");
+    params.delete("paiement");
+    const rest = params.toString();
+    window.history.replaceState(null, "", `${window.location.pathname}${rest ? `?${rest}` : ""}`);
+  }, [toast]);
 
   function handleCopyUrl() {
     if (typeof navigator !== "undefined" && navigator.clipboard) {
@@ -151,11 +172,11 @@ export function OverviewView() {
         {client.siteStatus === "preview_ready" && (
           <NextStep
             title="Votre aperçu est prêt : vérifiez-le sur votre téléphone."
-            text={`Textes, prix, horaires. Dès votre feu vert, on branche ${client.liveDomain || "votre nom de domaine"}. Retouches utilisées : ${client.previewRevisionsUsed} sur ${client.previewRevisionsMax}.`}
+            text={`Textes, prix, horaires. Dès votre feu vert, vous enregistrez votre carte ou votre IBAN sur la page sécurisée de Stripe, puis on branche ${client.liveDomain || "votre nom de domaine"}. Retouches utilisées : ${client.previewRevisionsUsed} sur ${client.previewRevisionsMax}.`}
             action={
               <>
-                <button type="button" onClick={handleValidate} className={buttonClass("primary")}>
-                  Valider et mettre en ligne
+                <button type="button" onClick={handleValidate} disabled={validating} className={buttonClass("primary")}>
+                  {validating ? "Un instant…" : "Valider et mettre en ligne"}
                 </button>
                 <button type="button" onClick={() => openModificationModal()} className={buttonClass("secondary")}>
                   Demander une retouche
