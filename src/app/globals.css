@@ -403,6 +403,18 @@ body:has(#dash-root) {
 @keyframes dash-fade-out {
   to { opacity: 0; }
 }
+/* Page « Merci » : la coche de confirmation apparaît avec un léger rebond. */
+@keyframes thanks-pop {
+  0% { opacity: 0; transform: scale(0.5); }
+  60% { opacity: 1; transform: scale(1.08); }
+  100% { opacity: 1; transform: scale(1); }
+}
+.thanks-pop {
+  animation: thanks-pop 480ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .thanks-pop { animation: none; }
+}
 /* Aperçu : l'appareil part vite vers le haut… */
 @keyframes dash-device-out {
   to { opacity: 0; transform: translateY(-56px) scale(0.96); }
