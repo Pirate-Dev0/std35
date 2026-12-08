@@ -19,6 +19,8 @@ function createAuth(env: CloudflareEnv) {
     appName: "STD35",
     baseURL: env.BETTER_AUTH_URL,
     secret: env.BETTER_AUTH_SECRET,
+    // Adresse officielle : std35.com. L'ancienne adresse workers.dev reste acceptée le temps de la transition.
+    trustedOrigins: ["https://std35.com", "https://std35.pirate-dev.workers.dev"],
     // D1 est reconnu directement par Better Auth (tables : cloudflare/migrations/0001_initial.sql).
     database: env.DB,
 
