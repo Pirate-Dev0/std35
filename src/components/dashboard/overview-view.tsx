@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { ArrowUpRight, Check, ChevronRight, Copy, Plus } from "lucide-react";
+import { celebrate } from "@/lib/ui/confetti";
 import { DAILY_MODIFICATION_LIMIT } from "@/lib/dashboard/constants";
 import { contentChecklist, useDashboard } from "@/lib/dashboard/store";
 import { cn } from "@/lib/utils";
@@ -55,14 +56,16 @@ export function OverviewView() {
     toast(res.ok ? "Aperçu validé : on lance la mise en ligne." : res.error, res.ok ? "ok" : "error");
   }
 
-  // Retour de la page de paiement Stripe (?paiement=…) : un message, puis on nettoie l'adresse.
+  // Arrivée après le paiement (?bienvenue=1, depuis la page « Merci ») : confettis.
+  // Paiement abandonné (?paiement=annule) : un message. Puis on nettoie l'adresse.
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
+    const welcome = params.has("bienvenue");
     const outcome = params.get("paiement");
-    if (!outcome) return;
-    if (outcome === "ok") toast("Paiement enregistré : on lance la mise en ligne de votre site.");
-    else if (outcome === "annule") toast("Paiement annulé : votre aperçu attend toujours votre feu vert.", "info");
-    else toast("Paiement reçu : la mise en ligne démarre dans quelques instants.", "info");
+    if (!welcome && !outcome) return;
+    if (welcome) void celebrate();
+    if (outcome === "annule") toast("Paiement annulé : votre aperçu attend toujours votre feu vert.", "info");
+    params.delete("bienvenue");
     params.delete("paiement");
     const rest = params.toString();
     window.history.replaceState(null, "", `${window.location.pathname}${rest ? `?${rest}` : ""}`);
