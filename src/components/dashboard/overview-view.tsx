@@ -292,7 +292,10 @@ function NextStep({ title, text, action }: { title: string; text: string; action
         <p className="mt-2 text-body font-semibold text-dash-fg">{title}</p>
         <p className="mt-1 max-w-[560px] text-ui text-dash-muted">{text}</p>
       </div>
-      <div className="flex shrink-0 flex-wrap items-center gap-2">{action}</div>
+      {/* Mobile : boutons pleine largeur, empilés. Desktop : côte à côte, à droite. */}
+      <div className="flex w-full shrink-0 flex-col gap-2 *:w-full sm:w-auto sm:flex-row sm:flex-wrap sm:items-center sm:*:w-auto">
+        {action}
+      </div>
     </div>
   );
 }
