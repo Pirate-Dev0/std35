@@ -241,8 +241,11 @@ export async function syncSubscription(env: CloudflareEnv, stripe: Stripe, subsc
     asPaymentMethod(customer?.invoice_settings?.default_payment_method);
   const periodEnd = sub.items.data[0]?.current_period_end ?? null;
   const ended = sub.status === "canceled" || sub.status === "incomplete_expired";
-  const cancelAt = ended ? null : sub.cancel_at ? parisDay(sub.cancel_at) : sub.cancel_at_period_end && periodEnd ? parisDay(periodEnd) : null;
-  const nextBilling = ended || cancelAt || !periodEnd ? null : parisDay(periodEnd);
+  // Date de fin programmée (résiliation pendant ou après l'engagement).
+  const cancelUnix = ended ? null : (sub.cancel_at ?? (sub.cancel_at_period_end ? periodEnd : null));
+  const cancelAt = cancelUnix ? parisDay(cancelUnix) : null;
+  // Prochain prélèvement : la fin de la période en cours, sauf si l'abonnement s'arrête à cette date.
+  const nextBilling = ended || !periodEnd || (cancelUnix && periodEnd >= cancelUnix) ? null : parisDay(periodEnd);
 
   const statements: D1PreparedStatement[] = [
     env.DB.prepare(
@@ -386,28 +389,60 @@ export async function createPortalSession(env: CloudflareEnv, stripe: Stripe, cl
 
 export type BillingResult = { ok: true } | { ok: false; error: string };
 
-/** Résilie à la fin du mois payé (cancel = true), ou annule une résiliation programmée (cancel = false). */
+/** « 2027-12-08 » → « 08/12/2027 » */
+function frenchDate(iso: string | null | undefined) {
+  return (iso ?? "").split("-").reverse().join("/");
+}
+
+/**
+ * Résiliation (cancel = true), possible à tout moment :
+ * - pendant l'engagement, elle est programmée pour la fin des 12 mois (les prélèvements continuent jusque-là) ;
+ * - après l'engagement, elle prend effet à la fin du mois payé.
+ * cancel = false annule une résiliation programmée.
+ */
 export async function setCancellation(env: CloudflareEnv, stripe: Stripe, client: ClientRow, cancel: boolean): Promise<BillingResult> {
   if (!client.stripe_subscription_id || !client.subscription_status || !ONGOING.has(client.subscription_status)) {
     return { ok: false, error: "Aucun abonnement en cours." };
   }
+  const subscriptionId = client.stripe_subscription_id;
+  const end = commitmentEndDate(client);
+  const today = parisDay(Date.now() / 1000);
+  const committed = Boolean(end && today < end);
+
   if (cancel) {
-    const end = commitmentEndDate(client);
-    const today = parisDay(Date.now() / 1000);
-    if (end && today < end) {
-      return { ok: false, error: `Votre engagement court jusqu'au ${end.split("-").reverse().join("/")} : la résiliation sera possible à partir de cette date.` };
+    if (committed) {
+      // Fin de l'engagement : même date que le début, 12 mois plus tard (une échéance de prélèvement).
+      const sub = await stripe.subscriptions.retrieve(subscriptionId);
+      const endOfCommitment = new Date(sub.start_date * 1000);
+      endOfCommitment.setUTCMonth(endOfCommitment.getUTCMonth() + client.commitment_months);
+      // Date posée sur une échéance mensuelle : la dernière période reste complète, sans prorata.
+      // (Stripe refuse proration_behavior: "none" quand la date est à plus d'une période.)
+      await stripe.subscriptions.update(subscriptionId, {
+        cancel_at: Math.floor(endOfCommitment.getTime() / 1000),
+      });
+    } else {
+      await stripe.subscriptions.update(subscriptionId, { cancel_at_period_end: true });
     }
+  } else {
+    const sub = await stripe.subscriptions.retrieve(subscriptionId);
+    await stripe.subscriptions.update(
+      subscriptionId,
+      sub.cancel_at_period_end ? { cancel_at_period_end: false } : { cancel_at: "" }
+    );
   }
-  await stripe.subscriptions.update(client.stripe_subscription_id, { cancel_at_period_end: cancel });
-  const updated = await syncSubscription(env, stripe, client.stripe_subscription_id);
+
+  const updated = await syncSubscription(env, stripe, subscriptionId);
+  const lastDay = frenchDate(updated?.cancel_at);
   await activityStatement(
     env.DB,
     client.id,
     "billing",
     cancel ? "Résiliation programmée" : "Résiliation annulée",
-    cancel
-      ? `Votre site reste en ligne jusqu'au ${(updated?.cancel_at ?? "").split("-").reverse().join("/")}, sans autre prélèvement.`
-      : "Votre abonnement continue normalement."
+    !cancel
+      ? "Votre abonnement continue normalement."
+      : committed
+        ? `Votre abonnement s'arrêtera à la fin de votre engagement, le ${lastDay}. Les prélèvements mensuels continuent jusque-là et votre site reste en ligne.`
+        : `Votre site reste en ligne jusqu'au ${lastDay}, sans autre prélèvement.`
   ).run();
   return { ok: true };
 }
