@@ -31,6 +31,10 @@ export interface AdminClientListRow {
   submitted_at: string | null;
   open_requests: number;
   media_count: number;
+  updated_at: string;
+  monthly_price_ht_cents: number;
+  preview_revisions_used: number;
+  preview_revisions_max: number;
 }
 
 export interface PendingSignupRow {
@@ -45,7 +49,8 @@ export async function listClients(db: D1Database, adminEmails: string[] = []) {
   const [clients, signups] = await db.batch([
     db.prepare(
       `SELECT c.id, c.business_name, c.business_type, c.city, c.owner_name, u.email, c.site_status,
-              c.preview_url, c.live_domain, c.created_at, s.submitted_at,
+              c.preview_url, c.live_domain, c.created_at, c.updated_at, c.monthly_price_ht_cents,
+              c.preview_revisions_used, c.preview_revisions_max, s.submitted_at,
               (SELECT COUNT(*) FROM modification_requests m WHERE m.client_id = c.id AND m.status != 'done') AS open_requests,
               (SELECT COUNT(*) FROM media_assets a WHERE a.client_id = c.id) AS media_count
        FROM clients c
@@ -64,6 +69,167 @@ export async function listClients(db: D1Database, adminEmails: string[] = []) {
     clients: clients.results as AdminClientListRow[],
     pendingSignups: (signups.results as PendingSignupRow[]).filter((s) => !adminEmails.includes(s.email.toLowerCase())),
   };
+}
+
+/** Compteurs de la barre latérale (toutes les pages de l'admin). */
+export async function getAdminCounts(db: D1Database) {
+  const row = await db
+    .prepare(
+      `SELECT (SELECT COUNT(*) FROM clients) AS clients,
+              (SELECT COUNT(*) FROM modification_requests WHERE status != 'done') AS open_requests`,
+    )
+    .first<{ clients: number; open_requests: number }>();
+  return { clients: row?.clients ?? 0, openRequests: row?.open_requests ?? 0 };
+}
+
+export interface AdminOverviewData {
+  totals: {
+    clients: number;
+    live: number;
+    suspended: number;
+    new30: number;
+    /** Somme des abonnements des sites en ligne (centimes HT) : ce qui est facturé. */
+    mrrLiveCents: number;
+    /** Somme des abonnements de tous les clients non suspendus : quand tout sera en ligne. */
+    mrrPotentialCents: number;
+  };
+  byStatus: Partial<Record<AdminSiteStatus, number>>;
+  /** Nouveaux clients par mois, 6 derniers mois (« 2026-12 »). */
+  signupsByMonth: { month: string; count: number }[];
+  requests: { pending: number; inProgress: number; done7: number; avgTurnaroundMinutes: number | null };
+  openRequests: {
+    id: string;
+    client_id: string;
+    business_name: string;
+    title: string;
+    category: string;
+    status: ModificationStatus;
+    created_at: string;
+  }[];
+  activity: {
+    id: string;
+    client_id: string;
+    business_name: string;
+    kind: string;
+    title: string;
+    created_at: string;
+  }[];
+  pendingSignups: PendingSignupRow[];
+}
+
+/** Vue d'ensemble de l'admin : chiffres clés, demandes à traiter, activité, inscriptions à relancer. */
+export async function getAdminOverview(db: D1Database, adminEmails: string[] = []): Promise<AdminOverviewData> {
+  const [totals, statuses, months, requests, open, activity, signups] = await db.batch([
+    db.prepare(
+      `SELECT COUNT(*) AS clients,
+              COALESCE(SUM(site_status = 'live'), 0) AS live,
+              COALESCE(SUM(site_status = 'suspended'), 0) AS suspended,
+              COALESCE(SUM(created_at >= datetime('now', '-30 days')), 0) AS new30,
+              COALESCE(SUM(CASE WHEN site_status = 'live' THEN monthly_price_ht_cents ELSE 0 END), 0) AS mrr_live,
+              COALESCE(SUM(CASE WHEN site_status != 'suspended' THEN monthly_price_ht_cents ELSE 0 END), 0) AS mrr_potential
+       FROM clients`,
+    ),
+    db.prepare("SELECT site_status, COUNT(*) AS n FROM clients GROUP BY site_status"),
+    db.prepare(
+      `SELECT strftime('%Y-%m', created_at) AS month, COUNT(*) AS n FROM clients
+       WHERE created_at >= date('now', 'start of month', '-5 months') GROUP BY month`,
+    ),
+    db.prepare(
+      `SELECT COALESCE(SUM(status = 'pending'), 0) AS pending,
+              COALESCE(SUM(status = 'in_progress'), 0) AS in_progress,
+              COALESCE(SUM(status = 'done' AND completed_at >= datetime('now', '-7 days')), 0) AS done7,
+              AVG(CASE WHEN status = 'done' AND completed_at >= datetime('now', '-30 days') THEN turnaround_minutes END) AS avg_turnaround
+       FROM modification_requests`,
+    ),
+    // Les plus anciennes d'abord : ce sont les plus urgentes.
+    db.prepare(
+      `SELECT m.id, m.client_id, c.business_name, m.title, m.category, m.status, m.created_at
+       FROM modification_requests m JOIN clients c ON c.id = m.client_id
+       WHERE m.status != 'done' ORDER BY m.created_at ASC LIMIT 6`,
+    ),
+    db.prepare(
+      `SELECT a.id, a.client_id, c.business_name, a.kind, a.title, a.created_at
+       FROM activity_logs a JOIN clients c ON c.id = a.client_id
+       ORDER BY a.created_at DESC, a.rowid DESC LIMIT 8`,
+    ),
+    db.prepare(
+      `SELECT u.id, u.name, u.email, u.createdAt FROM "user" u
+       LEFT JOIN clients c ON c.user_id = u.id
+       WHERE c.id IS NULL ORDER BY u.createdAt DESC LIMIT 20`,
+    ),
+  ]);
+
+  const t = totals.results[0] as {
+    clients: number;
+    live: number;
+    suspended: number;
+    new30: number;
+    mrr_live: number;
+    mrr_potential: number;
+  };
+  const byStatus: Partial<Record<AdminSiteStatus, number>> = {};
+  for (const row of statuses.results as { site_status: AdminSiteStatus; n: number }[]) byStatus[row.site_status] = row.n;
+
+  // 6 derniers mois, y compris ceux sans inscription (barres à zéro).
+  const counts = new Map((months.results as { month: string; n: number }[]).map((r) => [r.month, r.n]));
+  const now = new Date();
+  const signupsByMonth = Array.from({ length: 6 }, (_, i) => {
+    const d = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 5 + i, 1));
+    const month = `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}`;
+    return { month, count: counts.get(month) ?? 0 };
+  });
+
+  const r = requests.results[0] as { pending: number; in_progress: number; done7: number; avg_turnaround: number | null };
+  return {
+    totals: {
+      clients: t.clients,
+      live: t.live,
+      suspended: t.suspended,
+      new30: t.new30,
+      mrrLiveCents: t.mrr_live,
+      mrrPotentialCents: t.mrr_potential,
+    },
+    byStatus,
+    signupsByMonth,
+    requests: {
+      pending: r.pending,
+      inProgress: r.in_progress,
+      done7: r.done7,
+      avgTurnaroundMinutes: r.avg_turnaround === null ? null : Math.round(r.avg_turnaround),
+    },
+    openRequests: open.results as AdminOverviewData["openRequests"],
+    activity: activity.results as AdminOverviewData["activity"],
+    pendingSignups: (signups.results as PendingSignupRow[]).filter((s) => !adminEmails.includes(s.email.toLowerCase())),
+  };
+}
+
+export interface AdminRequestListRow {
+  id: string;
+  client_id: string;
+  business_name: string;
+  city: string;
+  category: string;
+  title: string;
+  details: string;
+  status: ModificationStatus;
+  counts_toward_quota: number;
+  admin_note: string | null;
+  turnaround_minutes: number | null;
+  created_at: string;
+  completed_at: string | null;
+}
+
+/** Toutes les demandes de modification, tous clients confondus (les 500 plus récentes). */
+export async function listAllModifications(db: D1Database) {
+  const { results } = await db
+    .prepare(
+      `SELECT m.id, m.client_id, c.business_name, c.city, m.category, m.title, m.details, m.status,
+              m.counts_toward_quota, m.admin_note, m.turnaround_minutes, m.created_at, m.completed_at
+       FROM modification_requests m JOIN clients c ON c.id = m.client_id
+       ORDER BY m.created_at DESC, m.rowid DESC LIMIT 500`,
+    )
+    .all<AdminRequestListRow>();
+  return results;
 }
 
 export interface AdminModificationRow {

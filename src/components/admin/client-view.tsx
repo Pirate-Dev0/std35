@@ -133,7 +133,7 @@ export function ClientView({
   return (
     <div className="space-y-8">
       <Link
-        href="/admin"
+        href="/admin/clients"
         className="inline-flex items-center gap-1.5 text-meta font-medium text-dash-muted hover:text-dash-fg"
       >
         <ArrowLeft className="size-3.5" />
@@ -172,6 +172,7 @@ export function ClientView({
         <div className="min-w-0 space-y-10">
           <SiteForm client={client} />
 
+          <div id="demandes" className="scroll-mt-24">
           <Section
             title="Demandes de modification"
             hint={
@@ -202,6 +203,7 @@ export function ClientView({
               </div>
             )}
           </Section>
+          </div>
         </div>
 
         <div className="min-w-0 space-y-10">
