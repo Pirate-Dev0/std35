@@ -94,7 +94,13 @@ export function SubscriptionView() {
       toast(res.error, "error");
       return;
     }
-    toast(cancel ? "Résiliation programmée. Votre site reste en ligne jusqu'à la fin du mois payé." : "Résiliation annulée.");
+    toast(
+      !cancel
+        ? "Résiliation annulée."
+        : committed
+          ? "Résiliation programmée pour la fin de votre engagement."
+          : "Résiliation programmée. Votre site reste en ligne jusqu'à la fin du mois payé."
+    );
   }
 
   function handleDownload(invoice: InvoiceRecord) {
@@ -172,19 +178,22 @@ export function SubscriptionView() {
           ) : (
             <DataList
               items={[
-                client.cancelAt
-                  ? { label: "Fin de l'abonnement", value: `Le ${formatDate(client.cancelAt)}, sans autre prélèvement` }
-                  : {
-                      label: "Prochain prélèvement",
-                      value: client.nextBillingDate ? (
-                        <>
-                          <span className="tabular-nums">{euros(client.monthlyPriceHt)}</span> HT le{" "}
-                          {formatDate(client.nextBillingDate)}
-                        </>
-                      ) : (
-                        "—"
-                      ),
-                    },
+                {
+                  label: "Prochain prélèvement",
+                  value: client.nextBillingDate ? (
+                    <>
+                      <span className="tabular-nums">{euros(client.monthlyPriceHt)}</span> HT le{" "}
+                      {formatDate(client.nextBillingDate)}
+                    </>
+                  ) : client.cancelAt ? (
+                    "Aucun, l'abonnement s'arrête"
+                  ) : (
+                    "—"
+                  ),
+                },
+                ...(client.cancelAt
+                  ? [{ label: "Fin de l'abonnement", value: `Le ${formatDate(client.cancelAt, "long")}` }]
+                  : []),
                 {
                   label: "Moyen de paiement",
                   value: (
@@ -348,10 +357,10 @@ export function SubscriptionView() {
           title="Résiliation"
           hint={
             client.cancelAt
-              ? `Résiliation programmée : votre site reste en ligne jusqu'au ${formatDate(client.cancelAt, "long")}, sans autre prélèvement.`
+              ? `Résiliation programmée : votre abonnement s'arrête le ${formatDate(client.cancelAt, "long")}. Votre site reste en ligne jusque-là.`
               : committed
-                ? `Engagement de ${client.commitmentMonths} mois en cours : résiliable à partir du ${formatDate(commitmentEnd, "long")}, puis à tout moment, en un clic.`
-                : "Sans engagement : vous pouvez résilier à tout moment. Le site reste en ligne jusqu'à la fin du mois payé."
+                ? `Engagement de ${client.commitmentMonths} mois jusqu'au ${formatDate(commitmentEnd, "long")}. Vous pouvez résilier dès maintenant : l'arrêt prendra effet à cette date, les prélèvements mensuels continuent d'ici là.`
+                : "Sans engagement : l'arrêt prend effet à la fin du mois déjà payé, sans autre prélèvement."
           }
         >
           {client.cancelAt ? (
@@ -361,11 +370,15 @@ export function SubscriptionView() {
               disabled={cancelling}
               className={buttonClass("secondary", "sm")}
             >
-              Garder mon abonnement
+              {cancelling ? "Un instant…" : "Garder mon abonnement"}
             </button>
-          ) : (
-            !committed &&
-            (confirmingCancel ? (
+          ) : confirmingCancel ? (
+            <div className="space-y-3">
+              <p className="text-ui text-dash-fg">
+                {committed
+                  ? `Votre abonnement s'arrêtera le ${formatDate(commitmentEnd, "long")}, à la fin de votre engagement. Vous serez prélevé chaque mois jusque-là et votre site restera en ligne.`
+                  : "Votre site restera en ligne jusqu'à la fin du mois déjà payé, puis l'abonnement s'arrêtera."}
+              </p>
               <div className="flex flex-wrap gap-3">
                 <button
                   type="button"
@@ -379,11 +392,11 @@ export function SubscriptionView() {
                   Garder mon abonnement
                 </button>
               </div>
-            ) : (
-              <button type="button" onClick={() => setConfirmingCancel(true)} className={buttonClass("danger", "sm")}>
-                Résilier mon abonnement
-              </button>
-            ))
+            </div>
+          ) : (
+            <button type="button" onClick={() => setConfirmingCancel(true)} className={buttonClass("danger", "sm")}>
+              Résilier votre contrat
+            </button>
           )}
         </Section>
       )}
