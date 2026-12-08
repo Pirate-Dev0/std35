@@ -178,7 +178,17 @@ function GoogleLogo() {
 }
 
 /** Bouton « Continuer avec Google » : inscription et connexion passent par le même parcours. */
-export function GoogleButton({ label = "Continuer avec Google" }: { label?: string }) {
+export function GoogleButton({
+  label = "Continuer avec Google",
+  callbackURL = "/dashboard",
+  newUserCallbackURL = "/dashboard/bienvenue",
+  errorCallbackURL = "/dashboard/connexion?erreur=google",
+}: {
+  label?: string;
+  callbackURL?: string;
+  newUserCallbackURL?: string;
+  errorCallbackURL?: string;
+}) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -187,9 +197,9 @@ export function GoogleButton({ label = "Continuer avec Google" }: { label?: stri
     setLoading(true);
     const { error: err } = await authClient.signIn.social({
       provider: "google",
-      callbackURL: "/dashboard",
-      newUserCallbackURL: "/dashboard/bienvenue",
-      errorCallbackURL: "/dashboard/connexion?erreur=google",
+      callbackURL,
+      newUserCallbackURL,
+      errorCallbackURL,
     });
     // En cas de succès, le navigateur part chez Google : on ne revient ici qu'en cas d'erreur.
     if (err) {

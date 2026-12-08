@@ -16,7 +16,7 @@ export function AdminHeader({ email }: { email: string }) {
   async function signOut() {
     setSigningOut(true);
     await authClient.signOut();
-    router.replace("/dashboard/connexion");
+    router.replace("/admin/connexion");
     router.refresh();
   }
 
