@@ -6,12 +6,29 @@
  *
  * Usage (dans le dossier std35) :  npm run admin:mdp
  *                         ou :     node scripts/admin-mot-de-passe.mjs autre@email.com
- * Prérequis : `npm install` fait, et `npx wrangler login` déjà fait une fois.
+ * Aucune dépendance à installer : seul `npx wrangler login` doit avoir été fait une fois.
  * Option --local : vise la base locale (.wrangler) au lieu de la prod.
  */
 import { execFileSync } from "node:child_process";
-import { randomBytes, randomInt } from "node:crypto";
-import { hashPassword, verifyPassword } from "better-auth/crypto";
+import { randomBytes, randomInt, scrypt, timingSafeEqual } from "node:crypto";
+
+// Copie exacte du hachage de Better Auth (@better-auth/utils/password.node) : scrypt N=16384, r=16, p=1,
+// clé de 64 octets, format « sel:clé » en hexadécimal. Sans dépendance pour marcher sans node_modules.
+const scryptKey = (password, salt) =>
+  new Promise((resolve, reject) =>
+    scrypt(password.normalize("NFKC"), salt, 64, { N: 16384, r: 16, p: 1, maxmem: 128 * 16384 * 16 * 2 }, (err, key) =>
+      err ? reject(err) : resolve(key)
+    )
+  );
+async function hashPassword(password) {
+  const salt = randomBytes(16).toString("hex");
+  return `${salt}:${(await scryptKey(password, salt)).toString("hex")}`;
+}
+async function verifyPassword({ hash, password }) {
+  const [salt, key] = hash.split(":");
+  const actual = Buffer.from((await scryptKey(password, salt)).toString("hex"));
+  return actual.length === key.length && timingSafeEqual(actual, Buffer.from(key));
+}
 
 const args = process.argv.slice(2);
 const local = args.includes("--local");
@@ -55,7 +72,7 @@ let output;
 try {
   output = execFileSync(
     "npx",
-    ["wrangler", "d1", "execute", "std35-db", local ? "--local" : "--remote", "--json", "--command", sql],
+    ["--yes", "wrangler", "d1", "execute", "std35-db", local ? "--local" : "--remote", "--json", "--command", sql],
     { encoding: "utf8", stdio: ["ignore", "pipe", "inherit"] }
   );
 } catch {
