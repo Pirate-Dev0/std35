@@ -1,7 +1,8 @@
 /**
  * Contenu de la landing STD35.
  * Tout le texte et les liens sont ici : les composants ne contiennent pas de copie en dur.
- * Offre de référence : README (35 € HT/mois, création offerte, 1 modification par mois,
+ * Offre de référence : README (35 € HT/mois, création offerte, carte/horaires/photos modifiés
+ * par le client depuis son espace, 3 demandes de modification par jour,
  * en ligne en 7 jours maximum, engagement 12 mois puis résiliable chaque mois).
  */
 
@@ -31,9 +32,9 @@ export type Review = {
 export const site = {
   /** Nom provisoire : à changer ici quand le nom définitif est choisi. */
   name: "STD35",
-  title: "STD35 — Le site de ton resto pour 35 € HT par mois",
+  title: "STD35 — Le site de votre resto pour 35 € HT par mois",
   description:
-    "On crée le site de ton restaurant gratuitement. Un seul abonnement à 35 € HT par mois : hébergement, nom de domaine et une modification par mois compris.",
+    "On crée le site de votre restaurant gratuitement. Un seul abonnement à 35 € HT par mois : hébergement, nom de domaine et modifications compris.",
 
   links: {
     /**
@@ -64,21 +65,21 @@ export const site = {
       { href: "#faq", label: "Questions" },
     ],
     hero: {
-      kick: "Ton site",
-      wordLabel: "STD35, le site de ton restaurant",
-      punch: ["Tu cuisines.", "On gère ton site."],
+      kick: "Votre site",
+      wordLabel: "STD35, le site de votre restaurant",
+      punch: ["Vous cuisinez.", "On gère votre site."],
       sticker: ["35\u00a0€", "HT/mois"],
-      sub: "Création offerte. Hébergement, nom de domaine et une modification par mois compris.",
+      sub: "Création offerte. Hébergement, nom de domaine et 3 demandes de modification par jour compris.",
       cta: "Je veux mon site",
     },
     steps: {
       title: "En ligne en 7 jours",
-      sub: "Tu n'as rien à installer ni à apprendre. Tu nous donnes ton contenu, on fait le reste.",
+      sub: "Vous n'avez rien à installer ni à apprendre. Vous nous donnez votre contenu, on fait le reste.",
       items: [
-        { when: "Jour 1", title: "On s'appelle", text: "Ta carte, tes photos, tes horaires et l'ambiance que tu veux. Un appel suffit." },
-        { when: "Jours 2 à 6", title: "On construit ton site", text: "À ton image, pensé d'abord pour le téléphone. On améliore tes vraies photos, jamais de faux plats." },
-        { when: "Jour 7", title: "Il est en ligne", text: "Sur ton nom de domaine, avec ta carte, tes horaires et un bouton pour appeler ou réserver." },
-        { when: "Chaque mois", title: "On le tient à jour", text: "Nouveau plat, horaires d'été, photos : tu nous envoies, on change." },
+        { when: "Jour 1", title: "On s'appelle", text: "Votre carte, vos photos, vos horaires et l'ambiance que vous voulez. Un appel suffit." },
+        { when: "Jours 2 à 6", title: "On construit votre site", text: "À votre image, pensé d'abord pour le téléphone. On améliore vos vraies photos, jamais de faux plats." },
+        { when: "Jour 7", title: "Il est en ligne", text: "Sur votre nom de domaine, avec votre carte, vos horaires et un bouton pour appeler ou réserver." },
+        { when: "Ensuite", title: "Vous gardez la main", text: "Nouveau plat, horaires d'été, photos : vous changez tout vous-même depuis votre espace. Pour le reste, on s'en occupe." },
       ],
     },
     pricing: {
@@ -87,12 +88,12 @@ export const site = {
       cardTitle: "L'abonnement",
       items: [
         { label: "Création du site sur mesure", value: "offerte" },
-        { label: "Ta carte en ligne, lisible sur téléphone", value: "inclus" },
+        { label: "Votre carte en ligne, lisible sur téléphone", value: "inclus" },
         { label: "Bouton appeler ou réserver, adresse et horaires", value: "inclus" },
-        { label: "Nom de domaine à ton nom", value: "inclus" },
+        { label: "Nom de domaine à votre nom", value: "inclus" },
         { label: "Visible sur Google", value: "inclus" },
         { label: "Hébergement et HTTPS", value: "inclus" },
-        { label: "1\u00a0modification par mois", value: "inclus" },
+        { label: "3\u00a0demandes de modification par jour", value: "inclus" },
       ],
       total: "Total",
       price: "35\u00a0€",
@@ -101,7 +102,7 @@ export const site = {
       cta: "Je veux mon site",
       launch: {
         title: "Offre de lancement",
-        text: "Pour les 10 premiers restaurants : 35\u00a0€ HT/mois bloqué à vie, et rien à payer tant que ton site n'est pas en ligne et validé.",
+        text: "Pour les 10 premiers restaurants : 35\u00a0€ HT/mois bloqué à vie, et rien à payer tant que votre site n'est pas en ligne et validé.",
       },
     },
     reviews: {
@@ -121,21 +122,21 @@ export const site = {
     faq: {
       title: "Questions",
       items: [
-        { q: "Pourquoi la création est offerte ?", a: "Parce que tu prends un abonnement de 12 mois qui couvre le site, l'hébergement, le nom de domaine et les modifications. Pas de gros chèque au départ." },
-        { q: "Je peux faire modifier ma carte ?", a: "Oui, une modification par mois est comprise : menu, horaires ou photos. Tu nous envoies, on met ton site à jour." },
-        { q: "En combien de temps mon site est en ligne ?", a: "7 jours maximum une fois qu'on a ton contenu (menu, photos, horaires, logo)." },
-        { q: "Le nom de domaine est à qui ?", a: "À toi : il est enregistré à ton nom." },
+        { q: "Pourquoi la création est offerte ?", a: "Parce que vous prenez un abonnement de 12 mois qui couvre le site, l'hébergement, le nom de domaine et les modifications. Pas de gros chèque au départ." },
+        { q: "Je peux modifier ma carte ?", a: "Oui, vous-même et quand vous voulez : menu, horaires, photos et coordonnées se changent depuis votre espace client. Pour une retouche du design ou du site, vous nous envoyez une demande (jusqu'à 3 par jour)." },
+        { q: "En combien de temps mon site est en ligne ?", a: "7 jours maximum une fois qu'on a votre contenu (menu, photos, horaires, logo)." },
+        { q: "Le nom de domaine est à qui ?", a: "À vous : il est enregistré à votre nom." },
         { q: "Qu'est-ce qui n'est pas compris ?", a: "La refonte complète du site, la rédaction de longs textes, le shooting photo et la création de logo." },
-        { q: "Et si je veux arrêter ?", a: "L'abonnement dure 12 mois, ensuite tu peux le résilier chaque mois." },
-        { q: "Vous faites que les restaurants ?", a: "On commence par les restaurants. D'autres métiers arrivent bientôt." },
+        { q: "Et si je veux arrêter ?", a: "L'abonnement dure 12 mois, ensuite vous pouvez le résilier chaque mois." },
+        { q: "Vous ne faites que les restaurants ?", a: "On commence par les restaurants. D'autres métiers arrivent bientôt." },
       ],
     },
     contact: {
-      title: "On s'occupe du tien ?",
-      sub: "Crée ton espace client : tu suis la création de ton site et tu nous envoies ton contenu au même endroit.",
+      title: "On s'occupe du vôtre ?",
+      sub: "Créez votre espace client : vous suivez la création de votre site et vous nous envoyez votre contenu au même endroit.",
       cta: "Je veux mon site",
       login: "J'ai déjà un compte",
-      emailLabel: "Une question ? Écris-nous :",
+      emailLabel: "Une question ? Écrivez-nous :",
     },
     footer: {
       account: "Espace client",

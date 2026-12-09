@@ -14,7 +14,7 @@ On crée et on héberge des sites vitrines pour les commerces de proximité. La 
 | **Prix** | 35 € HT/mois, prélèvement automatique (carte ou SEPA) |
 | **Création** | Offerte |
 | **Engagement** | 12 mois, puis résiliable chaque mois |
-| **Inclus** | Création du site, hébergement, nom de domaine, HTTPS, site adapté au mobile, bouton appeler ou réserver, visibilité Google, 1 modification par mois (menu, horaires ou photos) |
+| **Inclus** | Création du site, hébergement, nom de domaine, HTTPS, site adapté au mobile, bouton appeler ou réserver, visibilité Google, menu, horaires, photos et coordonnées modifiables par le client depuis son espace, 3 demandes de modification par jour (design ou code du site) |
 | **Pas inclus** | Refonte complète, rédaction de longs textes, shooting photo, création de logo |
 | **Délai** | En ligne en 7 jours maximum |
 
