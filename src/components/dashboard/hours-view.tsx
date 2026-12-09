@@ -220,7 +220,11 @@ export function HoursView() {
             <button
               type="button"
               onClick={() => openModificationModal("Bandeau de fermeture exceptionnelle")}
-              className={buttonClass("secondary")}
+              className={cn(
+                buttonClass("primary"),
+                // Action importante : rouge plein, sur toute la largeur (#dc2626 garde un bon contraste en clair comme en sombre)
+                "w-full bg-red-600 hover:bg-red-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-600"
+              )}
             >
               Prévenir STD35
             </button>
