@@ -52,3 +52,6 @@ next-env.d.ts
 
 # reels générés par scripts/reels
 /reels/
+# photo du PC (perso)
+/scripts/reels/pc*.jpg
+/scripts/reels/pc*.json

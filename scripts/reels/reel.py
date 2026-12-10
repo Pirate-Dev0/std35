@@ -112,16 +112,104 @@ def lire_coins(texte: str) -> np.ndarray:
     return ordonner_coins(np.array(pts))
 
 
+class Ecran:
+    """Position de l'écran sur la photo.
+
+    coins : haut-gauche, haut-droit, bas-droit, bas-gauche.
+    haut / bas : bords courbes (écran incurvé), de gauche à droite. Facultatifs.
+    """
+
+    def __init__(self, coins: np.ndarray, haut: np.ndarray | None = None, bas: np.ndarray | None = None):
+        self.coins = ordonner_coins(coins)
+        self.haut = None if haut is None else np.asarray(haut, np.float32)
+        self.bas = None if bas is None else np.asarray(bas, np.float32)
+
+    @property
+    def courbe(self) -> bool:
+        return self.haut is not None and self.bas is not None
+
+    def contour(self) -> np.ndarray:
+        if self.courbe:
+            return np.vstack([self.haut, self.bas[::-1]])
+        return self.coins
+
+    def taille(self) -> tuple[float, float]:
+        """Largeur et hauteur apparentes de l'écran, en pixels de la photo."""
+        if self.courbe:
+            l = (longueur(self.haut) + longueur(self.bas)) / 2
+        else:
+            c = self.coins
+            l = (np.linalg.norm(c[1] - c[0]) + np.linalg.norm(c[2] - c[3])) / 2
+        c = self.coins
+        h = (np.linalg.norm(c[3] - c[0]) + np.linalg.norm(c[2] - c[1])) / 2
+        return float(l), float(h)
+
+    def en_json(self) -> dict:
+        d = {"coins": self.coins.round(1).tolist()}
+        if self.courbe:
+            d["haut"] = self.haut.round(1).tolist()
+            d["bas"] = self.bas.round(1).tolist()
+        return d
+
+
+def longueur(ligne: np.ndarray) -> float:
+    return float(np.linalg.norm(np.diff(ligne, axis=0), axis=1).sum())
+
+
+def reechantillonner(ligne: np.ndarray, n: int) -> np.ndarray:
+    """n points répartis régulièrement le long d'une ligne brisée."""
+    seg = np.linalg.norm(np.diff(ligne, axis=0), axis=1)
+    cum = np.concatenate([[0], np.cumsum(seg)])
+    t = np.linspace(0, cum[-1], n)
+    return np.stack([np.interp(t, cum, ligne[:, 0]), np.interp(t, cum, ligne[:, 1])], axis=1).astype(np.float32)
+
+
+def detecter_bords_courbes(img: np.ndarray, coins: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    """Suit les bords haut et bas d'un écran incurvé entre les 4 coins."""
+    gris = cv2.GaussianBlur(cv2.cvtColor(img, cv2.COLOR_BGR2GRAY).astype(np.float32), (5, 5), 0)
+    hg, hd, bd, bg = coins
+    hauteur = (np.linalg.norm(bg - hg) + np.linalg.norm(bd - hd)) / 2
+    fenetre = int(max(20, 0.12 * hauteur))
+
+    def suivre(a: np.ndarray, b: np.ndarray, sens: int) -> np.ndarray:
+        xs = np.linspace(a[0], b[0], 80)[2:-2]
+        pts = []
+        for x in xs:
+            y0 = a[1] + (b[1] - a[1]) * (x - a[0]) / (b[0] - a[0])
+            ya, yb = int(max(0, y0 - fenetre)), int(min(gris.shape[0] - 1, y0 + fenetre))
+            col = gris[ya:yb, int(round(x))]
+            d = np.diff(col) * sens  # haut : sombre → clair ; bas : clair → sombre
+            if len(d) and d.max() > 8:
+                pts.append((x, ya + int(np.argmax(d)) + 1))
+        pts = np.array(pts, np.float64) if pts else np.zeros((0, 2))
+        # Les coins comptent beaucoup : ils sont sûrs.
+        ancre = np.array([a, b] * 6, np.float64)
+        garde = np.ones(len(pts), bool)
+        for _ in range(6):
+            tous = np.vstack([pts[garde], ancre])
+            poly = np.polyfit(tous[:, 0], tous[:, 1], 3)
+            ecart = np.abs(np.polyval(poly, pts[:, 0]) - pts[:, 1]) if len(pts) else np.zeros(0)
+            nouveau = ecart < max(3.0, 2.5 * np.median(ecart[garde]) if garde.any() else 3.0)
+            if (nouveau == garde).all():
+                break
+            garde = nouveau
+        xs = np.linspace(a[0], b[0], 32)
+        return np.stack([xs, np.polyval(poly, xs)], axis=1).astype(np.float32)
+
+    return suivre(hg, hd, 1), suivre(bg, bd, -1)
+
+
 def fichier_coins(photo: Path) -> Path:
     return photo.with_suffix(".ecran.json")
 
 
-def charger_coins(photo: Path, coins: str | None) -> np.ndarray:
+def charger_ecran(photo: Path, coins: str | None) -> Ecran:
     if coins:
-        return lire_coins(coins)
+        return Ecran(lire_coins(coins))
     f = fichier_coins(photo)
     if f.exists():
-        return ordonner_coins(np.array(json.loads(f.read_text())["coins"]))
+        d = json.loads(f.read_text())
+        return Ecran(np.array(d["coins"]), d.get("haut"), d.get("bas"))
     img = cv2.imread(str(photo))
     pts = detecter_ecran(img)
     if pts is None:
@@ -129,7 +217,7 @@ def charger_coins(photo: Path, coins: str | None) -> np.ndarray:
             "Écran introuvable sur la photo. Lance « ecran » avec --coins, "
             "ou reprends la photo avec l'écran allumé en blanc et bien de face."
         )
-    return pts
+    return Ecran(pts)
 
 
 def cmd_ecran(args) -> None:
@@ -143,20 +231,23 @@ def cmd_ecran(args) -> None:
             "Je n'ai pas trouvé l'écran. Donne les coins à la main avec --coins "
             "\"x,y x,y x,y x,y\" (ouvre la photo dans Aperçu pour lire les pixels)."
         )
-    fichier_coins(photo).write_text(json.dumps({"coins": pts.round(1).tolist()}, indent=2))
+    ecran = Ecran(pts)
+    if args.courbe:
+        ecran = Ecran(pts, *detecter_bords_courbes(img, ecran.coins))
+    fichier_coins(photo).write_text(json.dumps(ecran.en_json(), indent=1))
     verif = img.copy()
-    cv2.polylines(verif, [pts.astype(np.int32)], True, (0, 0, 255), max(2, img.shape[1] // 400))
-    for i, (x, y) in enumerate(pts):
-        cv2.circle(verif, (int(x), int(y)), max(6, img.shape[1] // 150), (0, 0, 255), -1)
+    ep = max(2, img.shape[1] // 600)
+    cv2.polylines(verif, [ecran.contour().astype(np.int32)], True, (0, 0, 255), ep)
+    for i, (x, y) in enumerate(ecran.coins):
+        cv2.circle(verif, (int(x), int(y)), max(5, img.shape[1] // 200), (0, 0, 255), -1)
         cv2.putText(verif, "HG HD BD BG".split()[i], (int(x) + 12, int(y) - 12),
                     cv2.FONT_HERSHEY_SIMPLEX, img.shape[1] / 1400, (0, 0, 255), 2)
     sortie = photo.with_name(photo.stem + "-verif.jpg")
     cv2.imwrite(str(sortie), verif)
-    l = np.linalg.norm(pts[1] - pts[0])
-    h = np.linalg.norm(pts[3] - pts[0])
-    print(f"Coins enregistrés dans {fichier_coins(photo)}")
+    l, h = ecran.taille()
+    print(f"Écran enregistré dans {fichier_coins(photo)}" + (" (bords courbes)" if ecran.courbe else ""))
     print(f"Vérifie le cadre rouge : {sortie}")
-    print(f"Format de l'écran ≈ {l / h:.2f} (16:10 = 1,60 ; 16:9 = 1,78)")
+    print(f"Format de l'écran ≈ {l / h:.2f} (16:10 = 1,60 ; 16:9 = 1,78 ; 21:9 ≈ 2,37)")
 
 
 # ---------------------------------------------------------------------------
@@ -270,18 +361,21 @@ def enregistrer(url, sortie, largeur=1440, hauteur=900, duree=6.0, pause_debut=1
     asyncio.run(_enregistrer(url, Path(sortie), largeur, hauteur, duree, pause_debut, pause_fin, cacher))
 
 
-def taille_ecran(pts: np.ndarray, largeur: int = 1440) -> tuple[int, int]:
+def taille_ecran(ecran: Ecran, largeur: int | None = None) -> tuple[int, int]:
     """Taille de fenêtre à filmer pour coller au format de l'écran de la photo."""
-    l = (np.linalg.norm(pts[1] - pts[0]) + np.linalg.norm(pts[2] - pts[3])) / 2
-    h = (np.linalg.norm(pts[3] - pts[0]) + np.linalg.norm(pts[2] - pts[1])) / 2
-    hauteur = int(round(largeur * h / l / 2) * 2)
+    l, h = ecran.taille()
+    ratio = l / h
+    if largeur is None:
+        # Écran ultra-large : fenêtre plus large pour garder une hauteur lisible.
+        largeur = 1440 if ratio < 2 else 1720
+    hauteur = int(round(largeur / ratio / 2) * 2)
     return largeur, max(600, min(hauteur, 1200))
 
 
 def cmd_enregistrer(args) -> None:
-    largeur, hauteur = args.largeur, args.hauteur
+    largeur, hauteur = args.largeur or 1440, args.hauteur
     if args.photo and not args.hauteur_forcee:
-        largeur, hauteur = taille_ecran(charger_coins(Path(args.photo), args.coins), args.largeur)
+        largeur, hauteur = taille_ecran(charger_ecran(Path(args.photo), args.coins), args.largeur)
     enregistrer(args.url, args.sortie, largeur, hauteur, args.duree, cacher=args.cacher)
 
 
@@ -352,14 +446,19 @@ def coller(fond: np.ndarray, calque: Image.Image, cx: float, cy: float, echelle:
 class Scene:
     """La photo du PC cadrée en vertical, prête à recevoir une image d'écran."""
 
-    def __init__(self, photo: np.ndarray, coins: np.ndarray, reflet: float):
-        self.coins = coins
+    def __init__(self, photo: np.ndarray, ecran: Ecran, reflet: float, luminosite: float = 1.0):
+        self.ecran = ecran
+        self.coins = ecran.coins
         self.reflet = reflet
+        self.luminosite = luminosite
         ph, pw = photo.shape[:2]
-        centre = coins.mean(axis=0)
-        larg_ecran = max(coins[:, 0]) - min(coins[:, 0])
-        # L'écran occupe ~84 % de la largeur du reel (88 % en fin de zoom).
-        self.echelle = (0.84 * LARGEUR) / larg_ecran
+        contour = ecran.contour()
+        centre = (contour.min(axis=0) + contour.max(axis=0)) / 2
+        larg_ecran = contour[:, 0].max() - contour[:, 0].min()
+        # L'écran occupe ~84 % de la largeur du reel (94 % pour un écran ultra-large),
+        # un peu plus en fin de zoom.
+        l, h = ecran.taille()
+        self.echelle = ((0.94 if l / h > 2 else 0.84) * LARGEUR) / larg_ecran
         self.centre_cible = np.array([LARGEUR / 2, HAUTEUR * 0.52])
         self.centre_ecran = centre
 
@@ -380,6 +479,54 @@ class Scene:
         bord = int(min(pw, ph) * 0.06)
         masque[bord:-bord, bord:-bord] = 1.0
         self.masque_photo = cv2.GaussianBlur(masque, (0, 0), bord / 2)
+        self.maille = self._preparer_maillage() if ecran.courbe else None
+
+    def _preparer_maillage(self, n: int = 48):
+        """Écran incurvé : table de correspondance pixel de la photo → point de l'écran (u, v)."""
+        ph, pw = self.photo.shape[:2]
+        haut = reechantillonner(self.ecran.haut, n + 1)
+        bas = reechantillonner(self.ecran.bas, n + 1)
+        contour = self.ecran.contour()
+        x0, y0 = np.floor(contour.min(axis=0)).astype(int) - 2
+        x1, y1 = np.ceil(contour.max(axis=0)).astype(int) + 3
+        x0, y0, x1, y1 = max(0, x0), max(0, y0), min(pw, x1), min(ph, y1)
+        bw, bh = x1 - x0, y1 - y0
+        mu = np.full((bh, bw), -1, np.float32)
+        mv = np.full((bh, bw), -1, np.float32)
+        decal = np.array([x0, y0], np.float32)
+        for i in range(n):
+            quad = (np.array([haut[i], haut[i + 1], bas[i + 1], bas[i]]) - decal).astype(np.float32)
+            rect = np.array([[i / n, 0], [(i + 1) / n, 0], [(i + 1) / n, 1], [i / n, 1]], np.float32)
+            H = cv2.getPerspectiveTransform(quad, rect)
+            m = np.zeros((bh, bw), np.uint8)
+            q = np.round(quad * 16).astype(np.int32)
+            cv2.fillPoly(m, [q], 1, shift=4)
+            cv2.polylines(m, [q], True, 1, thickness=3, shift=4)
+            ys, xs = np.where((m > 0) & (mu < 0))
+            if not len(xs):
+                continue
+            uv = cv2.perspectiveTransform(np.stack([xs, ys], 1).astype(np.float32).reshape(-1, 1, 2), H).reshape(-1, 2)
+            mu[ys, xs], mv[ys, xs] = uv[:, 0], uv[:, 1]
+        mu, mv = np.clip(mu, 0, 1), np.clip(mv, 0, 1)
+        # Masque anti-crénelé (rendu 4 fois plus grand puis réduit).
+        s = 4
+        grand = np.zeros((bh * s, bw * s), np.uint8)
+        cv2.fillPoly(grand, [np.round((contour - decal) * s * 16).astype(np.int32)], 255, shift=4)
+        masque = cv2.resize(grand, (bw, bh), interpolation=cv2.INTER_AREA).astype(np.float32)[..., None] / 255.0
+        larg, haut_px = self.ecran.taille()
+        return x0, y0, mu, mv, masque, (int(larg * 1.2), int(haut_px * 1.2))
+
+    def _photo_avec_ecran(self, ecran: np.ndarray) -> np.ndarray:
+        x0, y0, mu, mv, masque, taille = self.maille
+        petit = cv2.resize(ecran, taille, interpolation=cv2.INTER_AREA)
+        h, w = petit.shape[:2]
+        zone = cv2.remap(petit, mu * (w - 1), mv * (h - 1), cv2.INTER_LINEAR).astype(np.float32)
+        photo = self.photo.copy()
+        bh, bw = mu.shape
+        orig = photo[y0:y0 + bh, x0:x0 + bw].astype(np.float32)
+        zone = zone * self.luminosite * (1 - self.reflet) + orig * self.reflet
+        photo[y0:y0 + bh, x0:x0 + bw] = np.clip(orig * (1 - masque) + zone * masque, 0, 255).astype(np.uint8)
+        return photo
 
     def matrice(self, zoom: float) -> np.ndarray:
         e = self.echelle * zoom
@@ -387,8 +534,15 @@ class Scene:
         return np.array([[e, 0, tx], [0, e, ty]], np.float32)
 
     def rendre(self, ecran: np.ndarray, zoom: float) -> np.ndarray:
-        ph, pw = self.photo.shape[:2]
-        # 1. Incrustation de l'écran dans la photo, à la taille de la photo.
+        if self.maille is not None:
+            M = self.matrice(zoom)
+            interp = cv2.INTER_AREA if self.echelle * zoom < 1 else cv2.INTER_LINEAR
+            photo_reel = cv2.warpAffine(self._photo_avec_ecran(ecran), M, (LARGEUR, HAUTEUR), flags=interp)
+            masque_photo = cv2.warpAffine(self.masque_photo, M, (LARGEUR, HAUTEUR))[..., None]
+            img = self.fond.astype(np.float32) * (1 - masque_photo) + photo_reel.astype(np.float32) * masque_photo
+            return np.clip(img, 0, 255).astype(np.uint8)
+
+        # Écran plat : on projette directement dans le cadre du reel.
         eh, ew = ecran.shape[:2]
         src = np.array([[0, 0], [ew, 0], [ew, eh], [0, eh]], np.float32)
         H = cv2.getPerspectiveTransform(src, self.coins)
@@ -408,7 +562,8 @@ class Scene:
         img = self.fond.astype(np.float32)
         img = img * (1 - masque_photo) + photo_reel.astype(np.float32) * masque_photo
         # Léger reflet : on garde un peu de la vitre d'origine par-dessus le site.
-        ecran_f = ecran_reel.astype(np.float32) * (1 - self.reflet) + photo_reel.astype(np.float32) * self.reflet
+        ecran_f = (ecran_reel.astype(np.float32) * self.luminosite * (1 - self.reflet)
+                   + photo_reel.astype(np.float32) * self.reflet)
         img = img * (1 - masque_ecran) + ecran_f * masque_ecran
         return np.clip(img, 0, 255).astype(np.uint8)
 
@@ -428,13 +583,25 @@ def ajuster(images: list[np.ndarray], taille: tuple[int, int]) -> list[np.ndarra
     return out
 
 
+def reflet_auto(photo: np.ndarray, ecran: Ecran) -> float:
+    """Garde un léger reflet seulement si l'écran était blanc sur la photo."""
+    masque = np.zeros(photo.shape[:2], np.uint8)
+    cv2.fillPoly(masque, [ecran.contour().astype(np.int32)], 255)
+    gris = cv2.cvtColor(photo, cv2.COLOR_BGR2GRAY)[masque > 0]
+    return 0.06 if gris.mean() > 190 and gris.std() < 30 else 0.0
+
+
 def monter(photo_chemin: Path, avant: Path, apres: Path, sortie: Path, coins_txt: str | None,
-           nom: str | None, fin: str | None, reflet: float, max_avant: float, max_apres: float) -> None:
+           nom: str | None, fin: str | None, reflet: float | None, max_avant: float, max_apres: float,
+           luminosite: float = 1.0) -> None:
     photo = cv2.imread(str(photo_chemin))
     if photo is None:
         raise SystemExit(f"Photo illisible : {photo_chemin}")
-    coins = charger_coins(photo_chemin, coins_txt)
-    scene = Scene(photo, coins, reflet)
+    ecran = charger_ecran(photo_chemin, coins_txt)
+    if reflet is None:
+        reflet = reflet_auto(photo, ecran)
+    scene = Scene(photo, ecran, reflet, luminosite)
+    contour = ecran.contour()
 
     v_avant = lire_video(avant)[: int(max_avant * IPS)]
     v_apres = lire_video(apres)[: int(max_apres * IPS)]
@@ -452,7 +619,7 @@ def monter(photo_chemin: Path, avant: Path, apres: Path, sortie: Path, coins_txt
     n_av, n_ap = len(v_avant), len(v_apres)
     total = n_av + trans + n_ap + tenue_fin
 
-    y_label = HAUTEUR * 0.52 - (scene.echelle * (max(coins[:, 1]) - min(coins[:, 1]))) / 2 - 150
+    y_label = HAUTEUR * 0.52 - (scene.echelle * (contour[:, 1].max() - contour[:, 1].min())) / 2 - 150
     y_label = max(220, y_label)
     y_nom = y_label - 120
     y_bas = HAUTEUR - 170
@@ -527,19 +694,18 @@ def monter(photo_chemin: Path, avant: Path, apres: Path, sortie: Path, coins_txt
 
 def cmd_monter(args) -> None:
     monter(Path(args.photo), Path(args.avant), Path(args.apres), Path(args.sortie), args.coins,
-           args.nom, args.fin, args.reflet, args.max_avant, args.max_apres)
+           args.nom, args.fin, args.reflet, args.max_avant, args.max_apres, args.luminosite)
 
 
 def cmd_tout(args) -> None:
     photo = Path(args.photo)
-    coins = charger_coins(photo, args.coins)
-    largeur, hauteur = taille_ecran(coins, args.largeur)
+    largeur, hauteur = taille_ecran(charger_ecran(photo, args.coins), args.largeur)
     with tempfile.TemporaryDirectory() as tmp:
         av, ap = Path(tmp) / "avant.mp4", Path(tmp) / "apres.mp4"
         enregistrer(args.avant, av, largeur, hauteur, args.duree_avant, cacher=args.cacher)
         enregistrer(args.apres, ap, largeur, hauteur, args.duree_apres)
         monter(photo, av, ap, Path(args.sortie), args.coins, args.nom, args.fin, args.reflet,
-               args.max_avant, args.max_apres)
+               args.max_avant, args.max_apres, args.luminosite)
         if args.garder:
             dossier = Path(args.sortie).with_suffix("")
             dossier.mkdir(parents=True, exist_ok=True)
@@ -557,13 +723,14 @@ def main() -> None:
     e = sp.add_parser("ecran", help="Repère les coins de l'écran sur la photo")
     e.add_argument("--photo", required=True)
     e.add_argument("--coins", help="4 points \"x,y x,y x,y x,y\" si la détection automatique échoue")
+    e.add_argument("--courbe", action="store_true", help="écran incurvé : suit les bords haut et bas")
     e.set_defaults(f=cmd_ecran)
 
     r = sp.add_parser("enregistrer", help="Filme le défilement d'une page")
     r.add_argument("--url", required=True)
     r.add_argument("--sortie", required=True)
     r.add_argument("--duree", type=float, default=6.0, help="durée du défilement en secondes")
-    r.add_argument("--largeur", type=int, default=1440)
+    r.add_argument("--largeur", type=int, help="largeur de la fenêtre filmée (auto selon l'écran)")
     r.add_argument("--hauteur", type=int, default=900)
     r.add_argument("--photo", help="adapte le format de la fenêtre à l'écran de cette photo")
     r.add_argument("--coins")
@@ -577,7 +744,8 @@ def main() -> None:
         q.add_argument("--coins")
         q.add_argument("--nom", help="nom du resto affiché en haut")
         q.add_argument("--fin", help="texte de fin, ex. \"Votre site en 7 jours\"")
-        q.add_argument("--reflet", type=float, default=0.06, help="part de la vitre d'origine (0 à 0,2)")
+        q.add_argument("--reflet", type=float, help="part de la vitre d'origine gardée (auto : 0,06 si écran blanc, sinon 0)")
+        q.add_argument("--luminosite", type=float, default=1.0, help="luminosité du site à l'écran (0,9 pour une pièce sombre)")
         q.add_argument("--max-avant", type=float, default=6.0)
         q.add_argument("--max-apres", type=float, default=10.0)
 
@@ -592,7 +760,7 @@ def main() -> None:
     t.add_argument("--apres", required=True, help="adresse du nouveau site")
     t.add_argument("--duree-avant", type=float, default=4.5)
     t.add_argument("--duree-apres", type=float, default=7.5)
-    t.add_argument("--largeur", type=int, default=1440)
+    t.add_argument("--largeur", type=int, help="largeur de la fenêtre filmée (auto selon l'écran)")
     t.add_argument("--cacher")
     t.add_argument("--garder", action="store_true", help="garde aussi les deux vidéos d'écran")
     options_montage(t)
