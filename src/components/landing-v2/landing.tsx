@@ -148,6 +148,141 @@ const Arrow = () => (
     <path d="M9 5l7 7-7 7" />
   </svg>
 );
+/** Distance de défilement à partir de laquelle la barre passe en pilule flottante. */
+const STUCK_AT = 8;
+
+/**
+ * Barre de navigation collante : toujours visible, pour aller aux exemples, au fonctionnement, au tarif
+ * ou aux questions sans remonter la page.
+ * - En haut de page : posée sur le fond blanc, comme le reste du cadre.
+ * - Dès qu'on défile : pilule blanche flottante (flou, liseré, ombre bleutée) + bouton « Je veux mon site ».
+ * - Le lien de la section affichée est surligné par une pastille qui glisse d'un lien à l'autre.
+ * - Mobile / tablette : bouton menu qui déplie les liens dans un panneau sous la pilule.
+ */
+function SiteNav({ nav }: { nav: readonly NavLink[] }) {
+  const [stuck, setStuck] = useState(false);
+  const [open, setOpen] = useState(false);
+  const [active, setActive] = useState<string | null>(null);
+  const linksRef = useRef<HTMLDivElement>(null);
+  const navKey = nav.map((n) => n.href).join(" ");
+
+  // Pilule flottante dès qu'on a quitté le haut de page
+  useEffect(() => {
+    let raf = 0;
+    const read = () => {
+      raf = 0;
+      setStuck(window.scrollY > STUCK_AT);
+    };
+    const onScroll = () => {
+      if (!raf) raf = requestAnimationFrame(read);
+    };
+    read();
+    addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      removeEventListener("scroll", onScroll);
+      cancelAnimationFrame(raf);
+    };
+  }, []);
+
+  // Section en cours : celle qui traverse la bande située vers le tiers haut de l'écran
+  useEffect(() => {
+    const targets = navKey
+      .split(" ")
+      .map((h) => document.querySelector<HTMLElement>(h))
+      .filter((el): el is HTMLElement => el !== null);
+    if (targets.length === 0) return;
+    const seen = new Map<Element, boolean>();
+    const io = new IntersectionObserver(
+      (entries) => {
+        for (const e of entries) seen.set(e.target, e.isIntersecting);
+        const hit = targets.find((t) => seen.get(t));
+        setActive(hit ? `#${hit.id}` : null);
+      },
+      { rootMargin: "-30% 0px -60% 0px" },
+    );
+    targets.forEach((t) => io.observe(t));
+    return () => io.disconnect();
+  }, [navKey]);
+
+  // Pastille glissante sous le lien actif
+  useEffect(() => {
+    const box = linksRef.current;
+    if (!box) return;
+    const place = () => {
+      const a = active ? box.querySelector<HTMLElement>(`a[href="${active}"]`) : null;
+      box.style.setProperty("--ix", `${a ? a.offsetLeft : 0}px`);
+      box.style.setProperty("--iw", `${a ? a.offsetWidth : 0}px`);
+      box.classList.toggle("has-active", !!a);
+    };
+    place();
+    const ro = new ResizeObserver(place);
+    ro.observe(box);
+    return () => ro.disconnect();
+  }, [active, stuck]);
+
+  // Menu mobile : se ferme avec Échap, et tout seul si l'écran repasse en grand
+  useEffect(() => {
+    if (!open) return;
+    const wide = matchMedia("(min-width: 961px)");
+    const close = () => setOpen(false);
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && close();
+    const onWide = () => wide.matches && close();
+    document.addEventListener("keydown", onKey);
+    wide.addEventListener("change", onWide);
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      wide.removeEventListener("change", onWide);
+    };
+  }, [open]);
+
+  return (
+    <div className={`navbar${stuck ? " stuck" : ""}${open ? " open" : ""}`}>
+      <nav className="nav" aria-label="Navigation principale">
+        <a className="logo" href="#top" aria-label={site.name} onClick={() => setOpen(false)}>
+          <Logo />
+        </a>
+        <div className="links" ref={linksRef}>
+          <span className="ind" aria-hidden="true" />
+          {nav.map((n) => (
+            <a key={n.href} href={n.href} className={active === n.href ? "on" : undefined} aria-current={active === n.href ? "true" : undefined}>
+              {n.label}
+            </a>
+          ))}
+        </div>
+        <div className="icons">
+          <AppLink to={site.links.signup} className="navcta">
+            {L.hero.cta} <Arrow />
+          </AppLink>
+          <AppLink to={site.links.login} aria-label={L.footer.account}>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="9.5" />
+              <circle cx="12" cy="10" r="3" />
+              <path d="M6.5 18.5c1.3-2.2 3.2-3.3 5.5-3.3s4.2 1.1 5.5 3.3" />
+            </svg>
+          </AppLink>
+          <button type="button" className="burger" aria-expanded={open} aria-controls="menu-mobile" aria-label={open ? "Fermer le menu" : "Ouvrir le menu"} onClick={() => setOpen(!open)}>
+            <span aria-hidden="true" />
+            <span aria-hidden="true" />
+          </button>
+        </div>
+      </nav>
+      <div className="menu" id="menu-mobile" inert={!open}>
+        <div className="menu-in">
+          {nav.map((n) => (
+            <a key={n.href} href={n.href} className={active === n.href ? "on" : undefined} onClick={() => setOpen(false)}>
+              {n.label}
+              <Arrow />
+            </a>
+          ))}
+          <AppLink to={site.links.signup} className="cta">
+            {L.hero.cta} <Arrow />
+          </AppLink>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export function Landing() {
   const skyRef = useRef<HTMLDivElement>(null);
   const bgRef = useRef<HTMLImageElement>(null);
@@ -162,10 +297,16 @@ export function Landing() {
   const [idx, setIdx] = useState(0);
   const [word, setWord] = useState<string>(EX[0].word);
   const [wordOut, setWordOut] = useState(false);
-  /** null = choix par défaut : défilement auto, sauf si l'utilisateur préfère réduire les animations. */
-  const [playChoice, setPlayChoice] = useState<boolean | null>(null);
+  /**
+   * Défilement auto des exemples (sans bouton pause) :
+   * - mis en attente tant que la souris ou le clavier est sur le hero (le visiteur regarde) ;
+   * - arrêté pour de bon dès que le visiteur choisit lui-même un exemple (pastille, flèche, clavier, balayage) ;
+   * - jamais lancé si le visiteur a demandé à réduire les animations.
+   */
+  const [stopped, setStopped] = useState(false);
+  const [held, setHeld] = useState(false);
   const reduced = useSyncExternalStore(subscribeReduce, () => matchMedia(REDUCE_QUERY).matches, () => false);
-  const playing = playChoice ?? !reduced;
+  const playing = !reduced && !stopped && !held;
   const [three, setThree] = useState(false);
   const [zoomed, setZoomed] = useState(false);
   const wordTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
@@ -177,7 +318,10 @@ export function Landing() {
   const go = useCallback((n: number, user = false) => {
     const next = ((n % EX.length) + EX.length) % EX.length;
     if (next === idxRef.current) return;
-    if (user) autoZoomRef.current = true;
+    if (user) {
+      autoZoomRef.current = true;
+      setStopped(true);
+    }
     idxRef.current = next;
     setIdx(next);
     sceneRef.current?.setVariant(EX[next].key, autoZoomRef.current);
@@ -224,7 +368,7 @@ export function Landing() {
       let zy: number;
       if (cw < 600) {
         // Mobile : flèches sous le téléphone (côte à côte) → toute la largeur pour le téléphone
-        const top = 64; // sous le bouton play
+        const top = 64; // sous la barre de navigation collante
         const below = 150; // flèches + bouton « Je veux mon site »
         zh = Math.min((cw * 0.74) / 0.483, ch - top - below);
         zy = top + zh / 2;
@@ -257,7 +401,7 @@ export function Landing() {
   // à réduire les animations. Les liens d'ancre (#comment, #tarif…) défilent aussi en douceur.
   useEffect(() => {
     if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const lenis = new Lenis({ autoRaf: true, anchors: { offset: -24 } });
+    const lenis = new Lenis({ autoRaf: true, anchors: true }); // arrêt sous la barre collante : scroll-padding-top (landing.css)
     return () => lenis.destroy();
   }, []);
 
@@ -342,31 +486,15 @@ export function Landing() {
 
   return (
     <div className="lp">
+      <SiteNav nav={NAV} />
       <div className="frame">
         <header className="hero" id="top">
-          <nav className="nav">
-            <a className="logo" href="#top" aria-label={site.name}>
-              <Logo />
-            </a>
-            <div className="links">
-              {NAV.map((n) => (
-                <a key={n.href} href={n.href}>
-                  {n.label}
-                </a>
-              ))}
-            </div>
-            <div className="icons">
-              <AppLink to={site.links.login} aria-label={L.footer.account}>
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
-                  <circle cx="12" cy="12" r="9.5" />
-                  <circle cx="12" cy="10" r="3" />
-                  <path d="M6.5 18.5c1.3-2.2 3.2-3.3 5.5-3.3s4.2 1.1 5.5 3.3" />
-                </svg>
-              </AppLink>
-            </div>
-          </nav>
-
-          <div className={`sky${three ? " three-on" : ""}${zoomed ? " zoom" : ""}`} ref={skyRef} aria-roledescription="carrousel" aria-label="Exemples de sites">
+          <div className={`sky${three ? " three-on" : ""}${zoomed ? " zoom" : ""}`} ref={skyRef} aria-roledescription="carrousel" aria-label="Exemples de sites"
+            onPointerEnter={(e) => e.pointerType === "mouse" && setHeld(true)}
+            onPointerLeave={(e) => e.pointerType === "mouse" && setHeld(false)}
+            onFocus={() => setHeld(true)}
+            onBlur={(e) => !e.currentTarget.contains(e.relatedTarget) && setHeld(false)}
+          >
             <picture>
               <source media={TALL_QUERY} srcSet={`${ASSETS}/hero-tall.jpg${V}`} />
               <img className="bg" ref={bgRef} src={`${ASSETS}/hero-wide.jpg${V}`} alt="" fetchPriority="high" />
@@ -422,23 +550,6 @@ export function Landing() {
                 </button>
               ))}
             </div>
-            <button
-              type="button"
-              className="play"
-              onClick={() => setPlayChoice(!playing)}
-              aria-label={playing ? "Mettre en pause le défilement" : "Lancer le défilement"}
-            >
-              {playing ? (
-                <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                  <rect x="6" y="5" width="4" height="14" rx="1" />
-                  <rect x="14" y="5" width="4" height="14" rx="1" />
-                </svg>
-              ) : (
-                <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                  <path d="M8 5l11 7-11 7z" />
-                </svg>
-              )}
-            </button>
           </div>
         </header>
       </div>
