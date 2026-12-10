@@ -49,3 +49,6 @@ next-env.d.ts
 
 # secrets locaux de Wrangler
 .dev.vars
+
+# reels générés par scripts/reels
+/reels/
