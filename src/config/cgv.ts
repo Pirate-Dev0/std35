@@ -158,15 +158,8 @@ export const cgv = {
       ],
     },
     {
-      id: "mediation",
-      title: "Article 16 — Médiation (clients particuliers)",
-      blocks: [
-        "En cas de litige, le Client particulier contacte d'abord STD35 à contact@std35.com. À défaut d'accord, il peut saisir gratuitement le médiateur de la consommation : [[nom, adresse et site du médiateur]].",
-      ],
-    },
-    {
       id: "droit",
-      title: "Article 17 — Droit applicable et litiges",
+      title: "Article 16 — Droit applicable et litiges",
       blocks: [
         "Les présentes CGV sont soumises au droit français. Pour les clients professionnels, tout litige relève des tribunaux du ressort du siège de STD35. Les clients particuliers peuvent saisir la juridiction de leur domicile ou celle du lieu de leur choix prévue par la loi.",
       ],
