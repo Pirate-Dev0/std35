@@ -1,0 +1,291 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Braise — pizzeria au feu de bois (concept)</title>
+<style>
+@font-face{font-family:"Serif";src:url(../polices/InstrumentSerif-Regular.ttf)}
+@font-face{font-family:"Serif";font-style:italic;src:url(../polices/InstrumentSerif-Italic.ttf)}
+@font-face{font-family:"Sans";src:url(../polices/InstrumentSans.ttf);font-weight:400 700}
+:root{
+  --creme:#F4EEE3;--creme-2:#EAE1D1;--foret:#1E3A2B;--foret-2:#16291F;
+  --tomate:#C63F27;--croute:#D9A15A;--encre:#1B1A17;
+  --entree:cubic-bezier(.16,1,.3,1);
+}
+*{box-sizing:border-box;margin:0}
+html{background:var(--creme);color:var(--encre);font-family:"Sans",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+body{overflow-x:hidden}
+::-webkit-scrollbar{display:none}
+
+nav{position:fixed;inset:0 0 auto 0;z-index:20;display:flex;align-items:center;justify-content:space-between;padding:26px 56px;transition:color .4s}
+nav .logo{font-family:"Serif";font-size:34px;letter-spacing:-.01em}
+nav ul{display:flex;gap:34px;list-style:none;padding:0;font-size:15px;font-weight:500}
+nav .cta{font-size:15px;font-weight:600;padding:13px 24px;border-radius:999px;background:var(--foret);color:var(--creme);transition:background .4s,color .4s}
+body.sombre nav{color:var(--creme)}
+body.sombre nav .cta{background:var(--creme);color:var(--foret)}
+
+/* Hero */
+.hero{height:100vh;display:grid;grid-template-columns:1.1fr .9fr;align-items:center;padding:0 56px;position:relative}
+.hero h1{font-family:"Serif";font-weight:400;font-size:clamp(64px,8.6vw,150px);line-height:.92;letter-spacing:-.025em}
+.hero h1 span{display:block;overflow:hidden;padding-bottom:.06em}
+.hero h1 span b{display:block;font-weight:400;animation:monte 1.15s var(--entree) both}
+.hero h1 span:nth-child(2) b{animation-delay:.09s;font-style:italic;color:var(--tomate)}
+.hero h1 span:nth-child(3) b{animation-delay:.18s}
+.hero p{margin-top:34px;font-size:19px;line-height:1.55;max-width:34ch;color:#4a463f;animation:apparait .9s .45s var(--entree) both}
+.hero .boutons{margin-top:34px;display:flex;gap:14px;animation:apparait .9s .55s var(--entree) both}
+.btn{display:inline-flex;align-items:center;gap:10px;padding:16px 26px;border-radius:999px;font-weight:600;font-size:16px;text-decoration:none}
+.btn.plein{background:var(--tomate);color:#fff}
+.btn.vide{border:1.5px solid var(--encre);color:var(--encre)}
+.hero .tige{width:100%;height:auto;animation:tombe 1.4s .1s var(--entree) both}
+.hero .tige .fruit{transform-origin:330px 330px;animation:balance 5s ease-in-out infinite}
+@keyframes monte{from{transform:translateY(110%)}}
+@keyframes apparait{from{opacity:0;transform:translateY(16px)}}
+@keyframes tombe{from{opacity:0;transform:translateY(-40px) rotate(-6deg)}}
+@keyframes balance{50%{transform:rotate(3deg)}}
+.defile{position:absolute;left:56px;bottom:34px;font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:#7b766c}
+
+/* Scène racontée au défilement */
+.recit{height:460vh;position:relative}
+.scene{position:sticky;top:0;height:100vh;overflow:hidden}
+.scene svg{position:absolute;inset:0;width:100%;height:100%}
+.titres{position:absolute;left:56px;top:50%;transform:translateY(-50%);width:36vw;z-index:2}
+.titres h2{position:absolute;top:0;left:0;transform:translateY(-50%);font-family:"Serif";font-weight:400;font-size:clamp(48px,5.6vw,96px);line-height:.95;letter-spacing:-.02em;opacity:0}
+.titres h2 i{color:var(--tomate)}
+.titres h2.clair{color:var(--creme)}
+.titres h2.clair i{color:var(--croute)}
+.numero{position:absolute;left:56px;bottom:40px;font-size:14px;letter-spacing:.14em;text-transform:uppercase;z-index:2}
+.points{position:absolute;left:30px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:10px;z-index:2}
+.points i{width:6px;height:6px;border-radius:50%;background:currentColor;opacity:.25;transition:opacity .3s}
+.points i.on{opacity:1}
+.badge{position:absolute;right:64px;bottom:56px;width:150px;height:150px;z-index:2;opacity:0}
+.badge svg{position:static;animation:tourne 12s linear infinite}
+.badge .fleche{position:absolute;inset:0;display:grid;place-items:center;font-size:30px;color:var(--creme)}
+@keyframes tourne{to{transform:rotate(360deg)}}
+.infos{position:absolute;left:56px;bottom:40px;display:flex;gap:40px;color:var(--creme);z-index:2;opacity:0;font-size:14px}
+.infos b{display:block;font-family:"Serif";font-weight:400;font-size:34px}
+
+/* Carte */
+.carte{background:var(--foret);color:var(--creme);padding:140px 56px 120px;display:grid;grid-template-columns:.8fr 1.2fr;gap:6vw}
+.carte h2{font-family:"Serif";font-weight:400;font-size:clamp(56px,6vw,104px);line-height:.95}
+.carte h2 i{color:var(--croute)}
+.ligne{display:grid;grid-template-columns:1fr auto;padding:26px 0;border-bottom:1px solid #f4eee32e}
+.ligne h3{font-family:"Serif";font-weight:400;font-size:38px}
+.ligne p{font-size:15px;opacity:.7;margin-top:4px}
+.ligne span{font-family:"Serif";font-size:34px;color:var(--croute)}
+.r{opacity:0;transform:translateY(30px);transition:opacity .8s var(--entree),transform .8s var(--entree)}
+.r.vu{opacity:1;transform:none}
+footer{background:var(--foret-2);color:var(--creme);padding:90px 56px;display:flex;justify-content:space-between;align-items:end}
+footer p{font-family:"Serif";font-size:clamp(48px,6vw,110px);line-height:.92}
+footer p i{color:var(--croute)}
+footer small{opacity:.6;font-size:14px}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<nav>
+  <div class="logo">Braise.</div>
+  <ul><li>La carte</li><li>Le four</li><li>Nous trouver</li></ul>
+  <a class="cta" href="#">Réserver</a>
+</nav>
+
+<section class="hero">
+  <div>
+    <h1><span><b>Le feu,</b></span><span><b>la pâte,</b></span><span><b>rien d'autre.</b></span></h1>
+    <p>Une pâte qui repose quarante-huit heures, des tomates mûres et un four à 450 °C. Sur place ou à emporter.</p>
+    <div class="boutons"><a class="btn plein" href="#">Voir la carte →</a><a class="btn vide" href="#">Réserver</a></div>
+  </div>
+  <svg class="tige" viewBox="0 0 600 640" aria-hidden="true">
+    <defs>
+      <radialGradient id="gt" cx="38%" cy="34%" r="70%"><stop offset="0" stop-color="#F07152"/><stop offset=".55" stop-color="#CC3F26"/><stop offset="1" stop-color="#8E2414"/></radialGradient>
+      <radialGradient id="gt2" cx="40%" cy="35%" r="70%"><stop offset="0" stop-color="#F4895F"/><stop offset=".6" stop-color="#D2482C"/><stop offset="1" stop-color="#972A18"/></radialGradient>
+    </defs>
+    <path d="M300 0 C 300 90, 330 150, 330 250" stroke="#2F5A3C" stroke-width="12" fill="none" stroke-linecap="round"/>
+    <path d="M318 140 C 380 120, 430 150, 470 200" stroke="#2F5A3C" stroke-width="9" fill="none" stroke-linecap="round"/>
+    <path d="M320 90 C 250 70, 200 110, 170 160" stroke="#2F5A3C" stroke-width="9" fill="none" stroke-linecap="round"/>
+    <path d="M470 200 c 40 -10 70 20 60 60 c -40 5 -70 -20 -60 -60z" fill="#3E7148"/>
+    <path d="M170 160 c -40 -5 -70 30 -55 65 c 40 0 65 -30 55 -65z" fill="#3E7148"/>
+    <g class="fruit">
+      <circle cx="330" cy="370" r="125" fill="url(#gt)"/>
+      <ellipse cx="290" cy="320" rx="34" ry="20" fill="#fff" opacity=".28" transform="rotate(-30 290 320)"/>
+      <path d="M330 250 l 18 26 l 30 -6 l -22 22 l 12 28 l -28 -16 l -24 20 l 4 -30 l -28 -12 l 30 -6z" fill="#3E7148"/>
+    </g>
+    <g class="fruit" style="animation-delay:-2s">
+      <circle cx="470" cy="300" r="62" fill="url(#gt2)"/>
+      <path d="M470 240 l 10 14 l 17 -3 l -12 12 l 7 15 l -16 -9 l -13 11 l 2 -17 l -15 -7 l 17 -3z" fill="#3E7148"/>
+    </g>
+  </svg>
+  <div class="defile">Faites défiler</div>
+</section>
+
+<section class="recit" id="recit">
+  <div class="scene">
+    <svg id="svg" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+      <defs>
+        <radialGradient id="tomate" cx="38%" cy="34%" r="70%"><stop offset="0" stop-color="#F07152"/><stop offset=".55" stop-color="#CC3F26"/><stop offset="1" stop-color="#8E2414"/></radialGradient>
+        <radialGradient id="pate" cx="50%" cy="45%" r="55%"><stop offset="0" stop-color="#F3E3C3"/><stop offset=".8" stop-color="#E9CF9F"/><stop offset="1" stop-color="#D7AE6C"/></radialGradient>
+        <radialGradient id="cuite" cx="50%" cy="45%" r="55%"><stop offset="0" stop-color="#E9C27F"/><stop offset=".82" stop-color="#C98B3E"/><stop offset="1" stop-color="#8A5422"/></radialGradient>
+        <radialGradient id="sauce" cx="45%" cy="40%" r="60%"><stop offset="0" stop-color="#D9502F"/><stop offset="1" stop-color="#A8301C"/></radialGradient>
+        <radialGradient id="feu" cx="50%" cy="70%" r="60%"><stop offset="0" stop-color="#FFD27A"/><stop offset=".45" stop-color="#F07A2E"/><stop offset="1" stop-color="#4A1A0C"/></radialGradient>
+        <filter id="organique"><feTurbulence type="fractalNoise" baseFrequency=".018" numOctaves="2" seed="4"/><feDisplacementMap in="SourceGraphic" scale="26"/></filter>
+        <filter id="ombre" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="26" stdDeviation="26" flood-color="#2a1d10" flood-opacity=".28"/></filter>
+      </defs>
+      <rect id="fond" width="1440" height="900" fill="#F4EEE3"/>
+
+      <!-- Four -->
+      <g id="four" opacity="0">
+        <path d="M900 760 L900 560 C900 360 1360 360 1360 560 L1360 760 Z" fill="#1E3A2B"/>
+        <path d="M1010 760 L1010 640 C1010 560 1250 560 1250 640 L1250 760 Z" fill="url(#feu)" id="bouche"/>
+        <rect x="880" y="752" width="500" height="26" rx="6" fill="#16291F"/>
+        <rect x="1110" y="330" width="40" height="70" fill="#16291F"/>
+      </g>
+
+      <!-- Planche -->
+      <g id="planche" opacity="0" filter="url(#ombre)">
+        <rect x="550" y="300" width="580" height="420" rx="40" fill="#B9844F"/>
+        <rect x="1120" y="470" width="190" height="70" rx="35" fill="#B9844F"/>
+        <rect x="550" y="300" width="580" height="420" rx="40" fill="none" stroke="#9C6A3B" stroke-width="3"/>
+      </g>
+
+      <!-- Pizza -->
+      <g id="pizza" transform="translate(860 510)">
+        <g id="pizza-in" filter="url(#ombre)">
+          <circle id="disque" r="240" fill="url(#pate)"/>
+          <circle id="disque-cuit" r="240" fill="url(#cuite)" opacity="0"/>
+          <circle id="sauce-c" r="0" fill="url(#sauce)" filter="url(#organique)"/>
+          <g id="mozza"></g>
+          <g id="basilic-pose"></g>
+          <g id="brule" opacity="0">
+            <circle cx="-200" cy="-90" r="9" fill="#3b2412"/><circle cx="185" cy="110" r="11" fill="#3b2412"/>
+            <circle cx="40" cy="-228" r="8" fill="#3b2412"/><circle cx="-120" cy="190" r="10" fill="#3b2412"/>
+            <circle cx="215" cy="-60" r="7" fill="#3b2412"/><circle cx="-226" cy="60" r="7" fill="#3b2412"/>
+          </g>
+        </g>
+      </g>
+
+      <!-- Éclaboussures -->
+      <g id="gouttes"></g>
+      <!-- Tomate qui tombe -->
+      <g id="tomate-g">
+        <circle r="78" fill="url(#tomate)"/>
+        <ellipse cx="-28" cy="-34" rx="22" ry="12" fill="#fff" opacity=".3" transform="rotate(-30 -28 -34)"/>
+        <path d="M0 -78 l 12 18 l 22 -4 l -16 16 l 9 20 l -21 -12 l -17 14 l 3 -22 l -20 -9 l 22 -4z" fill="#3E7148"/>
+      </g>
+      <!-- Feuilles qui tombent -->
+      <g id="basilic-vol"></g>
+    </svg>
+
+    <div class="titres">
+      <h2 data-p="0"><span>Tout commence</span><br><i>par la tomate.</i></h2>
+      <h2 data-p="1">Puis tout<br><i>se rassemble.</i></h2>
+      <h2 data-p="2">Quatre-vingt-dix<br>secondes, <i>au feu.</i></h2>
+      <h2 data-p="3" class="clair">Diablement<br><i>bonne.</i></h2>
+    </div>
+    <div class="points" id="points"><i></i><i></i><i></i><i></i></div>
+    <div class="infos" id="infos"><div><b>48 h</b>de repos</div><div><b>450 °C</b>dans le four</div><div><b>90 s</b>de cuisson</div></div>
+    <div class="badge" id="badge">
+      <svg viewBox="0 0 150 150"><defs><path id="cercle" d="M75 75 m -58 0 a 58 58 0 1 1 116 0 a 58 58 0 1 1 -116 0"/></defs>
+        <text font-family="Sans" font-size="13.5" font-weight="600" letter-spacing="3.2" fill="#F4EEE3"><textPath href="#cercle">CHOISIR SA PIZZA • CHOISIR SA PIZZA •</textPath></text></svg>
+      <div class="fleche">↓</div>
+    </div>
+  </div>
+</section>
+
+<section class="carte">
+  <h2 class="r">La<br><i>carte.</i></h2>
+  <div>
+    <div class="ligne r"><div><h3>Margherita</h3><p>Tomate, fior di latte, basilic, huile d'olive</p></div><span>11 €</span></div>
+    <div class="ligne r"><div><h3>Diavola</h3><p>Tomate, mozzarella, salami piquant, miel</p></div><span>14 €</span></div>
+    <div class="ligne r"><div><h3>Bianca</h3><p>Crème, ricotta, champignons, thym</p></div><span>13 €</span></div>
+    <div class="ligne r"><div><h3>Ortolana</h3><p>Légumes grillés, burrata, pesto</p></div><span>15 €</span></div>
+  </div>
+</section>
+<footer><p>Le four est<br><i>déjà chaud.</i></p><small>Concept de démonstration</small></footer>
+
+<script>
+const NS="http://www.w3.org/2000/svg";
+const $=s=>document.querySelector(s);
+const clamp=(v,a=0,b=1)=>Math.min(b,Math.max(a,v));
+const seg=(p,a,b)=>clamp((p-a)/(b-a));
+const expo=t=>t>=1?1:1-Math.pow(2,-10*t);
+const inout=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;
+const ein=t=>t*t*t;
+const back=t=>{const c1=1.5,c3=c1+1;return 1+c3*Math.pow(t-1,3)+c1*Math.pow(t-1,2)};
+const mix=(a,b,t)=>a+(b-a)*t;
+const CX=860;
+const mixc=(a,b,t)=>{const h=x=>[1,3,5].map(i=>parseInt(x.slice(i,i+2),16));const A=h(a),B=h(b);return`rgb(${A.map((v,i)=>Math.round(mix(v,B[i],t))).join(",")})`};
+
+// Mozzarella et basilic générés une fois.
+const mozza=[[-110,-60,46],[90,-110,40],[130,60,48],[-40,110,44],[-150,70,36],[20,-10,38],[60,170,30],[-170,-130,28]];
+const feuilles=[[-60,-140,20],[150,-20,-35],[-130,20,60],[40,80,-10],[100,150,40],[-20,-60,80]];
+const gm=$("#mozza"),gb=$("#basilic-pose"),gv=$("#basilic-vol"),gg=$("#gouttes");
+const feuille=()=>{const p=document.createElementNS(NS,"path");p.setAttribute("d","M0 -30 C 22 -18 22 18 0 30 C -22 18 -22 -18 0 -30z");p.setAttribute("fill","#3E7A47");return p};
+const m=mozza.map(([x,y,r])=>{const c=document.createElementNS(NS,"ellipse");c.setAttribute("rx",r);c.setAttribute("ry",r*.86);c.setAttribute("fill","#FBF6EC");gm.appendChild(c);return{c,x,y}});
+const f=feuilles.map(([x,y,a],i)=>{const v=feuille();gv.appendChild(v);return{v,x,y,a,i}});
+const gouttes=Array.from({length:14},(_,i)=>{const c=document.createElementNS(NS,"circle");c.setAttribute("r",6+(i%4)*4);c.setAttribute("fill","#C63F27");gg.appendChild(c);const ang=i/14*Math.PI*2+.3;return{c,ang,d:160+(i%5)*40}});
+
+const titres=[...document.querySelectorAll(".titres h2")];
+const points=[...document.querySelectorAll("#points i")];
+const recit=$("#recit"),fond=$("#fond"),pizza=$("#pizza"),tomate=$("#tomate-g"),sauce=$("#sauce-c");
+const four=$("#four"),planche=$("#planche"),cuit=$("#disque-cuit"),brule=$("#brule"),badge=$("#badge"),infos=$("#infos"),bouche=$("#bouche");
+
+function rendre(){
+  const r=recit.getBoundingClientRect();
+  const p=clamp(-r.top/(r.height-innerHeight));
+  const sombre=p>.8;document.body.classList.toggle("sombre",(sombre&&r.top<=0)||r.bottom<60);
+
+  // Phases du titre
+  const phase=p<.24?0:p<.52?1:p<.78?2:3;
+  titres.forEach((h,i)=>{const on=i===phase;h.style.opacity=on?1:0;h.style.transform=`translateY(calc(-50% + ${on?0:(i<phase?-30:30)}px))`;h.style.transition=on?"opacity .5s .18s cubic-bezier(.16,1,.3,1),transform .8s .18s cubic-bezier(.16,1,.3,1)":"opacity .2s,transform .4s cubic-bezier(.7,0,.84,0)"});
+  points.forEach((d,i)=>d.classList.toggle("on",i===phase));
+  $("#points").style.color=sombre?"#F4EEE3":"#1B1A17";
+
+  // 1. La tomate tombe et éclate
+  const chute=ein(seg(p,.02,.22));
+  const tx=mix(1000,CX,chute),ty=mix(-120,500,chute);
+  const ecrase=seg(p,.22,.27);
+  tomate.setAttribute("transform",`translate(${tx} ${ty}) rotate(${mix(-40,160,chute)}) scale(${1+ecrase*.5} ${1-ecrase*.7})`);
+  tomate.style.opacity=1-ecrase;
+  // Pâte qui arrive
+  const pate=expo(seg(p,.06,.2));
+  // 2. Sauce, gouttes, mozza, basilic
+  const s=expo(seg(p,.22,.36));
+  sauce.setAttribute("r",205*s);
+  const g=seg(p,.22,.34);
+  gouttes.forEach(({c,ang,d})=>{const k=expo(g);c.setAttribute("cx",CX+Math.cos(ang)*d*k);c.setAttribute("cy",500+Math.sin(ang)*d*k*.8);c.style.opacity=g>0&&g<1?1-g:0});
+  m.forEach(({c,x,y},i)=>{const k=seg(p,.34+i*.012,.42+i*.012);c.setAttribute("cx",x);c.setAttribute("cy",mix(y-420,y,ein(k)));c.style.opacity=k>0?1:0;c.setAttribute("transform",`scale(1)`)});
+  f.forEach(({v,x,y,a,i})=>{const k=seg(p,.38+i*.015,.5+i*.015);const kk=inout(k);
+    const px=mix(CX+x+(i%2?140:-140),CX+x,kk),py=mix(-80,510+y,kk);
+    v.setAttribute("transform",`translate(${px} ${py}) rotate(${mix(a+220,a,kk)}) scale(${mix(1.3,1,kk)})`);v.style.opacity=k>0?1:0});
+
+  // 3. Au four
+  const fourIn=expo(seg(p,.5,.6)),entre=inout(seg(p,.58,.72)),sortie=expo(seg(p,.8,.92));
+  four.style.opacity=fourIn*(1-seg(p,.78,.84));
+  four.setAttribute("transform",`translate(${mix(260,0,fourIn)} 0)`);
+  bouche.style.filter=`brightness(${1+seg(p,.6,.76)*.6})`;
+  // 4. Cuite, sur la planche
+  const cuisson=seg(p,.68,.78);
+  cuit.style.opacity=cuisson;brule.style.opacity=cuisson;
+  let px=CX,py=510,sc=pate*.9+.1;
+  if(p>=.56&&p<.8){px=mix(CX,1130,entre);py=mix(510,690,entre);sc=mix(1,.34,entre)}
+  if(p>=.8){px=mix(1130,CX,sortie);py=mix(690,510,sortie);sc=mix(.34,.95,sortie)}
+  pizza.setAttribute("transform",`translate(${px} ${py}) scale(${sc}) rotate(${p*90})`);
+  pizza.style.opacity=(p<.06?0:1)*(p>.72&&p<.8?1-seg(p,.72,.76):1);
+  // Feuilles posées suivent la pizza
+  gv.setAttribute("transform",p>=.56?`translate(${px} ${py}) scale(${sc}) rotate(${p*90}) translate(${-CX} -510)`:"");
+  gv.style.opacity=pizza.style.opacity;
+  planche.style.opacity=sortie;planche.setAttribute("transform",`translate(0 ${mix(80,0,sortie)})`);
+  fond.setAttribute("fill",mixc("#F4EEE3","#1E3A2B",expo(seg(p,.78,.88))));
+  badge.style.opacity=expo(seg(p,.86,.95));badge.style.transform=`scale(${mix(.7,1,back(seg(p,.86,.95)))})`;
+  infos.style.opacity=expo(seg(p,.88,.97));
+  $(".numero")&&0;
+}
+let attente=false;
+addEventListener("scroll",()=>{if(!attente){attente=true;requestAnimationFrame(()=>{rendre();attente=false})}},{passive:true});
+addEventListener("resize",rendre);rendre();
+
+const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){const i=[...e.target.parentNode.children].indexOf(e.target);setTimeout(()=>e.target.classList.add("vu"),i*70);io.unobserve(e.target)}}),{threshold:.2});
+document.querySelectorAll(".r").forEach(el=>io.observe(el));
+</script>
+</body>
+</html>

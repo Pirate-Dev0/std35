@@ -261,7 +261,8 @@ BOUTONS_COOKIES = [
 
 
 async def _enregistrer(url: str, sortie: Path, largeur: int, hauteur: int, duree: float,
-                       pause_debut: float, pause_fin: float, cacher: str | None) -> None:
+                       pause_debut: float, pause_fin: float, cacher: str | None,
+                       distance_max: float | None = None) -> None:
     from playwright.async_api import async_playwright
 
     async with async_playwright() as p:
@@ -309,7 +310,7 @@ async def _enregistrer(url: str, sortie: Path, largeur: int, hauteur: int, duree
 
         # Défilement à la molette (marche aussi avec Lenis et les animations au scroll).
         total = await page.evaluate("Math.max(0, document.documentElement.scrollHeight - innerHeight)")
-        distance = min(total, 900 * duree)
+        distance = min(total, distance_max if distance_max else 900 * duree)
         # Progression calée sur l'horloge : la durée reste juste même si la machine rame.
         boucle = asyncio.get_running_loop()
         debut = boucle.time()
@@ -357,8 +358,9 @@ async def _enregistrer(url: str, sortie: Path, largeur: int, hauteur: int, duree
 
 
 def enregistrer(url, sortie, largeur=1440, hauteur=900, duree=6.0, pause_debut=1.2,
-                pause_fin=0.8, cacher=None):
-    asyncio.run(_enregistrer(url, Path(sortie), largeur, hauteur, duree, pause_debut, pause_fin, cacher))
+                pause_fin=0.8, cacher=None, distance_max=None):
+    asyncio.run(_enregistrer(url, Path(sortie), largeur, hauteur, duree, pause_debut, pause_fin, cacher,
+                             distance_max))
 
 
 def taille_ecran(ecran: Ecran, largeur: int | None = None) -> tuple[int, int]:
@@ -446,7 +448,8 @@ def coller(fond: np.ndarray, calque: Image.Image, cx: float, cy: float, echelle:
 class Scene:
     """La photo du PC cadrée en vertical, prête à recevoir une image d'écran."""
 
-    def __init__(self, photo: np.ndarray, ecran: Ecran, reflet: float, luminosite: float = 1.0):
+    def __init__(self, photo: np.ndarray, ecran: Ecran, reflet: float, luminosite: float = 1.0,
+                 plein_cadre: bool = False):
         self.ecran = ecran
         self.coins = ecran.coins
         self.reflet = reflet
@@ -479,6 +482,16 @@ class Scene:
         bord = int(min(pw, ph) * 0.06)
         masque[bord:-bord, bord:-bord] = 1.0
         self.masque_photo = cv2.GaussianBlur(masque, (0, 0), bord / 2)
+
+        if plein_cadre:
+            # La photo remplit tout le reel, comme un plan studio fixe.
+            # On resserre au besoin pour que l'écran fasse au moins 86 % de la largeur.
+            e = max(LARGEUR / pw, HAUTEUR / ph, 0.86 * LARGEUR / larg_ecran)
+            tx = min(0.0, max(LARGEUR - pw * e, LARGEUR / 2 - centre[0] * e))
+            ty = min(0.0, max(HAUTEUR - ph * e, HAUTEUR * 0.47 - centre[1] * e))
+            self.echelle = e
+            self.centre_cible = centre * e + np.array([tx, ty])
+            self.masque_photo = np.ones((ph, pw), np.float32)
         self.maille = self._preparer_maillage() if ecran.courbe else None
 
     def _preparer_maillage(self, n: int = 48):
@@ -692,6 +705,130 @@ def monter(photo_chemin: Path, avant: Path, apres: Path, sortie: Path, coins_txt
     print(f"Reel prêt : {sortie} ({total / IPS:.1f} s, {LARGEUR}x{HAUTEUR})")
 
 
+# ---------------------------------------------------------------------------
+# 4. Reel « vitrine » : un seul site, plan fixe, carte de fin qui renvoie vers STD35
+# ---------------------------------------------------------------------------
+
+SERIF = ICI / "polices" / "InstrumentSerif-Regular.ttf"
+SERIF_ITALIQUE = ICI / "polices" / "InstrumentSerif-Italic.ttf"
+SANS = ICI / "polices" / "InstrumentSans.ttf"
+CREME = (244, 239, 230)
+
+
+def texte(t: str, chemin: Path, taille: int, couleur=(20, 20, 20), graisse: str | None = None) -> Image.Image:
+    f = ImageFont.truetype(str(chemin), taille)
+    if graisse:
+        try:
+            f.set_variation_by_name(graisse)
+        except Exception:
+            pass
+    x0, y0, x1, y1 = f.getbbox(t)
+    img = Image.new("RGBA", (x1 - x0 + 12, y1 - y0 + 12), (0, 0, 0, 0))
+    ImageDraw.Draw(img).text((6 - x0, 6 - y0), t, font=f, fill=couleur + (255,))
+    return img
+
+
+def couleur_lisible(img: np.ndarray, y: float) -> tuple:
+    """Encre ou blanc selon la clarté de la bande où sera posé le texte."""
+    bande = img[int(max(0, y - 60)):int(y + 60), LARGEUR // 6: 5 * LARGEUR // 6]
+    return (24, 22, 20) if cv2.cvtColor(bande, cv2.COLOR_BGR2GRAY).mean() > 140 else (250, 248, 244)
+
+
+def vitrine(photo_chemin: Path, video: Path, sortie: Path, coins_txt: str | None, accroche: str | None,
+            fin: str, sous: str | None, mention: str | None, reflet: float | None, luminosite: float,
+            max_site: float) -> None:
+    photo = cv2.imread(str(photo_chemin))
+    if photo is None:
+        raise SystemExit(f"Photo illisible : {photo_chemin}")
+    ecran = charger_ecran(photo_chemin, coins_txt)
+    if reflet is None:
+        reflet = reflet_auto(photo, ecran)
+    scene = Scene(photo, ecran, reflet, luminosite, plein_cadre=True)
+    images = lire_video(video)[: int(max_site * IPS)]
+
+    lignes = [l.strip() for l in fin.split("|") if l.strip()]
+    cal_lignes = [texte(l, SERIF_ITALIQUE if i == len(lignes) - 1 and len(lignes) > 1 else SERIF, 104)
+                  for i, l in enumerate(lignes)]
+    cal_sous = texte(sous, SANS, 44, BLEU, "SemiBold") if sous else None
+    cal_mention = texte(mention, SANS, 34, (90, 86, 80)) if mention else None
+
+    y_accroche = HAUTEUR * 0.12
+    cal_accroche = None
+    if accroche:
+        coul = couleur_lisible(scene.rendre(images[0], 1.0), y_accroche)
+        cal_accroche = texte(accroche, SERIF, 72, coul)
+
+    n_site = len(images)
+    n_fin = int(2.6 * IPS)
+    total = n_site + n_fin
+    sortie.parent.mkdir(parents=True, exist_ok=True)
+
+    ff = subprocess.Popen([
+        "ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "bgr24",
+        "-s", f"{LARGEUR}x{HAUTEUR}", "-r", str(IPS), "-i", "-",
+        "-c:v", "libx264", "-preset", "veryfast", "-crf", "17", "-pix_fmt", "yuv420p",
+        "-movflags", "+faststart", str(sortie),
+    ], stdin=subprocess.PIPE)
+
+    derniere = None
+    for i in range(total):
+        t = i / IPS
+        if i < n_site:
+            zoom = 1.0 + 0.035 * ease_in_out(i / max(1, n_site - 1))
+            img = scene.rendre(images[i], zoom)
+            derniere = img
+            if cal_accroche is not None and t < 2.8:
+                entree = ease_out_expo(t / 0.6)
+                sortie_k = 1 - ease_out_expo(max(0, t - 2.3) / 0.5)
+                coller(img, cal_accroche, LARGEUR / 2, y_accroche + 24 * (1 - entree),
+                       opacite=min(entree, sortie_k))
+        else:
+            k = (i - n_site) / IPS  # secondes depuis le début de la carte de fin
+            img = derniere.copy()
+            # Panneau crème qui monte depuis le bas.
+            monte = ease_out_expo(k / 0.7)
+            haut = int(HAUTEUR * (1 - monte))
+            if haut < HAUTEUR:
+                img[haut:] = CREME[::-1]
+            centre = HAUTEUR * 0.46
+            pas = 118
+            y0 = centre - pas * (len(cal_lignes) - 1) / 2
+            for j, cal in enumerate(cal_lignes):
+                d = max(0.0, k - 0.25 - 0.1 * j)
+                e = ease_out_expo(d / 0.6)
+                coller(img, cal, LARGEUR / 2, y0 + j * pas + 40 * (1 - e), opacite=e)
+            y = y0 + (len(cal_lignes) - 1) * pas + 150
+            for j, cal in enumerate([c for c in (cal_sous, cal_mention) if c is not None]):
+                d = max(0.0, k - 0.6 - 0.1 * j)
+                e = ease_out_expo(d / 0.6)
+                coller(img, cal, LARGEUR / 2, y + j * 64 + 24 * (1 - e), opacite=e)
+        ff.stdin.write(img.tobytes())
+
+    ff.stdin.close()
+    ff.wait()
+    print(f"Reel prêt : {sortie} ({total / IPS:.1f} s, {LARGEUR}x{HAUTEUR})")
+
+
+def cmd_vitrine(args) -> None:
+    photo = Path(args.photo)
+    options = dict(coins_txt=args.coins, accroche=args.accroche, fin=args.fin, sous=args.sous,
+                   mention=args.mention, reflet=args.reflet, luminosite=args.luminosite,
+                   max_site=args.max_site)
+    if args.video:
+        vitrine(photo, Path(args.video), Path(args.sortie), **options)
+        return
+    if not args.site:
+        raise SystemExit("Donne --site (adresse à filmer) ou --video (enregistrement déjà fait).")
+    largeur, hauteur = taille_ecran(charger_ecran(photo, args.coins), args.largeur)
+    with tempfile.TemporaryDirectory() as tmp:
+        v = Path(tmp) / "site.mp4"
+        enregistrer(args.site, v, largeur, hauteur, args.duree, pause_debut=0.9, pause_fin=0.5,
+                    cacher=args.cacher, distance_max=args.distance)
+        vitrine(photo, v, Path(args.sortie), **options)
+        if args.garder:
+            shutil.copy(v, Path(args.sortie).with_name(Path(args.sortie).stem + "-ecran.mp4"))
+
+
 def cmd_monter(args) -> None:
     monter(Path(args.photo), Path(args.avant), Path(args.apres), Path(args.sortie), args.coins,
            args.nom, args.fin, args.reflet, args.max_avant, args.max_apres, args.luminosite)
@@ -765,6 +902,27 @@ def main() -> None:
     t.add_argument("--garder", action="store_true", help="garde aussi les deux vidéos d'écran")
     options_montage(t)
     t.set_defaults(f=cmd_tout)
+
+    v = sp.add_parser("vitrine", help="Un seul site sur la photo en plan fixe, puis une carte de fin STD35")
+    v.add_argument("--photo", required=True)
+    v.add_argument("--sortie", required=True)
+    v.add_argument("--site", help="adresse du site à filmer")
+    v.add_argument("--video", help="ou un enregistrement d'écran déjà fait")
+    v.add_argument("--coins")
+    v.add_argument("--duree", type=float, default=7.0, help="durée du défilement en secondes")
+    v.add_argument("--max-site", type=float, default=9.0)
+    v.add_argument("--distance", type=float, help="pixels à faire défiler au maximum (ex. jusqu'à la fin de l'animation)")
+    v.add_argument("--largeur", type=int, help="largeur de la fenêtre filmée (auto selon l'écran)")
+    v.add_argument("--cacher")
+    v.add_argument("--accroche", help="texte en haut pendant les 2 premières secondes (facultatif)")
+    v.add_argument("--fin", default="Votre resto mérite|un site comme ça.",
+                   help="carte de fin, lignes séparées par |")
+    v.add_argument("--sous", default="std35.com")
+    v.add_argument("--mention", default="Création offerte · 35 € HT/mois")
+    v.add_argument("--reflet", type=float)
+    v.add_argument("--luminosite", type=float, default=1.0)
+    v.add_argument("--garder", action="store_true")
+    v.set_defaults(f=cmd_vitrine)
 
     args = p.parse_args()
     args.f(args)

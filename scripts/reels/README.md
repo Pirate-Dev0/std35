@@ -1,4 +1,4 @@
-# Reels « avant / après » sur la photo de ton PC
+# Reels STD35 sur mockup d'ordinateur
 
 Le script filme le défilement de l'ancien site d'un resto, puis du nouveau, et les incruste dans l'écran d'une vraie photo de ton PC. Il sort une vidéo verticale 1080 × 1920, prête pour TikTok et Instagram, avec l'étiquette AVANT, un volet vers APRÈS, le nom du resto et std35.com.
 
@@ -67,3 +67,31 @@ python3 scripts/reels/reel.py monter --avant reels/le-resto/avant.mp4 --apres re
 Le reel n'a pas de son : ajoute la musique tendance directement dans TikTok ou Instagram.
 
 Police des étiquettes : Anton (licence SIL OFL, voir `polices/OFL-Anton.txt`).
+
+## Reel « vitrine » (un seul site, plan fixe)
+
+Le format des reels de studios web : un ordinateur posé en plan fixe, le site défile à l'écran avec ses animations, puis une carte de fin renvoie vers std35.com.
+
+```
+python3 scripts/reels/reel.py vitrine \
+  --site https://le-site-du-resto.fr \
+  --photo scripts/reels/mockups/studio.jpg \
+  --duree 8 \
+  --sortie reels/le-resto-vitrine.mp4
+```
+
+- `mockups/studio.jpg` est une photo de studio prête à l'emploi (écran déjà repéré dans `studio.ecran.json`). Ta propre photo marche aussi.
+- `--distance 4150` : arrête le défilement à cet endroit (en pixels), par exemple à la fin de l'animation principale, pour ne pas filer trop vite.
+- `--accroche "Site pour une pizzeria"` : texte en haut pendant les 2 premières secondes (aucun par défaut, comme les reels de référence).
+- `--fin "Votre resto mérite|un site comme ça."`, `--sous "std35.com"`, `--mention "Création offerte · 35 € HT/mois"` : textes de la carte de fin.
+
+Pour tester sans vrai site, la page `demo/index.html` (pizzeria fictive « Braise ») sert de démo :
+
+```
+cd scripts/reels && python3 -m http.server 8767
+# dans un 2e onglet du Terminal :
+python3 scripts/reels/reel.py vitrine --site http://localhost:8767/demo/index.html \
+  --photo scripts/reels/mockups/studio.jpg --duree 8 --distance 4150 --sortie reels/demo.mp4
+```
+
+Polices de la carte de fin : Instrument Serif et Instrument Sans (licence SIL OFL, voir `polices/`).
