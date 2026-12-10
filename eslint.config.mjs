@@ -15,6 +15,8 @@ const eslintConfig = defineConfig([
     "cloudflare-env.d.ts",
     "build/**",
     "next-env.d.ts",
+    // Sites clients (projets autonomes) :
+    "sites/**",
   ]),
 ]);
 
