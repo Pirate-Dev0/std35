@@ -81,7 +81,7 @@ export const cgv = {
       blocks: [
         "**Par le Client.** Le Client peut résilier à tout moment, sans frais, depuis le bouton « Résilier » de son espace client, toujours accessible. La résiliation prend effet à la fin du mois d'abonnement en cours : aucune nouvelle mensualité n'est prélevée et le site reste en ligne jusqu'à cette date.",
         "**Par STD35.** STD35 peut résilier l'abonnement en cas de manquement grave du Client (contenus illicites, impayé persistant au sens de l'article 9…), après une mise en demeure par e-mail restée sans effet pendant quinze (15) jours.",
-        "**Fin de l'abonnement.** À la date de fin, le site est mis hors ligne. Le Client peut le remettre en ligne à tout moment en reprenant l'abonnement depuis son espace client. Le code, le design et l'hébergement du site ne sont pas remis au Client (voir article 12).",
+        "**Fin de l'abonnement.** À la date de fin, le site est mis hors ligne. Le Client peut le remettre en ligne tel quel en reprenant l'abonnement depuis son espace client dans les quatorze (14) jours (voir article 12). Le code, le design et l'hébergement du site ne sont pas remis au Client (voir article 12).",
       ],
     },
     {
@@ -97,7 +97,7 @@ export const cgv = {
       title: "Article 9 — Retard de paiement et impayés",
       blocks: [
         "En cas d'échec d'un paiement, le Client est prévenu par e-mail et le paiement est retenté automatiquement les jours suivants.",
-        "Si l'échéance n'est toujours pas réglée **quatorze (14) jours** après sa date, l'abonnement prend fin et le site est mis hors ligne. Le Client peut le remettre en ligne à tout moment en reprenant l'abonnement depuis son espace client.",
+        "Si l'échéance n'est toujours pas réglée **quatorze (14) jours** après sa date, l'abonnement prend fin et le site est mis hors ligne. Le Client peut le remettre en ligne tel quel en reprenant l'abonnement depuis son espace client dans les quatorze (14) jours (voir article 12).",
         "**Clients professionnels :** tout retard entraîne de plein droit des pénalités égales à trois fois le taux d'intérêt légal et une indemnité forfaitaire pour frais de recouvrement de 40 € (article L441-10 du Code de commerce).",
       ],
     },
