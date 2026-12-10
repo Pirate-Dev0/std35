@@ -2,8 +2,8 @@ import { getStripe, setCancellation } from "@/lib/billing/stripe";
 import { jsonError, requireClient, stateResponse } from "@/lib/dashboard/request";
 
 /**
- * Résiliation ({ cancel: true }), possible à tout moment : pendant l'engagement, l'arrêt est programmé
- * à la fin des 12 mois ; après, à la fin du mois payé. { cancel: false } annule une résiliation programmée.
+ * Résiliation ({ cancel: true }), possible à tout moment, sans engagement : l'arrêt prend effet à la fin
+ * du mois payé. { cancel: false } annule une résiliation programmée.
  */
 export async function POST(request: Request) {
   const ctx = await requireClient();

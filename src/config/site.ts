@@ -3,7 +3,7 @@
  * Tout le texte et les liens sont ici : les composants ne contiennent pas de copie en dur.
  * Offre de référence : README (35 € HT/mois, création offerte, carte/horaires/photos modifiés
  * par le client depuis son espace, 3 demandes de modification par jour,
- * en ligne en 7 jours maximum, engagement 12 mois puis résiliable chaque mois).
+ * en ligne en 7 jours maximum, sans engagement : site hors ligne tant que l'abonnement n'est pas payé).
  */
 
 /** Préfixe d'URL (GitHub Pages sert le site sous /std35/). Vide sur Cloudflare et en local. */
@@ -98,7 +98,7 @@ export const site = {
       total: "Total",
       price: "35\u00a0€",
       per: "HT/mois",
-      note: "Engagement 12 mois, puis résiliable chaque mois.",
+      note: "Sans engagement, résiliable à tout moment.",
       cta: "Je veux mon site",
       launch: {
         title: "Offre de lancement",
@@ -122,12 +122,12 @@ export const site = {
     faq: {
       title: "Questions",
       items: [
-        { q: "Pourquoi la création est offerte ?", a: "Parce que vous prenez un abonnement de 12 mois qui couvre le site, l'hébergement, le nom de domaine et les modifications. Pas de gros chèque au départ." },
+        { q: "Pourquoi la création est offerte ?", a: "Parce que l'abonnement mensuel couvre le site, l'hébergement, le nom de domaine et les modifications. Pas de gros chèque au départ, et vous ne payez rien tant que votre site n'est pas en ligne." },
         { q: "Je peux modifier ma carte ?", a: "Oui, vous-même et quand vous voulez : menu, horaires, photos et coordonnées se changent depuis votre espace client. Pour une retouche du design ou du site, vous nous envoyez une demande (jusqu'à 3 par jour)." },
         { q: "En combien de temps mon site est en ligne ?", a: "7 jours maximum une fois qu'on a votre contenu (menu, photos, horaires, logo)." },
         { q: "Le nom de domaine est à qui ?", a: "À vous : il est enregistré à votre nom." },
         { q: "Qu'est-ce qui n'est pas compris ?", a: "La refonte complète du site, la rédaction de longs textes, le shooting photo et la création de logo." },
-        { q: "Et si je veux arrêter ?", a: "L'abonnement dure 12 mois, ensuite vous pouvez le résilier chaque mois." },
+        { q: "Et si je veux arrêter ?", a: "Vous résiliez quand vous voulez, sans engagement : l'arrêt prend effet à la fin du mois payé et votre site passe hors ligne. Vous pouvez le remettre en ligne plus tard en reprenant l'abonnement." },
         { q: "Vous ne faites que les restaurants ?", a: "On commence par les restaurants. D'autres métiers arrivent bientôt." },
       ],
     },

@@ -13,15 +13,15 @@ On crée et on héberge des sites vitrines pour les commerces de proximité. La 
 | --- | --- |
 | **Prix** | 35 € HT/mois, prélèvement automatique (carte ou SEPA) |
 | **Création** | Offerte |
-| **Engagement** | 12 mois, puis résiliable chaque mois |
+| **Engagement** | Aucun : résiliable à tout moment, arrêt à la fin du mois payé |
 | **Inclus** | Création du site, hébergement, nom de domaine, HTTPS, site adapté au mobile, bouton appeler ou réserver, visibilité Google, menu, horaires, photos et coordonnées modifiables par le client depuis son espace, 3 demandes de modification par jour (design ou code du site) |
 | **Pas inclus** | Refonte complète, rédaction de longs textes, shooting photo, création de logo |
 | **Délai** | En ligne en 7 jours maximum |
 
 **Conditions**
 - Le nom de domaine est enregistré **au nom du client**.
-- Le site appartient à STD35 tant que l'abonnement court. Après les 12 mois, l'abonnement continue de mois en mois et le site reste en ligne tant que le client paie. S'il résilie, il peut racheter son site (prix à fixer), sinon le site est coupé à la fin du dernier mois payé.
-- Impayé : site suspendu si le paiement n'est pas régularisé (délai à fixer dans les CGV).
+- Le site appartient à STD35. Il reste en ligne tant que le client paie. S'il résilie, le site passe hors ligne à la fin du dernier mois payé ; il revient en ligne dès que le client reprend l'abonnement depuis son espace.
+- Impayé : Stripe relance pendant 14 jours, puis l'abonnement est annulé et le site passe hors ligne jusqu'à ce que le client repaie.
 - Prix toujours annoncé **HT**, pour que rien ne change pour le client le jour où la TVA s'applique.
 
 **Offre de lancement : 10 clients fondateurs**
@@ -66,7 +66,7 @@ Tous les sites sont codés par moi, sans freelance et sans Webflow, à partir d'
 ## Plateforme STD35
 
 - **Landing page** (v2, en ligne) : hero ciel bleu et nuages roses, iPhone 3D (three.js) posé sur un socle qui affiche 4 sites d'exemple (café, sushi, burger, pizzeria), puis étapes, inclus, tarif + FAQ, appel à créer son espace client. Textes et liens dans `src/config/site.ts`, images et modèle 3D dans `public/lp/`. Les boutons mènent à l'espace client (`/dashboard/connexion`).
-- **Paiement** (branché, en mode test) : le client valide son aperçu → page de paiement Stripe (carte ou SEPA) → abonnement mensuel et mise en ligne. Portail client Stripe pour la carte et les factures ; bouton « Résilier votre contrat » toujours visible dans l'espace client : pendant les 12 mois d'engagement, l'arrêt est programmé à la fin de l'engagement ; après, à la fin du mois payé. Détails : section « Paiements » de `cloudflare/worker-api-spec.md`.
+- **Paiement** (branché, en mode test) : le client valide son aperçu → page de paiement Stripe (carte ou SEPA) → abonnement mensuel et mise en ligne. Portail client Stripe pour la carte et les factures ; bouton « Résilier votre contrat » toujours visible dans l'espace client, sans engagement : arrêt à la fin du mois payé. Site suspendu : bouton « Remettre mon site en ligne » qui repasse par le paiement. Détails : section « Paiements » de `cloudflare/worker-api-spec.md`.
 - **Espace client** : vrais comptes (Google ou email + mot de passe, Better Auth), données dans Cloudflare D1, aperçu et statut du site, carte, horaires, infos et photos, demandes de modification (3 par jour), factures. Détails : `cloudflare/worker-api-spec.md`.
 
 ## Marketing : les 10 premiers clients
@@ -115,8 +115,9 @@ Taux de cotisation approximatif, à vérifier sur le site de l'URSSAF.
 
 - [ ] Nom définitif (STD35 provisoire) : vérifier le .fr/.com, l'INPI et les réseaux sociaux
 - [ ] Ville et rayon de départ pour la prospection sur place
-- [ ] Prix de rachat du site si le client part après 12 mois
-- [ ] Délai avant suspension en cas d'impayé
+- [x] Plus d'engagement de 12 mois (2026-12-10) : pas de rachat du site, il est coupé puis remis en ligne quand le client repaie
+- [x] Délai avant suspension en cas d'impayé : 14 jours de relances Stripe
+- [ ] Combien de temps garder les contenus d'un site suspendu
 - [x] Boutons de la landing branchés sur l'espace client (`/dashboard/connexion`) ; lien de prise de rendez-vous toujours optionnel (`site.links.booking`)
 - [ ] Troisième style de design (clair)
 

@@ -409,7 +409,7 @@ function SiteForm({ client }: { client: AdminClientDetail }) {
       >
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div>
-            <FieldLabel htmlFor="commitmentStartDate">Début de l&apos;engagement</FieldLabel>
+            <FieldLabel htmlFor="commitmentStartDate">Début de l&apos;abonnement</FieldLabel>
             <input
               id="commitmentStartDate"
               type="date"

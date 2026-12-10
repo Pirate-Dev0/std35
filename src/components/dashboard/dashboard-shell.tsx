@@ -107,9 +107,15 @@ function ShellInner({ children }: { children: React.ReactNode }) {
     item.exact ? normalizedPath === item.href : normalizedPath.startsWith(item.href);
 
   const { client } = state;
-  const stage = getSiteStageMeta(client.siteStatus);
-  const siteUrl =
-    client.siteStatus === "live" && client.liveDomain ? `https://${client.liveDomain}` : client.previewUrl;
+  const stage = client.siteSuspended
+    ? { label: "Site hors ligne", tone: "danger" as const }
+    : getSiteStageMeta(client.siteStatus);
+  // Site suspendu : pas de lien, l'adresse ne répond plus.
+  const siteUrl = client.siteSuspended
+    ? ""
+    : client.siteStatus === "live" && client.liveDomain
+      ? `https://${client.liveDomain}`
+      : client.previewUrl;
   const themeClass = theme === "dark" ? "dash-dark" : "dash-light";
 
   const navLink = (item: NavItem) => {

@@ -70,6 +70,11 @@ export const dashboardApi = {
     return call(`/api/dashboard/media/${encodeURIComponent(id)}`, { method: "DELETE" });
   },
 
+  /** Site suspendu : adresse du paiement Stripe pour reprendre l'abonnement et le remettre en ligne. */
+  resumeSubscription() {
+    return call("/api/dashboard/billing/reprendre", json("POST"));
+  },
+
   /** Résilie à la fin du mois payé (cancel = true) ou annule une résiliation programmée. */
   setCancellation(cancel: boolean) {
     return call("/api/dashboard/billing/resiliation", json("POST", { cancel }));
