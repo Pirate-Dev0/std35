@@ -39,7 +39,7 @@ export const legal = {
     /** Email professionnel de contact (pas une adresse perso). */
     email: "contact@std35.com" as string | null,
     /** Obligatoire pour un entrepreneur individuel (LCEN, art. 6). */
-    phone: null as string | null,
+    phone: "07 65 22 13 66" as string | null,
     /** À retirer le jour où la franchise en base de TVA ne s'applique plus. */
     vatNotice: "TVA non applicable, article 293 B du Code général des impôts.",
   },

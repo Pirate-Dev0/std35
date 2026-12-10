@@ -127,7 +127,7 @@ export const site = {
         { q: "En combien de temps mon site est en ligne ?", a: "7 jours maximum une fois qu'on a votre contenu (menu, photos, horaires, logo)." },
         { q: "Le nom de domaine est à qui ?", a: "À vous : il est enregistré à votre nom." },
         { q: "Qu'est-ce qui n'est pas compris ?", a: "La refonte complète du site, la rédaction de longs textes, le shooting photo et la création de logo." },
-        { q: "Et si je veux arrêter ?", a: "Vous résiliez quand vous voulez, sans engagement : l'arrêt prend effet à la fin du mois payé et votre site passe hors ligne. Vous pouvez le remettre en ligne plus tard en reprenant l'abonnement." },
+        { q: "Et si je veux arrêter ?", a: "Vous résiliez quand vous voulez, sans engagement : l'arrêt prend effet à la fin du mois payé et votre site passe hors ligne. Vos contenus sont gardés 14 jours : reprenez l'abonnement dans ce délai et il revient en ligne tel quel." },
         { q: "Vous ne faites que les restaurants ?", a: "On commence par les restaurants. D'autres métiers arrivent bientôt." },
       ],
     },

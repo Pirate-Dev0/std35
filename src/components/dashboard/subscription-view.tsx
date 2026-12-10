@@ -150,7 +150,7 @@ export function SubscriptionView() {
       {client.siteSuspended && (
         <Section
           title="Votre site est hors ligne"
-          hint="Votre abonnement est terminé (résiliation ou paiement non reçu). Reprenez-le pour remettre votre site en ligne : vos contenus sont gardés, rien n'est à refaire."
+          hint="Votre abonnement est terminé (résiliation ou paiement non reçu). Reprenez-le pour remettre votre site en ligne : vos contenus sont gardés 14 jours après la fin de l'abonnement, puis supprimés."
         >
           <CgvConsent checked={acceptCgv} onChange={setAcceptCgv} />
           <button
@@ -376,7 +376,7 @@ export function SubscriptionView() {
           hint={
             client.cancelAt
               ? `Résiliation programmée : votre abonnement s'arrête le ${formatDate(client.cancelAt, "long")}. Votre site reste en ligne jusque-là.`
-              : "Sans engagement : l'arrêt prend effet à la fin du mois déjà payé, sans autre prélèvement. Votre site passe ensuite hors ligne, et vous pouvez le remettre en ligne à tout moment en reprenant l'abonnement."
+              : "Sans engagement : l'arrêt prend effet à la fin du mois déjà payé, sans autre prélèvement. Votre site passe ensuite hors ligne ; vos contenus sont gardés 14 jours pour que vous puissiez le remettre en ligne en reprenant l'abonnement."
           }
         >
           {client.cancelAt ? (

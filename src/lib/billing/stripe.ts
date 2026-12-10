@@ -280,7 +280,7 @@ export async function syncSubscription(env: CloudflareEnv, stripe: Stripe, subsc
   if (sub.status === "canceled" && client.subscription_status !== "canceled") {
     statements.push(
       env.DB.prepare("UPDATE clients SET site_status = 'suspended' WHERE id = ? AND site_status = 'live'").bind(client.id),
-      activityStatement(env.DB, client.id, "billing", "Abonnement terminé", "Votre site n'est plus en ligne. Reprenez votre abonnement depuis la page Abonnement pour le remettre en ligne.")
+      activityStatement(env.DB, client.id, "billing", "Abonnement terminé", "Votre site n'est plus en ligne. Reprenez votre abonnement depuis la page Abonnement dans les 14 jours pour le remettre en ligne tel quel : passé ce délai, vos contenus sont supprimés.")
     );
   }
   await env.DB.batch(statements);
@@ -446,7 +446,7 @@ export async function setCancellation(env: CloudflareEnv, stripe: Stripe, client
     "billing",
     cancel ? "Résiliation programmée" : "Résiliation annulée",
     cancel
-      ? `Votre site reste en ligne jusqu'au ${lastDay}, sans autre prélèvement. Vous pourrez le remettre en ligne à tout moment en reprenant l'abonnement.`
+      ? `Votre site reste en ligne jusqu'au ${lastDay}, sans autre prélèvement. Ensuite, vos contenus sont gardés 14 jours si vous voulez reprendre.`
       : "Votre abonnement continue normalement."
   ).run();
   return { ok: true };

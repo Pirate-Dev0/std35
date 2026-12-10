@@ -131,7 +131,7 @@ export const cgv = {
       title: "Article 12 — Propriété",
       blocks: [
         "**Ce qui appartient à STD35.** Le code, le design, les modèles et les outils utilisés pour créer et faire fonctionner le site restent la propriété de STD35. Pendant l'abonnement, le Client bénéficie d'un droit d'utilisation du site pour son activité. Ce droit prend fin avec l'abonnement, et rien de ce qui précède n'est remis au Client.",
-        "**Ce qui appartient au Client.** Le Client reste propriétaire de ses propres contenus (textes, photos, logo, carte). Après la fin de l'abonnement, STD35 les conserve pendant [[durée à fixer]] pour que le Client puisse remettre son site en ligne en reprenant l'abonnement, puis les supprime. Pendant ce délai, le Client peut en demander une copie à contact@std35.com.",
+        "**Ce qui appartient au Client.** Le Client reste propriétaire de ses propres contenus (textes, photos, logo, carte). Après la fin de l'abonnement, STD35 les conserve pendant quatorze (14) jours pour que le Client puisse remettre son site en ligne en reprenant l'abonnement, puis les supprime. Pendant ce délai, le Client peut en demander une copie à contact@std35.com.",
         "**Nom de domaine.** Le nom de domaine du site est enregistré au nom du Client et lui appartient. Pendant l'abonnement, STD35 en paie le renouvellement. Après la fin de l'abonnement, le Client le garde : STD35 lui remet sur simple demande à contact@std35.com le code de transfert, pour qu'il le gère lui-même ou le confie à un autre prestataire. À défaut de transfert, STD35 n'est plus tenu de le renouveler.",
       ],
     },

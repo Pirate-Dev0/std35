@@ -185,7 +185,7 @@ export function OverviewView() {
         {client.siteSuspended && (
           <NextStep
             title="Votre site est hors ligne."
-            text="Votre abonnement est terminé (résiliation ou paiement non reçu). Reprenez-le et votre site revient en ligne tel qu'il était : vos contenus sont gardés."
+            text="Votre abonnement est terminé (résiliation ou paiement non reçu). Reprenez-le et votre site revient en ligne tel qu'il était : vos contenus sont gardés 14 jours après la fin de l'abonnement."
             action={
               <button
                 type="button"
