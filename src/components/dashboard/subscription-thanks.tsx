@@ -20,8 +20,6 @@ type Props = {
   monthlyPrice: number;
   paymentMethod: string;
   nextBillingDate: string;
-  commitmentMonths: number;
-  commitmentEnd: string;
   liveDomain: string;
   invoiceNumber: string;
   invoicePdfUrl: string;
@@ -56,8 +54,6 @@ function Confirmed({
   monthlyPrice,
   paymentMethod,
   nextBillingDate,
-  commitmentMonths,
-  commitmentEnd,
   liveDomain,
   invoiceNumber,
   invoicePdfUrl,
@@ -111,9 +107,7 @@ function Confirmed({
           <ReceiptRow label="Hébergement, domaine, HTTPS" value="Inclus" />
           {paymentMethod && <ReceiptRow label="Paiement" value={paymentMethod} />}
           {nextBillingDate && <ReceiptRow label="Prochain prélèvement" value={formatDate(nextBillingDate)} />}
-          {commitmentEnd && (
-            <ReceiptRow label={`Engagement ${commitmentMonths} mois`} value={`jusqu'au ${formatDate(commitmentEnd)}`} />
-          )}
+          <ReceiptRow label="Engagement" value="Aucun, résiliable à tout moment" />
         </div>
 
         <p className="mt-4 text-meta text-dash-muted">TVA non applicable, art. 293 B du CGI.</p>

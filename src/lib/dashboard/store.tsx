@@ -32,6 +32,8 @@ interface DashboardContextValue {
   validateSitePreview: () => Promise<ActionResult & { redirecting?: boolean }>;
   /** Résilie à la fin du mois payé (true) ou annule une résiliation programmée (false). */
   setCancellation: (cancel: boolean) => Promise<ActionResult>;
+  /** Site suspendu : part vers le paiement Stripe pour reprendre l'abonnement. */
+  resumeSubscription: () => Promise<ActionResult & { redirecting?: boolean }>;
   refresh: () => Promise<ActionResult>;
 }
 
@@ -223,6 +225,15 @@ export function DashboardProvider({
     [apply],
   );
 
+  const resumeSubscription = useCallback(async () => {
+    const result = await dashboardApi.resumeSubscription();
+    if (result.ok && result.checkoutUrl) {
+      window.location.assign(result.checkoutUrl);
+      return { ok: true as const, redirecting: true };
+    }
+    return apply(result);
+  }, [apply]);
+
   const refresh = useCallback(async () => apply(await dashboardApi.fetchDashboard()), [apply]);
 
   const value = useMemo<DashboardContextValue>(
@@ -240,6 +251,7 @@ export function DashboardProvider({
       submitModification,
       validateSitePreview,
       setCancellation,
+      resumeSubscription,
       refresh,
     }),
     [
@@ -255,6 +267,7 @@ export function DashboardProvider({
       submitModification,
       validateSitePreview,
       setCancellation,
+      resumeSubscription,
       refresh,
     ],
   );

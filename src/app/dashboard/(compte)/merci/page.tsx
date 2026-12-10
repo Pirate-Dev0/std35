@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { SubscriptionThanks } from "@/components/dashboard/subscription-thanks";
-import { addMonths } from "@/components/dashboard/format";
 import { getEnv, getSession } from "@/lib/auth/server";
 import { getClientByUserId } from "@/lib/dashboard/server";
 
@@ -36,8 +35,6 @@ export default async function MerciPage() {
       monthlyPrice={client.monthly_price_ht_cents / 100}
       paymentMethod={client.payment_method_label ?? ""}
       nextBillingDate={client.next_billing_date ?? ""}
-      commitmentMonths={client.commitment_months}
-      commitmentEnd={client.commitment_start_date ? addMonths(client.commitment_start_date, client.commitment_months) : ""}
       liveDomain={client.live_domain ?? ""}
       invoiceNumber={invoice?.number ?? ""}
       invoicePdfUrl={invoice?.stripe_invoice_pdf_url ?? ""}

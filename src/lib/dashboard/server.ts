@@ -90,14 +90,6 @@ function formatDay(value: string | null | undefined): string {
   return new Intl.DateTimeFormat("fr-FR", { timeZone: TIME_ZONE, day: "numeric", month: "long", year: "numeric" }).format(date);
 }
 
-function monthsBetween(startIso: string | null, now = new Date()): number {
-  if (!startIso) return 0;
-  const start = new Date(`${startIso}T00:00:00Z`);
-  if (Number.isNaN(start.getTime())) return 0;
-  const months = (now.getUTCFullYear() - start.getUTCFullYear()) * 12 + (now.getUTCMonth() - start.getUTCMonth());
-  return Math.max(0, months + (now.getUTCDate() >= start.getUTCDate() ? 1 : 0));
-}
-
 function formatFileSize(bytes: number): string {
   if (bytes < 1024) return `${bytes} o`;
   if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} Ko`;
@@ -263,8 +255,9 @@ export async function loadDashboardState(
     plan: client.plan,
     monthlyPriceHt: client.monthly_price_ht_cents / 100,
     designStyle: client.design_style,
-    // « suspended » n'a pas d'écran dédié : affiché comme en attente de contenu.
-    siteStatus: client.site_status === "suspended" ? "content_pending" : client.site_status,
+    // « suspended » : le site a déjà été en ligne, il est coupé tant que l'abonnement n'a pas repris.
+    siteStatus: client.site_status === "suspended" ? "live" : client.site_status,
+    siteSuspended: client.site_status === "suspended",
     previewUrl: client.preview_url ?? "",
     liveDomain: client.live_domain ?? "",
     domainOwnerVerified: client.domain_owner_verified === 1,
@@ -273,8 +266,6 @@ export async function loadDashboardState(
     previewRevisionsMax: client.preview_revisions_max,
     paymentMethodLabel: client.payment_method_label ?? "",
     commitmentStartDate: client.commitment_start_date ?? "",
-    commitmentMonths: client.commitment_months,
-    monthsCompleted: monthsBetween(client.commitment_start_date),
     nextBillingDate: client.next_billing_date ?? "",
     subscriptionStatus: client.subscription_status ?? "",
     cancelAt: client.cancel_at ?? "",

@@ -29,21 +29,36 @@ function useGreeting() {
  * Mobile : pas d'aperçu (un téléphone dans un téléphone), une carte compacte avec l'adresse du site.
  */
 export function OverviewView() {
-  const { state, quotaRemainingToday, contentCompleteness, validateSitePreview } = useDashboard();
+  const { state, quotaRemainingToday, contentCompleteness, validateSitePreview, resumeSubscription } = useDashboard();
   const { openModificationModal, toast } = useOverlays();
   const greeting = useGreeting();
   const [copied, setCopied] = useState(false);
 
   const { client, content, media, activity } = state;
-  const stageMeta = getSiteStageMeta(client.siteStatus);
+  const stageMeta = client.siteSuspended
+    ? { label: "Site hors ligne", tone: "danger" as const, description: "" }
+    : getSiteStageMeta(client.siteStatus);
   const currentStageIndex = getSiteStageIndex(client.siteStatus);
   const isLive = client.siteStatus === "live";
   // Vide tant que le premier aperçu n'est pas publié : liens et boutons masqués.
-  const displayUrl = isLive && client.liveDomain ? `https://${client.liveDomain}` : client.previewUrl;
+  // Site suspendu : rien à ouvrir, l'adresse ne répond plus.
+  const displayUrl = client.siteSuspended ? "" : isLive && client.liveDomain ? `https://${client.liveDomain}` : client.previewUrl;
   const shortUrl = displayUrl.replace(/^https?:\/\//, "");
   const missing = contentChecklist(content, media).filter((c) => !c.done);
 
   const [validating, setValidating] = useState(false);
+  const [resuming, setResuming] = useState(false);
+
+  async function handleResume() {
+    setResuming(true);
+    const res = await resumeSubscription();
+    if (res.ok && res.redirecting) {
+      toast("Redirection vers le paiement sécurisé…", "info");
+      return; // le bouton reste désactivé pendant le départ vers Stripe
+    }
+    setResuming(false);
+    if (!res.ok) toast(res.error, "error");
+  }
 
   async function handleValidate() {
     setValidating(true);
@@ -100,7 +115,11 @@ export function OverviewView() {
       href: "/dashboard/abonnement",
       label: "Prochain paiement",
       value: euros(client.monthlyPriceHt),
-      meta: client.nextBillingDate ? `HT, le ${formatDate(client.nextBillingDate)}` : "HT, à la mise en ligne",
+      meta: client.nextBillingDate
+        ? `HT, le ${formatDate(client.nextBillingDate)}`
+        : client.siteSuspended
+          ? "HT, à la reprise"
+          : "HT, à la mise en ligne",
     },
     {
       href: missing[0]?.href ?? "/dashboard/infos",
@@ -161,6 +180,17 @@ export function OverviewView() {
         </div>
 
         {/* Ce qui attend le client, selon l'étape */}
+        {client.siteSuspended && (
+          <NextStep
+            title="Votre site est hors ligne."
+            text="Votre abonnement est terminé (résiliation ou paiement non reçu). Reprenez-le et votre site revient en ligne tel qu'il était : vos contenus sont gardés."
+            action={
+              <button type="button" onClick={handleResume} disabled={resuming} className={buttonClass("primary")}>
+                {resuming ? "Un instant…" : "Remettre mon site en ligne"}
+              </button>
+            }
+          />
+        )}
         {client.siteStatus === "content_pending" && (
           <NextStep
             title="Il ne manque que vos éléments pour démarrer la création."

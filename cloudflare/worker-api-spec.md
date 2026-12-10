@@ -52,7 +52,8 @@ Un admin connecté sans fiche commerce est envoyé sur `/admin` au lieu de la pa
 | `POST` | `/api/dashboard/site/validate` | Valide l'aperçu (seulement à l'état `preview_ready`). Stripe configuré et pas d'abonnement : renvoie `checkoutUrl` (page de paiement) au lieu de mettre en ligne |
 | `GET` | `/api/dashboard/billing/retour` | Retour de Stripe Checkout : enregistre le paiement, met en ligne, renvoie sur `/dashboard?paiement=ok` |
 | `POST` | `/api/dashboard/billing/portail` | Adresse du portail client Stripe (moyen de paiement, factures, adresse) |
-| `POST` | `/api/dashboard/billing/resiliation` | `{ cancel: true }` résilie : arrêt à la fin de l'engagement s'il court encore, sinon à la fin du mois payé. `{ cancel: false }` annule la résiliation |
+| `POST` | `/api/dashboard/billing/resiliation` | `{ cancel: true }` résilie (sans engagement) : arrêt à la fin du mois payé. `{ cancel: false }` annule la résiliation |
+| `POST` | `/api/dashboard/billing/reprendre` | Site `suspended` sans abonnement en cours : renvoie `checkoutUrl` ; au retour du paiement, le site repasse `live` |
 | `POST` | `/api/stripe/webhook` | Webhook Stripe (signature vérifiée) : abonnement, moyen de paiement, factures |
 | `POST` | `/api/dashboard/media` | Envoie un fichier dans R2 (10 Mo max, images ou PDF) |
 | `GET` `DELETE` | `/api/dashboard/media/[id]` | Lit ou supprime un fichier (réservé au compte propriétaire) |
@@ -92,11 +93,12 @@ Gratuit jusqu'à 10 Go stockés par mois ; la bande passante sortante n'est pas 
 Code : `src/lib/billing/stripe.ts`. Le site passe en ligne quand le client a payé, pas avant.
 
 1. Le client clique « Valider et mettre en ligne » → page de paiement Stripe (carte ou SEPA), abonnement mensuel au tarif de sa fiche (`monthly_price_ht_cents` : le tarif fondateur reste bloqué même si le prix public change).
-2. Paiement terminé → retour sur `/api/dashboard/billing/retour` **et** webhook `checkout.session.completed` : le premier arrivé relie l'abonnement à la fiche, remplit l'engagement et met le site en ligne ; le second ne change rien.
-3. Ensuite, les webhooks tiennent D1 à jour : prochain prélèvement, moyen de paiement, factures (avec PDF Stripe), échecs de prélèvement, résiliation. Abonnement terminé → site `suspended`.
+2. Paiement terminé → retour sur `/api/dashboard/billing/retour` **et** webhook `checkout.session.completed` : le premier arrivé relie l'abonnement à la fiche, note la date de début (`commitment_start_date`, gardé seulement comme « client depuis ») et met le site en ligne (`preview_ready` → `live`, ou `suspended` → `live` pour une reprise) ; le second ne change rien.
+3. Ensuite, les webhooks tiennent D1 à jour : prochain prélèvement, moyen de paiement, factures (avec PDF Stripe), échecs de prélèvement, résiliation. Abonnement terminé → site `suspended`, jusqu'à ce que le client reprenne l'abonnement (`/api/dashboard/billing/reprendre`, même parcours de paiement).
 
 - **Prix** : produit « Abonnement STD35 », prix mensuel 35 € HT avec la clé de recherche `std35_mensuel` (même code en test et en réel). Pour changer le prix public : créer un nouveau prix et lui transférer la clé ; les abonnés en cours gardent leur prix.
-- **Portail client** : sa configuration (sans bouton de résiliation, à cause de l'engagement) est créée automatiquement au premier usage. La résiliation passe par l'espace client, avec un bouton « Résilier votre contrat » toujours visible : pendant l'engagement, l'arrêt est programmé à la fin des 12 mois (prélèvements maintenus jusque-là ; la date tombe sur une échéance, donc pas de prorata) ; après, à la fin du mois payé. Annulable tant que la date n'est pas passée.
+- **Sans engagement** (depuis 2026-12-10) : la colonne `commitment_months` n'est plus utilisée.
+- **Portail client** : sa configuration (sans bouton de résiliation) est créée automatiquement au premier usage. La résiliation passe par l'espace client, qui explique que le site passera hors ligne : bouton « Résilier votre contrat » toujours visible, arrêt à la fin du mois payé (`cancel_at_period_end`). Annulable tant que la date n'est pas passée.
 - **Relances d'impayés** : réglées dans Stripe (Paramètres > Billing > Abonnements et e-mails > Gérer les paiements échoués). Le délai avant que l'abonnement soit annulé est le « délai avant suspension » des CGV.
 
 ### Webhook

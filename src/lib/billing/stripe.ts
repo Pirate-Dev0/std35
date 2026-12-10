@@ -76,15 +76,6 @@ function asPaymentMethod(value: string | Stripe.PaymentMethod | null | undefined
   return value && typeof value !== "string" ? value : null;
 }
 
-/** Date de fin de l'engagement (AAAA-MM-JJ), ou null si l'abonnement n'a pas démarré. */
-export function commitmentEndDate(client: ClientRow): string | null {
-  if (!client.commitment_start_date) return null;
-  const start = new Date(`${client.commitment_start_date}T00:00:00Z`);
-  if (Number.isNaN(start.getTime())) return null;
-  start.setUTCMonth(start.getUTCMonth() + client.commitment_months);
-  return start.toISOString().slice(0, 10);
-}
-
 async function clientById(db: D1Database, id: string | null | undefined) {
   if (!id) return null;
   return db.prepare("SELECT * FROM clients WHERE id = ?").bind(id).first<ClientRow>();
@@ -132,7 +123,10 @@ async function lineItemFor(stripe: Stripe, env: CloudflareEnv, client: ClientRow
   };
 }
 
-/** Crée (une fois) le client Stripe et la page de paiement de l'abonnement. Renvoie l'adresse de la page. */
+/**
+ * Crée (une fois) le client Stripe et la page de paiement de l'abonnement. Renvoie l'adresse de la page.
+ * Sert à la première mise en ligne (validation de l'aperçu) et à la reprise d'un site suspendu.
+ */
 export async function createSubscriptionCheckout(
   env: CloudflareEnv,
   stripe: Stripe,
@@ -173,18 +167,19 @@ export async function createSubscriptionCheckout(
     customer_update: { address: "auto", name: "auto" },
     custom_text: {
       submit: {
-        message: `Engagement de ${client.commitment_months} mois à partir d'aujourd'hui, puis résiliable chaque mois. TVA non applicable, art. 293 B du CGI.`,
+        message: "Sans engagement : résiliable à tout moment, l'arrêt prend effet à la fin du mois payé. TVA non applicable, art. 293 B du CGI.",
       },
     },
     success_url: `${base}/api/dashboard/billing/retour?session_id={CHECKOUT_SESSION_ID}`,
-    cancel_url: `${base}/dashboard?paiement=annule`,
+    cancel_url: `${base}${client.site_status === "suspended" ? "/dashboard/abonnement" : "/dashboard"}?paiement=annule`,
   });
   if (!session.url) throw new Error("Stripe n'a pas renvoyé d'adresse de paiement.");
   return session.url;
 }
 
 /**
- * Paiement terminé : relie l'abonnement à la fiche client puis met le site en ligne.
+ * Paiement terminé : relie l'abonnement à la fiche client puis met le site en ligne
+ * (première mise en ligne après l'aperçu, ou remise en ligne d'un site suspendu).
  * Appelé par le webhook ET par la page de retour (le premier arrivé fait le travail, le second ne change rien).
  * expectedClientId : depuis la page de retour, on vérifie que la session appartient bien au compte connecté.
  */
@@ -205,16 +200,32 @@ export async function fulfillCheckout(env: CloudflareEnv, stripe: Stripe, sessio
   const client = await syncSubscription(env, stripe, subscriptionId);
   if (!client) return null;
 
-  await goLive(env.DB, client, [
-    activityStatement(
-      env.DB,
-      client.id,
-      "billing",
-      "Abonnement activé",
-      `${euros(client.monthly_price_ht_cents)} HT par mois. Votre engagement de ${client.commitment_months} mois démarre aujourd'hui.`
-    ),
-  ]);
+  const activated = activityStatement(
+    env.DB,
+    client.id,
+    "billing",
+    "Abonnement activé",
+    `${euros(client.monthly_price_ht_cents)} HT par mois, sans engagement.`
+  );
+  if (client.site_status === "suspended") {
+    await resumeSite(env.DB, client, activated);
+    return clientById(env.DB, client.id);
+  }
+  await goLive(env.DB, client, [activated]);
   return client;
+}
+
+/** Site suspendu (abonnement terminé) que le client repaie : il repasse en ligne. Rejouable sans effet. */
+async function resumeSite(db: D1Database, client: ClientRow, activated: D1PreparedStatement) {
+  const result = await db
+    .prepare("UPDATE clients SET site_status = 'live', updated_at = datetime('now') WHERE id = ? AND site_status = 'suspended'")
+    .bind(client.id)
+    .run();
+  if (!result.meta.changes) return;
+  await db.batch([
+    activated,
+    activityStatement(db, client.id, "site", "Site remis en ligne", "Votre abonnement a repris : votre site est de nouveau en ligne."),
+  ]);
 }
 
 // ---------------------------------------------------------------------------
@@ -245,7 +256,7 @@ export async function syncSubscription(env: CloudflareEnv, stripe: Stripe, subsc
     asPaymentMethod(customer?.invoice_settings?.default_payment_method);
   const periodEnd = sub.items.data[0]?.current_period_end ?? null;
   const ended = sub.status === "canceled" || sub.status === "incomplete_expired";
-  // Date de fin programmée (résiliation pendant ou après l'engagement).
+  // Date de fin programmée (résiliation à la fin du mois payé).
   const cancelUnix = ended ? null : (sub.cancel_at ?? (sub.cancel_at_period_end ? periodEnd : null));
   const cancelAt = cancelUnix ? parisDay(cancelUnix) : null;
   // Prochain prélèvement : la fin de la période en cours, sauf si l'abonnement s'arrête à cette date.
@@ -266,7 +277,7 @@ export async function syncSubscription(env: CloudflareEnv, stripe: Stripe, subsc
   if (sub.status === "canceled" && client.subscription_status !== "canceled") {
     statements.push(
       env.DB.prepare("UPDATE clients SET site_status = 'suspended' WHERE id = ? AND site_status = 'live'").bind(client.id),
-      activityStatement(env.DB, client.id, "billing", "Abonnement terminé", "Votre site n'est plus en ligne. Écrivez-nous pour le réactiver.")
+      activityStatement(env.DB, client.id, "billing", "Abonnement terminé", "Votre site n'est plus en ligne. Reprenez votre abonnement depuis la page Abonnement pour le remettre en ligne.")
     );
   }
   await env.DB.batch(statements);
@@ -359,7 +370,8 @@ export async function syncInvoice(env: CloudflareEnv, stripe: Stripe, invoiceId:
 
 /**
  * Configuration du portail client Stripe : moyen de paiement, factures et adresse, SANS bouton de résiliation
- * (l'engagement de 12 mois est géré par l'espace client). Créée automatiquement la première fois, en test comme en réel.
+ * (la résiliation passe par l'espace client, qui explique ce qu'elle entraîne). Créée automatiquement la première fois,
+ * en test comme en réel.
  */
 async function portalConfigurationId(stripe: Stripe): Promise<string> {
   const configs = await stripe.billingPortal.configurations.list({ active: true, limit: 100 });
@@ -399,9 +411,8 @@ function frenchDate(iso: string | null | undefined) {
 }
 
 /**
- * Résiliation (cancel = true), possible à tout moment :
- * - pendant l'engagement, elle est programmée pour la fin des 12 mois (les prélèvements continuent jusque-là) ;
- * - après l'engagement, elle prend effet à la fin du mois payé.
+ * Résiliation (cancel = true), possible à tout moment et sans engagement : elle prend effet à la fin du mois payé,
+ * sans autre prélèvement. Le site est ensuite suspendu jusqu'à ce que le client reprenne l'abonnement.
  * cancel = false annule une résiliation programmée.
  */
 export async function setCancellation(env: CloudflareEnv, stripe: Stripe, client: ClientRow, cancel: boolean): Promise<BillingResult> {
@@ -409,24 +420,13 @@ export async function setCancellation(env: CloudflareEnv, stripe: Stripe, client
     return { ok: false, error: "Aucun abonnement en cours." };
   }
   const subscriptionId = client.stripe_subscription_id;
-  const end = commitmentEndDate(client);
-  const today = parisDay(Date.now() / 1000);
-  const committed = Boolean(end && today < end);
 
   if (cancel) {
-    if (committed) {
-      // Fin de l'engagement : même date que le début, 12 mois plus tard (une échéance de prélèvement).
-      const sub = await stripe.subscriptions.retrieve(subscriptionId);
-      const endOfCommitment = new Date(sub.start_date * 1000);
-      endOfCommitment.setUTCMonth(endOfCommitment.getUTCMonth() + client.commitment_months);
-      // Date posée sur une échéance mensuelle : la dernière période reste complète, sans prorata.
-      // (Stripe refuse proration_behavior: "none" quand la date est à plus d'une période.)
-      await stripe.subscriptions.update(subscriptionId, {
-        cancel_at: Math.floor(endOfCommitment.getTime() / 1000),
-      });
-    } else {
-      await stripe.subscriptions.update(subscriptionId, { cancel_at_period_end: true });
-    }
+    // Une ancienne date de fin (abonnement pris quand il y avait un engagement) est d'abord retirée :
+    // Stripe refuse cancel_at et cancel_at_period_end dans le même appel.
+    const sub = await stripe.subscriptions.retrieve(subscriptionId);
+    if (sub.cancel_at && !sub.cancel_at_period_end) await stripe.subscriptions.update(subscriptionId, { cancel_at: "" });
+    await stripe.subscriptions.update(subscriptionId, { cancel_at_period_end: true });
   } else {
     const sub = await stripe.subscriptions.retrieve(subscriptionId);
     await stripe.subscriptions.update(
@@ -442,13 +442,16 @@ export async function setCancellation(env: CloudflareEnv, stripe: Stripe, client
     client.id,
     "billing",
     cancel ? "Résiliation programmée" : "Résiliation annulée",
-    !cancel
-      ? "Votre abonnement continue normalement."
-      : committed
-        ? `Votre abonnement s'arrêtera à la fin de votre engagement, le ${lastDay}. Les prélèvements mensuels continuent jusque-là et votre site reste en ligne.`
-        : `Votre site reste en ligne jusqu'au ${lastDay}, sans autre prélèvement.`
+    cancel
+      ? `Votre site reste en ligne jusqu'au ${lastDay}, sans autre prélèvement. Vous pourrez le remettre en ligne à tout moment en reprenant l'abonnement.`
+      : "Votre abonnement continue normalement."
   ).run();
   return { ok: true };
+}
+
+/** Le client peut-il reprendre son abonnement ? (site suspendu, plus d'abonnement en cours) */
+export function canResume(client: ClientRow) {
+  return client.site_status === "suspended" && !hasOngoingSubscription(client);
 }
 
 // ---------------------------------------------------------------------------

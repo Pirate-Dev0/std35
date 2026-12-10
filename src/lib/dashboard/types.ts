@@ -33,6 +33,8 @@ export interface ClientProfile {
   monthlyPriceHt: number;
   designStyle: DesignStyle;
   siteStatus: SiteStatus;
+  /** Site coupé parce que l'abonnement est terminé (résilié ou impayé) : il revient en ligne quand le client repaie. */
+  siteSuspended: boolean;
   previewUrl: string;
   liveDomain: string;
   domainOwnerVerified: boolean;
@@ -40,9 +42,8 @@ export interface ClientProfile {
   previewRevisionsUsed: number;
   previewRevisionsMax: number;
   paymentMethodLabel: string;
-  commitmentStartDate: string; // YYYY-MM-DD
-  commitmentMonths: number;
-  monthsCompleted: number;
+  /** Début du premier abonnement (YYYY-MM-DD), vide tant qu'il n'a pas démarré. Plus d'engagement depuis 2026-12. */
+  commitmentStartDate: string;
   nextBillingDate: string; // YYYY-MM-DD
   /** État de l'abonnement Stripe (« active », « past_due », « canceled »…), vide tant qu'il n'a pas démarré. */
   subscriptionStatus: string;
