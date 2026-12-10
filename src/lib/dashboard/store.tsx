@@ -29,11 +29,11 @@ interface DashboardContextValue {
   restoreMediaAsset: (asset: MediaAsset, index: number) => void;
   submitModification: (input: { title: string; details: string; attachments: string[] }) => Promise<ActionResult>;
   /** Valide l'aperçu. redirecting = le navigateur part vers la page de paiement Stripe. */
-  validateSitePreview: () => Promise<ActionResult & { redirecting?: boolean }>;
+  validateSitePreview: (acceptCgv: boolean) => Promise<ActionResult & { redirecting?: boolean }>;
   /** Résilie à la fin du mois payé (true) ou annule une résiliation programmée (false). */
   setCancellation: (cancel: boolean) => Promise<ActionResult>;
   /** Site suspendu : part vers le paiement Stripe pour reprendre l'abonnement. */
-  resumeSubscription: () => Promise<ActionResult & { redirecting?: boolean }>;
+  resumeSubscription: (acceptCgv: boolean) => Promise<ActionResult & { redirecting?: boolean }>;
   refresh: () => Promise<ActionResult>;
 }
 
@@ -211,8 +211,8 @@ export function DashboardProvider({
     [apply],
   );
 
-  const validateSitePreview = useCallback(async () => {
-    const result = await dashboardApi.validatePreview();
+  const validateSitePreview = useCallback(async (acceptCgv: boolean) => {
+    const result = await dashboardApi.validatePreview(acceptCgv);
     if (result.ok && result.checkoutUrl) {
       window.location.assign(result.checkoutUrl);
       return { ok: true as const, redirecting: true };
@@ -225,8 +225,8 @@ export function DashboardProvider({
     [apply],
   );
 
-  const resumeSubscription = useCallback(async () => {
-    const result = await dashboardApi.resumeSubscription();
+  const resumeSubscription = useCallback(async (acceptCgv: boolean) => {
+    const result = await dashboardApi.resumeSubscription(acceptCgv);
     if (result.ok && result.checkoutUrl) {
       window.location.assign(result.checkoutUrl);
       return { ok: true as const, redirecting: true };

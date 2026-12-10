@@ -16,6 +16,9 @@ export function Footer() {
             Instagram
           </a>
         ) : null}
+        <Link href="/cgv" className={linkClass}>
+          CGV
+        </Link>
         <Link href="/mentions-legales" className={linkClass}>
           Mentions légales
         </Link>

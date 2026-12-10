@@ -26,19 +26,20 @@ export type HostKey = keyof typeof hosts;
 const hostKey: HostKey = "cloudflare";
 
 export const legal = {
-  updatedAt: "26 novembre 2026",
+  updatedAt: "10 décembre 2026",
 
   publisher: {
     /** Prénom et nom, tels qu'inscrits au répertoire SIRENE. */
-    name: null as string | null,
+    name: "Ethan Cortes" as string | null,
     /** Mention obligatoire pour un entrepreneur individuel. */
     status: "Entrepreneur individuel (EI), micro-entreprise",
-    siret: null as string | null,
+    siret: "940 508 245 44508" as string | null,
     /** Adresse du domicile ou de domiciliation de la micro-entreprise. */
-    address: null as string | null,
+    address: "5 Rue Noir, 95270 Viarmes" as string | null,
     /** Email professionnel de contact (pas une adresse perso). */
-    email: null as string | null,
-    phone: null as string | null,
+    email: "contact@std35.com" as string | null,
+    /** Obligatoire pour un entrepreneur individuel (LCEN, art. 6). */
+    phone: "07 65 22 13 66" as string | null,
     /** À retirer le jour où la franchise en base de TVA ne s'applique plus. */
     vatNotice: "TVA non applicable, article 293 B du Code général des impôts.",
   },

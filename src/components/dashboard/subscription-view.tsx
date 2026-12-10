@@ -6,6 +6,7 @@ import { dashboardApi } from "@/lib/dashboard/api";
 import { useDashboard } from "@/lib/dashboard/store";
 import type { InvoiceRecord } from "@/lib/dashboard/types";
 import { euros, formatDate, formatMonth, plural } from "./format";
+import { CgvConsent } from "./cgv-consent";
 import { useOverlays } from "./overlays";
 import {
   Badge,
@@ -60,6 +61,7 @@ export function SubscriptionView() {
   const [confirmingCancel, setConfirmingCancel] = useState(false);
   const [cancelling, setCancelling] = useState(false);
   const [resuming, setResuming] = useState(false);
+  const [acceptCgv, setAcceptCgv] = useState(false);
 
   // Pas de date de début tant que l'abonnement n'a pas démarré (il démarre à la mise en ligne du site).
   const subscribed = client.commitmentStartDate !== "";
@@ -83,7 +85,7 @@ export function SubscriptionView() {
 
   async function resume() {
     setResuming(true);
-    const res = await resumeSubscription();
+    const res = await resumeSubscription(acceptCgv);
     if (res.ok && res.redirecting) {
       toast("Redirection vers le paiement sécurisé…", "info");
       return; // le bouton reste désactivé pendant le départ vers Stripe
@@ -148,13 +150,14 @@ export function SubscriptionView() {
       {client.siteSuspended && (
         <Section
           title="Votre site est hors ligne"
-          hint="Votre abonnement est terminé (résiliation ou paiement non reçu). Reprenez-le pour remettre votre site en ligne : vos contenus sont gardés, rien n'est à refaire."
+          hint="Votre abonnement est terminé (résiliation ou paiement non reçu). Reprenez-le pour remettre votre site en ligne : vos contenus sont gardés 14 jours après la fin de l'abonnement, puis supprimés."
         >
+          <CgvConsent checked={acceptCgv} onChange={setAcceptCgv} />
           <button
             type="button"
             onClick={resume}
-            disabled={resuming}
-            className={`${buttonClass("primary", "sm")} w-full sm:w-auto`}
+            disabled={resuming || !acceptCgv}
+            className={`${buttonClass("primary", "sm")} mt-4 w-full sm:w-auto`}
           >
             {resuming ? "Un instant…" : `Remettre mon site en ligne · ${euros(client.monthlyPriceHt)} HT / mois`}
           </button>
@@ -373,7 +376,7 @@ export function SubscriptionView() {
           hint={
             client.cancelAt
               ? `Résiliation programmée : votre abonnement s'arrête le ${formatDate(client.cancelAt, "long")}. Votre site reste en ligne jusque-là.`
-              : "Sans engagement : l'arrêt prend effet à la fin du mois déjà payé, sans autre prélèvement. Votre site passe ensuite hors ligne, et vous pouvez le remettre en ligne à tout moment en reprenant l'abonnement."
+              : "Sans engagement : l'arrêt prend effet à la fin du mois déjà payé, sans autre prélèvement. Votre site passe ensuite hors ligne ; vos contenus sont gardés 14 jours pour que vous puissiez le remettre en ligne en reprenant l'abonnement."
           }
         >
           {client.cancelAt ? (

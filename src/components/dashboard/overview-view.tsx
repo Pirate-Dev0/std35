@@ -9,6 +9,7 @@ import { contentChecklist, useDashboard } from "@/lib/dashboard/store";
 import { cn } from "@/lib/utils";
 import { euros, formatDate, plural } from "./format";
 import { useOverlays } from "./overlays";
+import { CgvConsent } from "./cgv-consent";
 import { SitePreviewCanvas } from "./site-preview-canvas";
 import { getSiteStageIndex, getSiteStageMeta, SITE_STAGES } from "./status-meta";
 import { Badge, buttonClass, EmptyState, iconButtonClass, ProgressBar, Section, Status } from "./ui";
@@ -48,10 +49,11 @@ export function OverviewView() {
 
   const [validating, setValidating] = useState(false);
   const [resuming, setResuming] = useState(false);
+  const [acceptCgv, setAcceptCgv] = useState(false);
 
   async function handleResume() {
     setResuming(true);
-    const res = await resumeSubscription();
+    const res = await resumeSubscription(acceptCgv);
     if (res.ok && res.redirecting) {
       toast("Redirection vers le paiement sécurisé…", "info");
       return; // le bouton reste désactivé pendant le départ vers Stripe
@@ -62,7 +64,7 @@ export function OverviewView() {
 
   async function handleValidate() {
     setValidating(true);
-    const res = await validateSitePreview();
+    const res = await validateSitePreview(acceptCgv);
     if (res.ok && res.redirecting) {
       toast("Redirection vers le paiement sécurisé…", "info");
       return; // le bouton reste désactivé pendant le départ vers Stripe
@@ -183,12 +185,18 @@ export function OverviewView() {
         {client.siteSuspended && (
           <NextStep
             title="Votre site est hors ligne."
-            text="Votre abonnement est terminé (résiliation ou paiement non reçu). Reprenez-le et votre site revient en ligne tel qu'il était : vos contenus sont gardés."
+            text="Votre abonnement est terminé (résiliation ou paiement non reçu). Reprenez-le et votre site revient en ligne tel qu'il était : vos contenus sont gardés 14 jours après la fin de l'abonnement."
             action={
-              <button type="button" onClick={handleResume} disabled={resuming} className={buttonClass("primary")}>
+              <button
+                type="button"
+                onClick={handleResume}
+                disabled={resuming || !acceptCgv}
+                className={buttonClass("primary")}
+              >
                 {resuming ? "Un instant…" : "Remettre mon site en ligne"}
               </button>
             }
+            footer={<CgvConsent checked={acceptCgv} onChange={setAcceptCgv} />}
           />
         )}
         {client.siteStatus === "content_pending" && (
@@ -208,7 +216,12 @@ export function OverviewView() {
             text={`Textes, prix, horaires. Dès votre feu vert, vous enregistrez votre carte ou votre IBAN sur la page sécurisée de Stripe, puis on branche ${client.liveDomain || "votre nom de domaine"}. Retouches utilisées : ${client.previewRevisionsUsed} sur ${client.previewRevisionsMax}.`}
             action={
               <>
-                <button type="button" onClick={handleValidate} disabled={validating} className={buttonClass("primary")}>
+                <button
+                  type="button"
+                  onClick={handleValidate}
+                  disabled={validating || !acceptCgv}
+                  className={buttonClass("primary")}
+                >
                   {validating ? "Un instant…" : "Valider et mettre en ligne"}
                 </button>
                 <button type="button" onClick={() => openModificationModal()} className={buttonClass("secondary")}>
@@ -216,6 +229,7 @@ export function OverviewView() {
                 </button>
               </>
             }
+            footer={<CgvConsent checked={acceptCgv} onChange={setAcceptCgv} />}
           />
         )}
 
@@ -315,20 +329,34 @@ function StatStrip({ items }: { items: StatItem[] }) {
   );
 }
 
-function NextStep({ title, text, action }: { title: string; text: string; action: React.ReactNode }) {
+function NextStep({
+  title,
+  text,
+  action,
+  footer,
+}: {
+  title: string;
+  text: string;
+  action: React.ReactNode;
+  /** Sous le bloc, sur toute la largeur (ex. la case « J'accepte les CGV »). */
+  footer?: React.ReactNode;
+}) {
   return (
-    <div className="flex flex-col items-start gap-4 rounded-[12px] border border-dash-line bg-dash-subtle p-5 sm:flex-row sm:items-center sm:justify-between">
-      <div className="min-w-0">
-        <Badge tone="warn" dot>
-          À faire
-        </Badge>
-        <p className="mt-2 text-body font-semibold text-dash-fg">{title}</p>
-        <p className="mt-1 max-w-[560px] text-ui text-dash-muted">{text}</p>
+    <div className="rounded-[12px] border border-dash-line bg-dash-subtle p-5">
+      <div className="flex flex-col items-start gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="min-w-0">
+          <Badge tone="warn" dot>
+            À faire
+          </Badge>
+          <p className="mt-2 text-body font-semibold text-dash-fg">{title}</p>
+          <p className="mt-1 max-w-[560px] text-ui text-dash-muted">{text}</p>
+        </div>
+        {/* Mobile : boutons pleine largeur, empilés. Desktop : côte à côte, à droite. */}
+        <div className="flex w-full shrink-0 flex-col gap-2 *:w-full sm:w-auto sm:flex-row sm:flex-wrap sm:items-center sm:*:w-auto">
+          {action}
+        </div>
       </div>
-      {/* Mobile : boutons pleine largeur, empilés. Desktop : côte à côte, à droite. */}
-      <div className="flex w-full shrink-0 flex-col gap-2 *:w-full sm:w-auto sm:flex-row sm:flex-wrap sm:items-center sm:*:w-auto">
-        {action}
-      </div>
+      {footer && <div className="mt-4 border-t border-dash-line pt-4">{footer}</div>}
     </div>
   );
 }

@@ -676,6 +676,7 @@ export function Landing() {
           <a href="#tarif">Tarif</a>
           <a href="#faq">Questions</a>
           <AppLink to={site.links.login}>{L.footer.account}</AppLink>
+          <Link href="/cgv">{L.footer.cgv}</Link>
           <Link href="/mentions-legales">{L.footer.legal}</Link>
         </nav>
         <span style={{ opacity: 0.5 }}>© 2026 {site.name}</span>

@@ -117,7 +117,7 @@ Taux de cotisation approximatif, à vérifier sur le site de l'URSSAF.
 - [ ] Ville et rayon de départ pour la prospection sur place
 - [x] Plus d'engagement de 12 mois (2026-12-10) : pas de rachat du site, il est coupé puis remis en ligne quand le client repaie
 - [x] Délai avant suspension en cas d'impayé : 14 jours de relances Stripe
-- [ ] Combien de temps garder les contenus d'un site suspendu
+- [x] Contenus d'un site suspendu gardés 14 jours après la fin de l'abonnement, puis supprimés (suppression pas encore automatisée)
 - [x] Boutons de la landing branchés sur l'espace client (`/dashboard/connexion`) ; lien de prise de rendez-vous toujours optionnel (`site.links.booking`)
 - [ ] Troisième style de design (clair)
 
