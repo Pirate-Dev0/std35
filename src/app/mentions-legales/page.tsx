@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Footer } from "@/components/landing/footer";
 import { Nav } from "@/components/landing/nav";
 import { legal } from "@/config/legal";
@@ -6,7 +7,7 @@ import { site } from "@/config/site";
 
 export const metadata: Metadata = {
   title: `Mentions légales — ${site.name}`,
-  description: `Mentions légales du site ${site.name} : éditeur, hébergeur, données personnelles.`,
+  description: `Mentions légales du site ${site.name} : éditeur, hébergeur, données personnelles et cookies.`,
 };
 
 /** Affiche la valeur, ou un repère bien visible tant qu'elle n'est pas renseignée. */
@@ -16,6 +17,15 @@ function Field({ value, label }: { value: string | null; label: string }) {
     <span className="rounded border border-dashed border-amber-400/60 px-1.5 py-0.5 text-amber-300">
       À compléter : {label}
     </span>
+  );
+}
+
+function Mail({ email }: { email: string | null }) {
+  if (!email) return <Field value={null} label="email professionnel" />;
+  return (
+    <a className="text-paper underline underline-offset-4" href={`mailto:${email}`}>
+      {email}
+    </a>
   );
 }
 
@@ -81,31 +91,56 @@ export default function MentionsLegales() {
             </p>
           </Section>
 
-          <Section title="Données personnelles">
-            <p>
-              Ce site ne contient aucun formulaire et n&apos;utilise ni cookie publicitaire ni outil de mesure
-              d&apos;audience. L&apos;hébergeur peut enregistrer des données techniques de connexion (adresse IP,
-              date, page consultée) pour assurer la sécurité du service.
-            </p>
-            <p>
-              La prise de rendez-vous passe par un service externe, qui applique sa propre politique de
-              confidentialité.
-            </p>
-            <p>
-              Conformément au RGPD, vous pouvez demander l&apos;accès, la rectification ou la suppression de vos
-              données en écrivant à{" "}
-              {p.email ? (
-                <a className="text-paper underline underline-offset-4" href={`mailto:${p.email}`}>{p.email}</a>
-              ) : (
-                <Field value={null} label="email professionnel" />
-              )}
-              . Vous pouvez aussi adresser une réclamation à la CNIL (
-              <a className="text-paper underline underline-offset-4" href="https://www.cnil.fr" target="_blank" rel="noopener noreferrer">
-                cnil.fr
-              </a>
-              ).
-            </p>
-          </Section>
+          <section id="donnees" className="scroll-mt-24">
+            <Section title="Données personnelles">
+              <p>
+                <strong>Responsable du traitement :</strong> <Field value={p.name} label="prénom et nom" />,{" "}
+                {p.status}, joignable à <Mail email={p.email} />.
+              </p>
+              <p>
+                <strong>Ce qui est collecté et pourquoi.</strong> Pour créer et gérer l&apos;espace client et
+                l&apos;abonnement : nom, e-mail, informations sur le commerce, contenus du site (textes, photos, carte,
+                horaires), demandes de modification et historique de facturation. Base légale : l&apos;exécution du
+                contrat (CGV) et, pour les factures, nos obligations comptables.
+              </p>
+              <p>
+                <strong>Paiement.</strong> Les paiements passent par Stripe. STD35 ne voit ni ne garde les numéros de
+                carte ou d&apos;IBAN : seuls le type de moyen de paiement et ses 4 derniers chiffres sont affichés dans
+                l&apos;espace client.
+              </p>
+              <p>
+                <strong>Qui y a accès.</strong> STD35 et ses sous-traitants techniques, uniquement pour faire
+                fonctionner le service : Cloudflare (hébergement, base de données, fichiers, e-mails reçus), Stripe
+                (paiements), Resend (e-mails envoyés) et Google si vous choisissez de vous connecter avec Google.
+                Certains sont établis aux États-Unis ; ces transferts sont encadrés par le Data Privacy Framework
+                UE–États-Unis ou les clauses contractuelles types de la Commission européenne. Aucune donnée n&apos;est
+                vendue ni utilisée pour de la publicité.
+              </p>
+              <p>
+                <strong>Combien de temps.</strong> Les données du compte sont gardées tant que le compte existe. Les
+                contenus d&apos;un site dont l&apos;abonnement est terminé suivent l&apos;article 12 des{" "}
+                <Link className="text-paper underline underline-offset-4" href="/cgv">
+                  CGV
+                </Link>
+                . Les factures sont conservées dix ans (obligation comptable).
+              </p>
+              <p>
+                <strong>Cookies.</strong> Le site n&apos;utilise ni cookie publicitaire ni outil de mesure d&apos;audience.
+                Seul un cookie de session sert à vous garder connecté à l&apos;espace client : il est indispensable et
+                ne demande pas de consentement. L&apos;hébergeur peut enregistrer des données techniques de connexion
+                (adresse IP, date, page consultée) pour la sécurité du service.
+              </p>
+              <p>
+                <strong>Vos droits.</strong> Vous pouvez demander l&apos;accès à vos données, leur rectification, leur
+                suppression, leur portabilité ou vous opposer à un traitement en écrivant à <Mail email={p.email} />.
+                Vous pouvez aussi adresser une réclamation à la CNIL (
+                <a className="text-paper underline underline-offset-4" href="https://www.cnil.fr" target="_blank" rel="noopener noreferrer">
+                  cnil.fr
+                </a>
+                ).
+              </p>
+            </Section>
+          </section>
         </main>
         <Footer />
       </div>

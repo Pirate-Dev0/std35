@@ -140,6 +140,7 @@ export const site = {
     },
     footer: {
       account: "Espace client",
+      cgv: "CGV",
       legal: "Mentions légales",
     },
   },
