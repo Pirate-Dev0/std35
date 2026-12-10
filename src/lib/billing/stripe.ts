@@ -9,6 +9,7 @@
  * (les événements peuvent arriver en double ou dans le désordre). Toutes les écritures sont donc rejouables.
  */
 import Stripe from "stripe";
+import { cgv } from "@/config/cgv";
 import { activityStatement, goLive, type ClientRow } from "@/lib/dashboard/server";
 
 /** Clé de recherche du prix mensuel (la même en test et en réel : pas d'identifiant de prix à recopier). */
@@ -150,6 +151,7 @@ export async function createSubscriptionCheckout(
   }
 
   const base = env.BETTER_AUTH_URL.replace(/\/$/, "");
+  const cgvAcceptance = { cgv_version: cgv.version, cgv_accepted_at: new Date().toISOString(), cgv_accepted_by: user.email };
   const session = await stripe.checkout.sessions.create({
     mode: "subscription",
     // Pas de « Managed Payments » (Stripe vendeur officiel, qui facturerait la TVA à la place de STD35) : activé par
@@ -159,8 +161,9 @@ export async function createSubscriptionCheckout(
     customer: customerId,
     client_reference_id: client.id,
     line_items: [await lineItemFor(stripe, env, client)],
-    subscription_data: { metadata: { client_id: client.id, plan: client.plan } },
-    metadata: { client_id: client.id },
+    // Preuve de l'acceptation des CGV (case cochée dans l'espace client juste avant ce paiement).
+    subscription_data: { metadata: { client_id: client.id, plan: client.plan, ...cgvAcceptance } },
+    metadata: { client_id: client.id, ...cgvAcceptance },
     locale: "fr",
     // Adresse de facturation : elle apparaît sur les factures (clients professionnels).
     billing_address_collection: "required",
@@ -448,6 +451,14 @@ export async function setCancellation(env: CloudflareEnv, stripe: Stripe, client
   ).run();
   return { ok: true };
 }
+
+/** Corps de requête { acceptCgv: true } : la case « J'accepte les CGV » a été cochée. */
+export async function cgvAccepted(request: Request): Promise<boolean> {
+  const body = (await request.json().catch(() => null)) as { acceptCgv?: unknown } | null;
+  return body?.acceptCgv === true;
+}
+
+export const CGV_REQUIRED = "Cochez la case « J'accepte les CGV » pour continuer.";
 
 /** Le client peut-il reprendre son abonnement ? (site suspendu, plus d'abonnement en cours) */
 export function canResume(client: ClientRow) {

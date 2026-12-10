@@ -55,8 +55,9 @@ export const dashboardApi = {
     return call("/api/dashboard/modifications", json("POST", payload));
   },
 
-  validatePreview() {
-    return call("/api/dashboard/site/validate", json("POST"));
+  /** acceptCgv : case « J'accepte les CGV » cochée (obligatoire, vérifiée par le serveur). */
+  validatePreview(acceptCgv: boolean) {
+    return call("/api/dashboard/site/validate", json("POST", { acceptCgv }));
   },
 
   uploadMedia(file: File, kind: MediaAsset["kind"]) {
@@ -71,8 +72,8 @@ export const dashboardApi = {
   },
 
   /** Site suspendu : adresse du paiement Stripe pour reprendre l'abonnement et le remettre en ligne. */
-  resumeSubscription() {
-    return call("/api/dashboard/billing/reprendre", json("POST"));
+  resumeSubscription(acceptCgv: boolean) {
+    return call("/api/dashboard/billing/reprendre", json("POST", { acceptCgv }));
   },
 
   /** Résilie à la fin du mois payé (cancel = true) ou annule une résiliation programmée. */
