@@ -48,8 +48,11 @@ export const site = {
     login: "/dashboard/connexion",
     /** Lien de prise de rendez-vous (Cal.com par exemple). Décision encore ouverte. */
     booking: "",
-    /** Laisser vide pour masquer le lien Instagram du pied de page. */
-    instagram: "",
+    /**
+     * Laisser vide pour masquer le lien Instagram du pied de page.
+     * Repris aussi dans les données structurées (sameAs) pour que Google relie le compte à la marque.
+     */
+    instagram: "https://www.instagram.com/std3_5/",
     /** Email de contact affiché en bas de la landing. Laisser vide pour le masquer. */
     email: "",
   },

@@ -33,6 +33,7 @@ export function GET() {
     `- [Créer son espace client](${site.url}${site.links.signup})`,
     `- [Conditions générales de vente](${site.url}/cgv)`,
     `- [Mentions légales](${site.url}/mentions-legales)`,
+    ...(site.links.instagram ? [`- [Instagram](${site.links.instagram})`] : []),
     "",
   ];
   return new Response(lines.join("\n").replace(/ /g, " "), {
