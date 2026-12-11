@@ -134,6 +134,18 @@ export interface ClientRow {
   next_billing_date: string | null;
   subscription_status: string | null;
   cancel_at: string | null;
+  // Création automatique du site (migration 0003, voir src/lib/sites/server.ts).
+  slug: string | null;
+  legal_name: string | null;
+  siret: string | null;
+  legal_address: string | null;
+  build_state: string | null;
+  build_feedback: string | null;
+  build_attempts: number;
+  build_report_json: string | null;
+  build_updated_at: string | null;
+  site_version: number;
+  published_version: number;
   created_at: string;
   updated_at: string;
 }

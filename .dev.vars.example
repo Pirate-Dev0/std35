@@ -16,3 +16,8 @@ EMAIL_FROM=
 STRIPE_SECRET_KEY=
 # Secret du webhook : affiché par `stripe listen --forward-to localhost:3035/api/stripe/webhook`
 STRIPE_WEBHOOK_SECRET=
+# Création automatique des sites (skill n°1). Vide : la fiche envoyée met la création « en file » sans la lancer.
+# Jeton partagé avec la GitHub Action du repo std35-sites (générer avec `openssl rand -base64 32`)
+SITES_API_TOKEN=
+# Jeton GitHub fine-grained : repo std35-sites seulement, permission « Contents » en lecture et écriture
+GITHUB_DISPATCH_TOKEN=
