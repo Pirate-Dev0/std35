@@ -9,6 +9,8 @@
     "build": "next build",
     "start": "next start",
     "blog": "node scripts/blog-build.mjs",
+    "blog:verifier": "node scripts/blog-verifier.mjs",
+    "blog:couverture": "node scripts/blog-couverture.mjs",
     "lint": "eslint",
     "cf:build": "opennextjs-cloudflare build",
     "preview": "opennextjs-cloudflare build && opennextjs-cloudflare preview",
