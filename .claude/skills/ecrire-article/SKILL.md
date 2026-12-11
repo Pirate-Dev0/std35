@@ -107,4 +107,7 @@ Le corps de la PR (en français, court) :
 - **Couverture** : faite / pas de clé / rejetée après 3 essais.
 - **Article lié** : celui où tu as ajouté un lien, s'il y en a un.
 
-Si `git push` ou `gh` échoue, laisse le travail commité sur la branche et dis exactement ce qui a bloqué.
+Si `gh pr create` est refusé (cas des sessions Claude Code dans le cloud : pas d'accès GraphQL), passe par l'API REST :
+`gh api repos/Pirate-Dev0/std35/pulls -f title='Article : <titre>' -f head='article/<adresse>' -f base='main' -F body=@<fichier>`.
+
+Si `git push` ou `gh` échoue encore, laisse le travail commité sur la branche et dis exactement ce qui a bloqué.
