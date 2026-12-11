@@ -3,6 +3,7 @@ import { ClientView } from "@/components/admin/client-view";
 import { adminDate, adminDateTime, fileSize } from "@/lib/admin/format";
 import { getClientDetail } from "@/lib/admin/server";
 import { getEnv } from "@/lib/auth/server";
+import { getBuild, toBuildItem } from "@/lib/sites/admin";
 import type { BusinessType, MenuCategory, OpeningHour } from "@/lib/dashboard/types";
 
 function parseJson<T>(value: string | null | undefined, fallback: T): T {
@@ -20,10 +21,13 @@ export default async function AdminClientPage({ params }: PageProps<"/admin/clie
   const detail = await getClientDetail(env.DB, id);
   if (!detail) notFound();
   const { client, content, media, modifications, activity } = detail;
+  const buildRow = await getBuild(env.DB, id);
+  const build = buildRow ? await toBuildItem(env, buildRow) : null;
 
   return (
     <div className="rounded-[14px] border border-dash-line bg-dash-card p-4 sm:p-6 lg:p-8">
       <ClientView
+        build={build}
         client={{
           id: client.id,
           businessName: client.business_name,

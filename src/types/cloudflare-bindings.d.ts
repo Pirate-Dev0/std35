@@ -39,6 +39,8 @@ declare global {
     SITES_API_TOKEN?: string;
     /** Jeton GitHub (fine-grained, repo std35-sites seulement, droit Contents en écriture) pour lancer l'Action. */
     GITHUB_DISPATCH_TOKEN?: string;
+    /** Secret partagé avec le Worker std35-sites : signe les liens d'aperçu des versions pas encore validées. */
+    SITES_PREVIEW_SECRET?: string;
     /** Repo des sites clients. Par défaut : Pirate-Dev0/std35-sites. */
     SITES_REPO?: string;
     /** Domaine des aperçus (<slug>.<domaine>). Par défaut : std35.com. */

@@ -11,6 +11,7 @@ import {
   LayoutGrid,
   LogOut,
   Search,
+  Sparkles,
   Target,
   Users,
   X,
@@ -49,7 +50,7 @@ export function AdminShell({
   children,
 }: {
   email: string;
-  counts: { clients: number; openRequests: number };
+  counts: { clients: number; openRequests: number; buildsToReview: number; buildsRunning: number };
   children: React.ReactNode;
 }) {
   const pathname = usePathname() ?? "/admin";
@@ -68,6 +69,14 @@ export function AdminShell({
       icon: Inbox,
       count: counts.openRequests,
       urgent: counts.openRequests > 0,
+    },
+    {
+      href: "/admin/creations",
+      label: "Créations Claude",
+      icon: Sparkles,
+      // Bleu quand un aperçu attend ma validation ; sinon, le nombre de créations en cours.
+      count: counts.buildsToReview || counts.buildsRunning,
+      urgent: counts.buildsToReview > 0,
     },
     { href: "/admin/sites", label: "Suivi des sites", icon: Columns3 },
   ];

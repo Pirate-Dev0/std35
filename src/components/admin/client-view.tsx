@@ -23,7 +23,9 @@ import {
   Switch,
   textareaClass,
 } from "@/components/dashboard/ui";
+import type { AdminBuildItem } from "@/lib/sites/admin";
 import { ADMIN_STATUS_META, ADMIN_STATUS_ORDER } from "./status";
+import { BuildCard, isActive, useBuildPolling } from "./build-card";
 
 export interface AdminClientDetail {
   id: string;
@@ -114,12 +116,14 @@ async function patch(url: string, body: unknown): Promise<string | null> {
 }
 
 export function ClientView({
+  build,
   client,
   content,
   modifications,
   files,
   activity,
 }: {
+  build: AdminBuildItem | null;
   client: AdminClientDetail;
   content: AdminContent | null;
   modifications: AdminModification[];
@@ -129,6 +133,7 @@ export function ClientView({
   const siteUrl = client.status === "live" && client.liveDomain ? `https://${client.liveDomain}` : client.previewUrl;
   const open = modifications.filter((m) => m.status !== "done");
   const done = modifications.filter((m) => m.status === "done");
+  useBuildPolling(Boolean(build && isActive(build.state, build.stuck)));
 
   return (
     <div className="space-y-8">
@@ -170,6 +175,25 @@ export function ClientView({
 
       <div className="grid grid-cols-1 gap-x-10 gap-y-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
         <div className="min-w-0 space-y-10">
+          {build && (
+            <div id="creation" className="scroll-mt-24">
+              <Section
+                title="Création par Claude"
+                hint={
+                  <>
+                    Tout le suivi est aussi dans{" "}
+                    <Link href="/admin/creations" className="underline underline-offset-4">
+                      Créations Claude
+                    </Link>
+                    .
+                  </>
+                }
+              >
+                <BuildCard build={build} />
+              </Section>
+            </div>
+          )}
+
           <SiteForm client={client} />
 
           <div id="demandes" className="scroll-mt-24">
