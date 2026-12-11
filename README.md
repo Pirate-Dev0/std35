@@ -101,7 +101,20 @@ Taux de cotisation approximatif, à vérifier sur le site de l'URSSAF.
 - **Landing** : titre et description avec « site internet pour restaurant », lien canonique, image de partage `public/og.jpg`, données structurées JSON-LD (entreprise, offre à 35 € HT/mois, FAQ) dans `src/lib/seo/json-ld.ts`.
 - **Espace client et admin** : `noindex`. Ne pas les bloquer dans `robots.txt`, sinon Google ne lit pas le noindex.
 - **Cloudflare** : blocage des robots IA désactivé (à laisser ainsi pour être cité par ChatGPT, Claude, Perplexity).
+- **Blog** (`/blog`) : voir la section Blog ci-dessous.
 - **À faire à la main** : Google Search Console et Bing Webmaster Tools (validation par DNS, envoi du sitemap), fiche Google Business Profile, mentions de STD35 sur d'autres sites (annuaires, réseaux, articles).
+
+## Blog
+
+Articles pour le référencement (questions que se posent les restaurateurs et les commerçants). Lien « Blog » dans la nav de la landing.
+
+- **Un article = un fichier** `content/blog/<adresse>.md` (Markdown + en-tête : titre, description, date, cible `restaurants` | `local` | `metiers`, recherche visée, image). Modèle complet : `content/blog/_exemple.md`. Publier = merger la PR qui ajoute le fichier.
+- **Brouillons** : fichier qui commence par `_` ou `brouillon: true`. Pour les voir en local : `BLOG_BROUILLONS=1 npm run dev`.
+- **Build** : `scripts/blog-build.mjs` (lancé tout seul avant `dev` et `build`, ou `npm run blog`) lit les articles, vérifie l'en-tête et les images, et écrit `src/lib/blog/articles.generated.json`. Une erreur arrête le build.
+- **Pages** : `src/app/blog/` (liste + une page statique par article), styles `src/components/blog/blog.css`, textes dans `site.blog` (`src/config/site.ts`).
+- **Automatique** : sitemap, llms.txt, données structurées (BlogPosting signé « L'équipe STD35 », fil d'Ariane), sommaire à partir de 3 parties, encadré de l'offre en fin d'article (et là où le texte met `<!-- offre -->`), « À lire aussi ».
+- **Articles `metiers`** : l'offre n'est pas encore ouverte aux autres commerces, l'encadré propose une liste d'attente (table `waitlist`, migration `0004`, route `/api/liste-attente`).
+- **À venir** : skill d'écriture d'articles (un article chaque samedi matin par GitHub Action, ou depuis l'admin), validation dans une section Blog de l'admin.
 
 ## Feuille de route
 

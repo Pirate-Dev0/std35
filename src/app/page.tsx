@@ -1,17 +1,7 @@
 import type { Viewport } from "next";
-import { Archivo } from "next/font/google";
+import { archivo } from "@/components/landing-v2/fonts";
 import { Landing } from "@/components/landing-v2/landing";
 import { jsonLdString, landingJsonLd } from "@/lib/seo/json-ld";
-
-/**
- * Police unique de la landing : Archivo (variable, axes graisse + largeur).
- * Titres en largeur étendue (wdth 125, façon enseigne), texte courant en largeur normale.
- */
-const archivo = Archivo({
-  variable: "--font-archivo",
-  axes: ["wdth"],
-  subsets: ["latin"],
-});
 
 /**
  * Barres du navigateur en blanc sur la landing (le reste du site garde le noir du layout).
