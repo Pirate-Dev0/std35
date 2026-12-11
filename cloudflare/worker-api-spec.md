@@ -81,6 +81,7 @@ Chaque route `/api/dashboard/*` vérifie la session et ne lit que les données d
 | `STRIPE_PRICE_ID` | secret (optionnel) | Force un prix ; par défaut, le prix dont la clé de recherche est `std35_mensuel` |
 | `SITES_API_TOKEN` | secret | Jeton partagé avec la GitHub Action du repo `std35-sites` (routes `/api/sites/*`). Absent : ces routes répondent 503 |
 | `GITHUB_DISPATCH_TOKEN` | secret | Jeton GitHub fine-grained (repo `std35-sites` seulement, « Contents » en écriture) pour lancer l'Action. Absent : la création reste en file |
+| `SITES_PREVIEW_SECRET` | secret | Signe les liens d'aperçu des versions pas encore validées (même valeur que le Worker `std35-sites`) |
 | `SITES_REPO`, `SITES_DOMAIN` | secrets (optionnels) | Par défaut `Pirate-Dev0/std35-sites` et `std35.com` |
 
 En production : `npx wrangler secret put NOM`. En local : fichier `.dev.vars` (modèle : `.dev.vars.example`).
@@ -98,6 +99,8 @@ Code : `src/lib/sites/server.ts`. Les sites des clients sont créés par Claude 
 2. L'Action lit la source (`GET /api/sites/clients/[id]`), télécharge les photos, crée le site, lance les vérifs et envoie la version dans R2 (`sites/<slug>/v<N>/`).
 3. Elle renvoie son état : `running`, puis `awaiting_ethan` (`version`, `report`, et si elles sont sûres les mentions légales `legal` et les textes `texts`, rangés dans la fiche seulement si le client n'a rien écrit) ou `failed`. Une Action en retard ne peut plus rien changer une fois la création validée ou relancée (409).
 4. Admin : « Valider » (`action: "valider"`) passe le site en « Aperçu prêt », prévient le client et fait de cette version la version publique (`published_version`) ; « Refaire » (`action: "relancer"`, `feedback`) relance l'Action avec le commentaire.
+
+**Écran admin** : page « Créations Claude » (`/admin/creations`, menu de gauche ; pastille bleue = aperçus à valider) et section « Création par Claude » en haut de chaque fiche client. On y voit l'état, le rapport des vérifs, les notes de Claude, les captures, l'aperçu de la dernière version (lien signé `?apercu=<version>.<signature>` avec `SITES_PREVIEW_SECRET`, le même secret que le Worker `std35-sites`) et le lien vers le journal GitHub. Boutons : « Valider et envoyer au client », « Refaire » (avec un commentaire pour Claude) ou « Lancer la création » pour un client jamais créé. La page se rafraîchit toute seule toutes les 15 s tant qu'une création tourne. Une création « en cours » sans nouvelles depuis plus de 70 min est marquée bloquée et peut être relancée.
 
 `site_version` = dernière version créée (visible seulement dans l'admin) ; `published_version` = version validée, la seule que le Worker `std35-sites` montrera au client et aux visiteurs. Les autres types de commerce ne partent pas tout seuls : lancement manuel depuis l'admin.
 

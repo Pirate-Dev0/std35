@@ -111,6 +111,13 @@ export type TriggerResult =
   | { ok: true; slug: string; dispatched: false; reason: string }
   | { ok: false; error: string };
 
+/** Vrai si une création « en cours » n'a pas donné de nouvelles depuis plus de 70 min (dates D1 en UTC). */
+export function buildLooksStuck(updatedAt: string | null | undefined) {
+  if (!updatedAt) return true;
+  const time = Date.parse(`${updatedAt.replace(" ", "T")}Z`);
+  return Number.isNaN(time) || Date.now() - time > 70 * 60_000;
+}
+
 async function getClient(db: D1Database, clientId: string) {
   return db.prepare("SELECT * FROM clients WHERE id = ?").bind(clientId).first<ClientRow>();
 }
@@ -126,7 +133,8 @@ export async function triggerBuild(
 ): Promise<TriggerResult> {
   const client = await getClient(env.DB, clientId);
   if (!client) return { ok: false, error: "Client introuvable." };
-  if (client.build_state === "running") {
+  // « En cours » depuis plus de 70 min (l'Action est coupée à 60) : elle est morte sans prévenir, on peut relancer.
+  if (client.build_state === "running" && !buildLooksStuck(client.build_updated_at)) {
     return { ok: false, error: "Une création est déjà en cours pour ce site : attends qu'elle se termine." };
   }
 
