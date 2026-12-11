@@ -26,10 +26,12 @@
  */
 import { readdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 import matter from "gray-matter";
 import { imageSize } from "image-size";
 
-const ROOT = path.resolve(import.meta.dirname, "..");
+// fileURLToPath plutôt que import.meta.dirname (Node 20.11+) : marche aussi sur une image de build plus ancienne.
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const SRC = path.join(ROOT, "content/blog");
 const PUBLIC = path.join(ROOT, "public");
 const OUT = path.join(ROOT, "src/lib/blog/articles.generated.json");
