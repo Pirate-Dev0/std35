@@ -60,6 +60,10 @@ Un admin connecté sans fiche commerce est envoyé sur `/admin` au lieu de la pa
 | `PATCH` | `/api/admin/clients/[id]` | Admin : étape du site, aperçu, domaine, HTTPS, abonnement |
 | `PATCH` | `/api/admin/modifications/[id]` | Admin : état d'une demande (`pending`, `in_progress`, `done`) et note pour le client |
 | `GET` | `/api/admin/media/[id]` | Admin : ouvre un fichier envoyé par un client |
+| `POST` | `/api/admin/clients/[id]/build` | Admin : `{ action: "relancer", feedback? }` lance une nouvelle version du site ; `{ action: "valider" }` envoie l'aperçu au client (« Aperçu prêt » + email) |
+| `GET` | `/api/sites/clients/[id]` | GitHub Action (jeton `SITES_API_TOKEN`) : source du site (fiche, carte, horaires, photos, mentions légales, état de la création) |
+| `GET` | `/api/sites/clients/[id]/media/[mediaId]` | GitHub Action : télécharge une photo, un logo ou une carte du client |
+| `POST` | `/api/sites/clients/[id]/build` | GitHub Action : état de la création (`running`, `awaiting_ethan` avec `version` + `report`, ou `failed`) |
 
 Chaque route `/api/dashboard/*` vérifie la session et ne lit que les données du compte connecté.
 
@@ -75,6 +79,9 @@ Chaque route `/api/dashboard/*` vérifie la session et ne lit que les données d
 | `STRIPE_SECRET_KEY` | secret | Clé secrète Stripe. Absente : la validation met en ligne sans paiement |
 | `STRIPE_WEBHOOK_SECRET` | secret | Secret de signature du webhook (`whsec_…`) |
 | `STRIPE_PRICE_ID` | secret (optionnel) | Force un prix ; par défaut, le prix dont la clé de recherche est `std35_mensuel` |
+| `SITES_API_TOKEN` | secret | Jeton partagé avec la GitHub Action du repo `std35-sites` (routes `/api/sites/*`). Absent : ces routes répondent 503 |
+| `GITHUB_DISPATCH_TOKEN` | secret | Jeton GitHub fine-grained (repo `std35-sites` seulement, « Contents » en écriture) pour lancer l'Action. Absent : la création reste en file |
+| `SITES_REPO`, `SITES_DOMAIN` | secrets (optionnels) | Par défaut `Pirate-Dev0/std35-sites` et `std35.com` |
 
 En production : `npx wrangler secret put NOM`. En local : fichier `.dev.vars` (modèle : `.dev.vars.example`).
 
@@ -82,6 +89,17 @@ Google Cloud Console > Identifiants > ID client OAuth (application Web), URI de 
 - `https://std35.com/api/auth/callback/google`
 - `https://std35.pirate-dev.workers.dev/api/auth/callback/google` (ancienne adresse)
 - `http://localhost:3035/api/auth/callback/google` (local)
+
+## Création automatique des sites (skill n°1)
+
+Code : `src/lib/sites/server.ts`. Les sites des clients sont créés par Claude Code dans une GitHub Action du repo privé `std35-sites` (architecture complète dans le coffre Obsidian : `Connaissances/std35-skill-lp-archi.md`).
+
+1. Le client envoie sa fiche (`PUT /api/dashboard/content` avec `submit: true`) : le site passe « En création ». Pour un restaurant ou un café (`AUTO_BUILD_TYPES`), la création est mise en file (`build_state = 'queued'`), le site reçoit son adresse `<slug>.std35.com` (`slug`, fixé une fois pour toutes) et l'Action est lancée par `repository_dispatch` (type `creer-site`, données `clientId`, `slug`, `feedback`, `essai`). Un échec de lancement ne bloque pas l'envoi de la fiche : relancer depuis l'admin.
+2. L'Action lit la source (`GET /api/sites/clients/[id]`), télécharge les photos, crée le site, lance les vérifs et envoie la version dans R2 (`sites/<slug>/v<N>/`).
+3. Elle renvoie son état : `running`, puis `awaiting_ethan` (`version`, `report`, et si elles sont sûres les mentions légales `legal` et les textes `texts`, rangés dans la fiche seulement si le client n'a rien écrit) ou `failed`. Une Action en retard ne peut plus rien changer une fois la création validée ou relancée (409).
+4. Admin : « Valider » (`action: "valider"`) passe le site en « Aperçu prêt », prévient le client et fait de cette version la version publique (`published_version`) ; « Refaire » (`action: "relancer"`, `feedback`) relance l'Action avec le commentaire.
+
+`site_version` = dernière version créée (visible seulement dans l'admin) ; `published_version` = version validée, la seule que le Worker `std35-sites` montrera au client et aux visiteurs. Les autres types de commerce ne partent pas tout seuls : lancement manuel depuis l'admin.
 
 ## Photos (R2)
 

@@ -34,6 +34,15 @@ declare global {
     STRIPE_WEBHOOK_SECRET?: string;
     /** Optionnel : prix Stripe à utiliser (price_…). Par défaut, le prix dont la clé de recherche est std35_mensuel. */
     STRIPE_PRICE_ID?: string;
+    /** Création automatique des sites (skill n°1, voir src/lib/sites/server.ts). */
+    /** Jeton que la GitHub Action du repo std35-sites envoie aux routes /api/sites/* (secret partagé). */
+    SITES_API_TOKEN?: string;
+    /** Jeton GitHub (fine-grained, repo std35-sites seulement, droit Contents en écriture) pour lancer l'Action. */
+    GITHUB_DISPATCH_TOKEN?: string;
+    /** Repo des sites clients. Par défaut : Pirate-Dev0/std35-sites. */
+    SITES_REPO?: string;
+    /** Domaine des aperçus (<slug>.<domaine>). Par défaut : std35.com. */
+    SITES_DOMAIN?: string;
   }
 }
 

@@ -38,19 +38,12 @@ Offre indépendante de Revna : marque, site et clients séparés.
 
 ## Production
 
-Tous les sites sont codés par moi, sans freelance et sans Webflow, à partir d'**un template unique**.
+Chaque site est **créé sur mesure par Claude Code**, automatiquement, à partir de la fiche du client (décision du 2026-12-10 : plus de template unique ni de styles Street / Nuit / Clair, Claude invente un style pour chaque commerce).
 
-- **Stack** : Next.js, TypeScript, Tailwind CSS, shadcn/ui.
-- **Un client = un fichier de config** : nom, textes, horaires, menu ou services, photos, couleurs, liens, blocs affichés.
-- **Construit par blocs** (en-tête, présentation, menu/services, galerie, horaires, avis, contact, réservation) pour s'adapter à tous les métiers.
-- **Styles de design** :
-  - *Street* : coloré, typo très grasse, plats détourés, transitions papier déchiré, éléments flottants (fast-food, burgers, tacos, pizza).
-  - *Nuit* : fond sombre, serif crème, lueurs violet et ambre, effets de verre (bars, cocktails, gastro).
-  - *Clair* : à définir (bistrots, cafés, boulangeries).
+- **Sites clients** : HTML + CSS légers, un repo privé à part (`std35-sites`), servis par un Worker Cloudflare qui remplit chaque page avec les données à jour du client (carte, horaires, infos modifiées depuis son espace = en ligne tout de suite).
+- **Création** : la fiche envoyée lance une GitHub Action (Claude Code + vérifs automatiques), l'aperçu arrive dans l'admin, je valide ou je fais refaire, puis le client le reçoit. Détails : section « Création automatique des sites » de `cloudflare/worker-api-spec.md`.
 - **Photos** : détourage automatique (rembg), retouche homogène. Jamais de faux plats générés par IA : on améliore les vraies photos du client.
-- **Hébergement** : Cloudflare Pages (gratuit, usage commercial autorisé) ou Vercel Pro. Pas Vercel gratuit : usage commercial interdit.
-- **Objectif de temps** : 1 h par site avec le template, moins de 15 min par modification.
-- **Plan B** : quand je n'arrive plus à suivre, confier le template à des freelances.
+- **Hébergement** : Cloudflare (Workers, R2, D1) ; domaines des clients via Cloudflare for SaaS (100 gratuits).
 
 ## Process pour chaque client
 
