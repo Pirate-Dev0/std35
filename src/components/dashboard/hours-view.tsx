@@ -8,7 +8,7 @@ import { cn } from "@/lib/utils";
 import { plural } from "./format";
 import { useOverlays } from "./overlays";
 import { formatDayHours, SitePhonePreview } from "./site-phone-preview";
-import { buttonClass, PageHeader, SaveBar, Section, SectionTitle, Switch } from "./ui";
+import { buttonClass, isOnboarding, PageHeader, SaveBar, Section, SectionTitle, Switch, TransmitFooter } from "./ui";
 
 /* Les créneaux sont stockés en texte (« 11:45 – 14:30 ») : on les découpe pour les champs heure. */
 function slotParts(slot: string): [string, string] {
@@ -79,6 +79,12 @@ export function HoursView() {
   async function handleSave() {
     const res = await updateContent((prev) => ({ ...prev, hours: draft }));
     toast(res.ok ? "Horaires enregistrés." : res.error, res.ok ? "ok" : "error");
+  }
+
+  // Transmettre envoie aussi les horaires en cours de saisie.
+  async function handleTransmit() {
+    const res = await updateContent((prev) => ({ ...prev, hours: draft }), true);
+    toast(res.ok ? "Contenu transmis à l'équipe STD35. Merci !" : res.error, res.ok ? "ok" : "error");
   }
 
   // Le jour modèle doit avoir au moins un créneau : copier un jour vide effacerait toute la semaine.
@@ -239,6 +245,8 @@ export function HoursView() {
           </p>
         </aside>
       </div>
+
+      {isOnboarding(client.siteStatus) && <TransmitFooter onTransmit={handleTransmit} />}
 
       <SaveBar visible={dirty} onSave={handleSave} onDiscard={() => setDraft(content.hours)} />
     </div>

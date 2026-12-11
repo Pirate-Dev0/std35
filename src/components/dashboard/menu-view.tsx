@@ -18,6 +18,8 @@ import {
   Segmented,
   SectionTitle,
   textareaClass,
+  isOnboarding,
+  TransmitFooter,
 } from "./ui";
 
 /** La carte, présentée comme une vraie carte de restaurant (plat ……… prix). Chaque plat se modifie sur place. */
@@ -41,6 +43,11 @@ export function MenuView() {
     void updateContent((prev) => ({ ...prev, menu: updater(prev.menu) })).then((res) => {
       if (!res.ok) toast(res.error, "error");
     });
+  }
+
+  async function handleTransmit() {
+    const res = await updateContent((prev) => prev, true);
+    toast(res.ok ? "Contenu transmis à l'équipe STD35. Merci !" : res.error, res.ok ? "ok" : "error");
   }
 
   function handleAddItem(e: React.FormEvent) {
@@ -315,6 +322,8 @@ export function MenuView() {
           </p>
         </Panel>
       </div>
+
+      {isOnboarding(state.client.siteStatus) && <TransmitFooter onTransmit={handleTransmit} />}
     </div>
   );
 }

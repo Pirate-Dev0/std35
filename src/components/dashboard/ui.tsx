@@ -8,7 +8,8 @@
  * Les pages utilisent ces briques plutôt que leurs propres classes : c'est ce qui garde l'ensemble cohérent.
  */
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
+import { Send } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 /* ───────── Titres et sections ───────── */
@@ -489,4 +490,41 @@ export function useUnsavedGuard(dirty: boolean) {
       document.removeEventListener("click", onClick, true);
     };
   }, [dirty]);
+}
+
+/* ───────── Transmettre le dossier ───────── */
+
+/** Vrai pendant la création du site : le client « transmet » son dossier ; ensuite il enregistre, simplement. */
+export function isOnboarding(siteStatus: string) {
+  return siteStatus === "contract_signed" || siteStatus === "content_pending";
+}
+
+/** Bas de page des écrans de contenu (infos & photos, carte, horaires) : envoie le dossier à STD35. */
+export function TransmitFooter({ onTransmit }: { onTransmit: () => Promise<void> }) {
+  const [busy, setBusy] = useState(false);
+  async function handleClick() {
+    if (busy) return;
+    setBusy(true);
+    try {
+      await onTransmit();
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <div className="flex flex-col gap-3 border-t border-dash-line pt-6 sm:flex-row sm:items-center sm:justify-between">
+      <p className="text-ui text-dash-muted">
+        Tout est prêt ? Transmettez votre dossier pour lancer la création de votre site.
+      </p>
+      <button
+        type="button"
+        onClick={handleClick}
+        disabled={busy}
+        className={cn(buttonClass("primary"), "w-full sm:w-auto")}
+      >
+        <Send className="size-4" />
+        {busy ? "Envoi…" : "Transmettre à STD35"}
+      </button>
+    </div>
+  );
 }

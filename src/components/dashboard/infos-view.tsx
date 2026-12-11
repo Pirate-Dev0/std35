@@ -14,10 +14,12 @@ import {
   iconButtonClass,
   inputClass,
   PageHeader,
+  isOnboarding,
   ProgressBar,
   SaveBar,
   Section,
   textareaClass,
+  TransmitFooter,
 } from "./ui";
 
 function formatFileSize(bytes: number): string {
@@ -53,7 +55,7 @@ export function InfosView() {
   const docs = state.media.filter((m) => m.kind === "menu_pdf");
 
   // Pendant la création du site, le client « transmet » son dossier ; ensuite il enregistre, simplement.
-  const onboarding = state.client.siteStatus === "contract_signed" || state.client.siteStatus === "content_pending";
+  const onboarding = isOnboarding(state.client.siteStatus);
   const dirty = FIELDS.some((key) => draft[key] !== state.content[key]);
 
   // Ce qui manque, calculé sur le brouillon : la liste se met à jour pendant la saisie.
@@ -339,6 +341,8 @@ export function InfosView() {
           </Section>
         </div>
       </div>
+
+      {onboarding && <TransmitFooter onTransmit={() => handleSave(true)} />}
 
       <input
         ref={fileRef}
