@@ -17,14 +17,25 @@ const instrumentSerif = Instrument_Serif({
 });
 
 export const metadata: Metadata = {
+  // Base des adresses relatives (canonique, image de partage) : toujours https://std35.com.
+  metadataBase: new URL(site.url),
   title: site.title,
   description: site.description,
+  alternates: { canonical: "/" },
   openGraph: {
     title: site.title,
     description: site.description,
+    url: "/",
     siteName: site.name,
     locale: "fr_FR",
     type: "website",
+    images: [{ url: "/og.jpg", width: 1200, height: 630, alt: "STD35, sites internet pour restaurants" }],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: site.title,
+    description: site.description,
+    images: ["/og.jpg"],
   },
 };
 

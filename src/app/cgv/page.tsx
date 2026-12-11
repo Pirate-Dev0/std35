@@ -9,6 +9,7 @@ import { site } from "@/config/site";
 export const metadata: Metadata = {
   title: `Conditions générales de vente — ${site.name}`,
   description: `CGV de l'abonnement ${site.name} : prix, sans engagement, résiliation, paiement, rétractation.`,
+  alternates: { canonical: "/cgv" },
 };
 
 /** Passage encore à compléter : bien visible tant qu'il reste dans le texte. */

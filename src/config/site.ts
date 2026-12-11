@@ -32,9 +32,12 @@ export type Review = {
 export const site = {
   /** Nom provisoire : à changer ici quand le nom définitif est choisi. */
   name: "STD35",
-  title: "STD35 — Le site de votre resto pour 35 € HT par mois",
+  /** Adresse du site en ligne : sert au sitemap, au robots.txt, aux liens canoniques et aux données structurées. */
+  url: "https://std35.com",
+  /** Titre et description lus par Google et les IA : garder « site internet » et « restaurant » dedans. */
+  title: "STD35 — Site internet pour restaurant à 35 € HT/mois, création offerte",
   description:
-    "On crée le site de votre restaurant gratuitement. Un seul abonnement à 35 € HT par mois : hébergement, nom de domaine et modifications compris.",
+    "Le site internet de votre restaurant créé gratuitement, puis 35 € HT par mois tout compris : hébergement, nom de domaine, carte en ligne et modifications. En ligne en 7 jours, sans engagement.",
 
   links: {
     /**
@@ -66,7 +69,8 @@ export const site = {
     ],
     hero: {
       kick: "Votre site",
-      wordLabel: "STD35, le site de votre restaurant",
+      /** Texte du titre principal (h1) lu par Google et les lecteurs d'écran, à la place du mot qui défile. */
+      wordLabel: "STD35 : création de site internet pour restaurant, 35 € HT par mois",
       punch: ["Vous cuisinez.", "On gère votre site."],
       sticker: ["35\u00a0€", "HT/mois"],
       sub: "Création offerte. Hébergement, nom de domaine et 3 demandes de modification par jour compris.",

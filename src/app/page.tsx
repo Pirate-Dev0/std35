@@ -1,6 +1,7 @@
 import type { Viewport } from "next";
 import { Archivo } from "next/font/google";
 import { Landing } from "@/components/landing-v2/landing";
+import { jsonLdString, landingJsonLd } from "@/lib/seo/json-ld";
 
 /**
  * Police unique de la landing : Archivo (variable, axes graisse + largeur).
@@ -49,6 +50,8 @@ export default function Home() {
   return (
     <div className={archivo.variable}>
       <script dangerouslySetInnerHTML={{ __html: SCROLL_TOP_SCRIPT }} />
+      {/* Données structurées pour Google et les IA : entreprise, offre à 35 € HT/mois, FAQ. */}
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdString(landingJsonLd()) }} />
       <Landing />
     </div>
   );

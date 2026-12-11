@@ -1,7 +1,7 @@
 # STD35 — Sites vitrines en abonnement
 
 > Nom provisoire : **STD35** (std35.com). Projet d'Ethan, micro-entrepreneur.
-> Dernière mise à jour : 6 décembre 2026.
+> Dernière mise à jour : 11 décembre 2026.
 
 ## En une phrase
 
@@ -93,6 +93,15 @@ Par client et par mois : 35 € HT − cotisations (≈ 8,75 €) − domaine (�
 - **Micro-entreprise** : plafond de 83 600 € par an pour les services, soit environ **199 clients** (Revna comprise si elle est dans la même micro-entreprise). Au-delà : passage en société.
 
 Taux de cotisation approximatif, à vérifier sur le site de l'URSSAF.
+
+## Référencement (Google et IA)
+
+- **Indexé sur Google** (vérifié le 11 décembre 2026, recherche `site:std35.com`) : landing, CGV, mentions légales, et à tort des pages de l'espace client, désormais en noindex.
+- **Fichiers pour les moteurs**, générés depuis `src/config/site.ts` : `/sitemap.xml` (`src/app/sitemap.ts`, à compléter à chaque nouvelle page publique), `/robots.txt` (`src/app/robots.ts`, tout ouvert sauf `/api/`, IA autorisées), `/llms.txt` (`src/app/llms.txt/route.ts`, présentation de STD35 pour les IA).
+- **Landing** : titre et description avec « site internet pour restaurant », lien canonique, image de partage `public/og.jpg`, données structurées JSON-LD (entreprise, offre à 35 € HT/mois, FAQ) dans `src/lib/seo/json-ld.ts`.
+- **Espace client et admin** : `noindex`. Ne pas les bloquer dans `robots.txt`, sinon Google ne lit pas le noindex.
+- **Cloudflare** : blocage des robots IA désactivé (à laisser ainsi pour être cité par ChatGPT, Claude, Perplexity).
+- **À faire à la main** : Google Search Console et Bing Webmaster Tools (validation par DNS, envoi du sitemap), fiche Google Business Profile, mentions de STD35 sur d'autres sites (annuaires, réseaux, articles).
 
 ## Feuille de route
 
