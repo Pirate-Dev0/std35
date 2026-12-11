@@ -12,7 +12,10 @@ const archivo = Archivo({
 export const metadata: Metadata = {
   title: `Espace client — ${site.name}`,
   description:
-    "Suivez la création et la mise en ligne de votre site vitrine STD35, transmettez vos contenus et gérez vos modifications mensuelles.",
+    "Suivez la création et la mise en ligne de votre site vitrine STD35, transmettez vos contenus et gérez vos demandes de modification.",
+  // Pages privées (connexion, inscription, espace client) : hors de Google. Ne pas les bloquer dans
+  // robots.txt, sinon Google ne voit pas ce noindex et garde les pages déjà indexées.
+  robots: { index: false, follow: false },
 };
 
 /**

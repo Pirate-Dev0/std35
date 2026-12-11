@@ -8,6 +8,7 @@ import { site } from "@/config/site";
 export const metadata: Metadata = {
   title: `Mentions légales — ${site.name}`,
   description: `Mentions légales du site ${site.name} : éditeur, hébergeur, données personnelles et cookies.`,
+  alternates: { canonical: "/mentions-legales" },
 };
 
 /** Affiche la valeur, ou un repère bien visible tant qu'elle n'est pas renseignée. */

@@ -500,8 +500,9 @@ export function Landing() {
               <img className="bg" ref={bgRef} src={`${ASSETS}/hero-wide.jpg${V}`} alt="" fetchPriority="high" />
             </picture>
 
-            <h1 className={`word${wordOut ? " out" : ""}`} aria-label={h.wordLabel}>
-              {word}
+            <h1 className={`word${wordOut ? " out" : ""}`}>
+              <span className="sr-only">{h.wordLabel}</span>
+              <span aria-hidden="true">{word}</span>
             </h1>
             <div className="kick">{h.kick}</div>
 
