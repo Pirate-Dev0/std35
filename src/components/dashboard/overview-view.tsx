@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { ArrowUpRight, Check, ChevronRight, Copy, Plus } from "lucide-react";
+import { ArrowUpRight, Check, ChevronRight, Copy, Lock, Plus } from "lucide-react";
 import { celebrate } from "@/lib/ui/confetti";
 import { DAILY_MODIFICATION_LIMIT } from "@/lib/dashboard/constants";
 import { contentChecklist, useDashboard } from "@/lib/dashboard/store";
@@ -46,6 +46,8 @@ export function OverviewView() {
   const displayUrl = client.siteSuspended ? "" : isLive && client.liveDomain ? `https://${client.liveDomain}` : client.previewUrl;
   const shortUrl = displayUrl.replace(/^https?:\/\//, "");
   const missing = contentChecklist(content, media).filter((c) => !c.done);
+  // Abonnement Stripe jamais démarré (vide ou paiement initial inabouti) : chiffres grisés, floutés + cadenas.
+  const subscriptionNotStarted = !client.subscriptionStatus || client.subscriptionStatus.startsWith("incomplete");
 
   const [validating, setValidating] = useState(false);
   const [resuming, setResuming] = useState(false);
@@ -233,7 +235,7 @@ export function OverviewView() {
           />
         )}
 
-        <StatStrip items={stats} />
+        <StatStrip items={stats} locked={subscriptionNotStarted} />
 
         {/* Avancement : seulement pendant la création. Une fois en ligne, l'état suffit (en-tête et barre latérale). */}
         {!isLive && (
@@ -301,30 +303,48 @@ export function OverviewView() {
 type StatItem = { href: string; label: string; value: React.ReactNode; meta: string };
 
 /** 3 chiffres dans un seul encadré séparé par des filets (pas 3 cartes identiques), chacun mène à sa page. */
-function StatStrip({ items }: { items: StatItem[] }) {
+function StatStrip({ items, locked = false }: { items: StatItem[]; locked?: boolean }) {
   return (
-    <div className="grid grid-cols-1 divide-y divide-dash-line overflow-hidden rounded-[12px] border border-dash-line bg-dash-card sm:grid-cols-3 sm:divide-x sm:divide-y-0">
-      {items.map((item) => (
-        <Link
-          key={item.label}
-          href={item.href}
-          className="group grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-x-3 px-4 py-3 transition-colors hover:bg-dash-subtle sm:flex sm:flex-col sm:items-stretch sm:p-4 xl:p-5"
-        >
-          {/* Mobile : libellé et détail à gauche, chiffre à droite. À partir de 640 px : empilés. */}
-          <span className="min-w-0">
-            <span className="flex items-center justify-between gap-2 text-meta font-medium text-dash-muted">
-              {item.label}
-              <ChevronRight className="hidden size-4 shrink-0 text-dash-faint transition-transform group-hover:translate-x-0.5 sm:block" />
+    <div className="relative overflow-hidden rounded-[12px] border border-dash-line bg-dash-card">
+      <div
+        inert={locked}
+        aria-hidden={locked || undefined}
+        className={cn(
+          "grid grid-cols-1 divide-y divide-dash-line sm:grid-cols-3 sm:divide-x sm:divide-y-0",
+          locked && "pointer-events-none select-none opacity-60 blur-[5px] grayscale",
+        )}
+      >
+        {items.map((item) => (
+          <Link
+            key={item.label}
+            href={item.href}
+            className="group grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-x-3 px-4 py-3 transition-colors hover:bg-dash-subtle sm:flex sm:flex-col sm:items-stretch sm:p-4 xl:p-5"
+          >
+            {/* Mobile : libellé et détail à gauche, chiffre à droite. À partir de 640 px : empilés. */}
+            <span className="min-w-0">
+              <span className="flex items-center justify-between gap-2 text-meta font-medium text-dash-muted">
+                {item.label}
+                <ChevronRight className="hidden size-4 shrink-0 text-dash-faint transition-transform group-hover:translate-x-0.5 sm:block" />
+              </span>
+              <span className="block truncate text-meta text-dash-muted sm:hidden">{item.meta}</span>
             </span>
-            <span className="block truncate text-meta text-dash-muted sm:hidden">{item.meta}</span>
+            <span className="font-wide text-h2 font-extrabold text-dash-fg tabular-nums sm:mt-2 sm:text-stat">
+              {item.value}
+            </span>
+            <ChevronRight className="size-4 shrink-0 text-dash-faint sm:hidden" />
+            <span className="mt-1 hidden text-meta text-dash-muted sm:block">{item.meta}</span>
+          </Link>
+        ))}
+      </div>
+      {/* Abonnement pas encore démarré : voile gris + cadenas au centre, au-dessus du flou. */}
+      {locked && (
+        <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-dash-subtle/60 px-4 text-center">
+          <span className="flex size-12 items-center justify-center rounded-full border border-dash-line bg-dash-card text-dash-fg shadow-sm">
+            <Lock className="size-5" aria-hidden />
           </span>
-          <span className="font-wide text-h2 font-extrabold text-dash-fg tabular-nums sm:mt-2 sm:text-stat">
-            {item.value}
-          </span>
-          <ChevronRight className="size-4 shrink-0 text-dash-faint sm:hidden" />
-          <span className="mt-1 hidden text-meta text-dash-muted sm:block">{item.meta}</span>
-        </Link>
-      ))}
+          <span className="text-meta font-medium text-dash-fg">Disponible après votre premier paiement</span>
+        </div>
+      )}
     </div>
   );
 }
