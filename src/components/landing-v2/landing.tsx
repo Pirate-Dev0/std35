@@ -679,6 +679,11 @@ export function Landing() {
           <AppLink to={site.links.login}>{L.footer.account}</AppLink>
           <Link href="/cgv">{L.footer.cgv}</Link>
           <Link href="/mentions-legales">{L.footer.legal}</Link>
+          {site.links.instagram ? (
+            <a href={site.links.instagram} target="_blank" rel="noopener noreferrer">
+              Instagram
+            </a>
+          ) : null}
         </nav>
         <span style={{ opacity: 0.5 }}>© 2026 {site.name}</span>
       </footer>

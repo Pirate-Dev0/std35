@@ -19,6 +19,8 @@ export function landingJsonLd() {
         logo: `${site.url}/brand/std35-icone-512.png`,
         description: site.description,
         areaServed: { "@type": "Country", name: "France" },
+        // Comptes officiels de STD35 (réseaux sociaux) : Google les relie à la marque.
+        sameAs: [site.links.instagram].filter(Boolean),
       },
       {
         "@type": "WebSite",
