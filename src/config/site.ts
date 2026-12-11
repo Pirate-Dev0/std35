@@ -69,6 +69,8 @@ export const site = {
       { href: "#comment", label: "Comment ça marche" },
       { href: "#tarif", label: "Tarif" },
       { href: "#faq", label: "Questions" },
+      /** Page à part (pas une section de la landing). */
+      { href: "/blog", label: "Blog" },
     ],
     hero: {
       kick: "Votre site",
@@ -149,6 +151,36 @@ export const site = {
       account: "Espace client",
       cgv: "CGV",
       legal: "Mentions légales",
+    },
+  },
+
+  /** Textes du blog (/blog). Les articles eux-mêmes sont dans content/blog/. */
+  blog: {
+    title: "Le blog",
+    /** <title> et description de la page /blog. */
+    seoTitle: "Blog STD35 : site internet pour restaurants et commerces",
+    seoDescription:
+      "Prix, carte en ligne, Google, commandes : des réponses claires aux questions que se posent les restaurateurs et les commerçants sur leur site internet.",
+    sub: "Des réponses claires aux questions que se posent les restaurateurs et les commerçants sur leur site internet.",
+    empty: "Les premiers articles arrivent très bientôt.",
+    author: "L'équipe STD35",
+    toc: "Dans cet article",
+    related: "À lire aussi",
+    readMore: "Lire l'article",
+    minutes: "min de lecture",
+    updated: "Mis à jour le",
+    /** Encadré de l'offre (fin d'article, et là où l'article met <!-- offre -->). */
+    offer: {
+      title: "Le site de votre restaurant, création offerte",
+      text: "On crée votre site sur mesure en 7 jours, puis un seul abonnement : hébergement, nom de domaine, carte en ligne que vous modifiez vous-même et 3 demandes de modification par jour. Sans engagement.",
+      cta: "Je veux mon site",
+      more: "Voir ce qui est compris",
+    },
+    /** Encadré des articles « metiers » : l'offre n'est pas encore ouverte aux autres commerces. */
+    waitlist: {
+      title: "Bientôt pour votre métier",
+      text: "STD35 crée aujourd'hui les sites des restaurants. Coiffeurs, boulangeries, instituts, artisans : on arrive. Laissez votre email, vous serez prévenu en premier.",
+      restaurant: "Vous tenez un restaurant ? Voir l'offre",
     },
   },
 } as const;

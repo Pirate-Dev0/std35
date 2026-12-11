@@ -1,4 +1,5 @@
 import { site } from "@/config/site";
+import { getArticles } from "@/lib/blog";
 
 /**
  * https://std35.com/llms.txt : fiche de présentation de STD35 écrite pour les IA (ChatGPT, Claude,
@@ -7,6 +8,7 @@ import { site } from "@/config/site";
  */
 export function GET() {
   const L = site.landing;
+  const articles = getArticles();
   const lines = [
     `# ${site.name}`,
     "",
@@ -27,9 +29,13 @@ export function GET() {
     "## Questions fréquentes",
     "",
     ...L.faq.items.flatMap((f) => [`### ${f.q}`, "", f.a, ""]),
+    ...(articles.length
+      ? ["## Articles du blog", "", ...articles.map((a) => `- [${a.titre}](${site.url}/blog/${a.slug}) : ${a.description}`), ""]
+      : []),
     "## Liens",
     "",
     `- [Site et tarif](${site.url}/)`,
+    `- [Blog](${site.url}/blog)`,
     `- [Créer son espace client](${site.url}${site.links.signup})`,
     `- [Conditions générales de vente](${site.url}/cgv)`,
     `- [Mentions légales](${site.url}/mentions-legales)`,

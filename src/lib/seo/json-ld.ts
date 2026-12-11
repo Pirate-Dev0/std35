@@ -73,3 +73,72 @@ export function landingJsonLd() {
 export function jsonLdString(data: unknown) {
   return JSON.stringify(data).replace(/</g, "\\u003c");
 }
+
+/** Blog : la page /blog (liste des articles) + fil d'Ariane. */
+export function blogJsonLd(articles: { slug: string; titre: string }[]) {
+  const org = `${site.url}/#organisation`;
+  return {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "Blog",
+        "@id": `${site.url}/blog#blog`,
+        url: `${site.url}/blog`,
+        name: `Le blog ${site.name}`,
+        inLanguage: "fr-FR",
+        publisher: { "@id": org },
+        blogPost: articles.map((a) => ({ "@type": "BlogPosting", headline: a.titre, url: `${site.url}/blog/${a.slug}` })),
+      },
+      breadcrumb([{ name: "Accueil", url: `${site.url}/` }, { name: "Blog", url: `${site.url}/blog` }]),
+    ],
+  };
+}
+
+/** Un article : BlogPosting signé « L'équipe STD35 » (l'entreprise) + fil d'Ariane. */
+export function articleJsonLd(a: {
+  slug: string;
+  titre: string;
+  description: string;
+  date: string;
+  maj: string | null;
+  motCle: string;
+  image: string | null;
+  mots: number;
+}) {
+  const org = `${site.url}/#organisation`;
+  const url = `${site.url}/blog/${a.slug}`;
+  return {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "BlogPosting",
+        "@id": `${url}#article`,
+        url,
+        mainEntityOfPage: url,
+        headline: a.titre,
+        description: a.description,
+        image: `${site.url}${a.image ?? "/og.jpg"}`,
+        datePublished: a.date,
+        dateModified: a.maj ?? a.date,
+        inLanguage: "fr-FR",
+        keywords: a.motCle,
+        wordCount: a.mots,
+        author: { "@type": "Organization", "@id": org, name: `L'équipe ${site.name}`, url: site.url },
+        publisher: { "@id": org },
+        isPartOf: { "@id": `${site.url}/blog#blog` },
+      },
+      breadcrumb([
+        { name: "Accueil", url: `${site.url}/` },
+        { name: "Blog", url: `${site.url}/blog` },
+        { name: a.titre, url },
+      ]),
+    ],
+  };
+}
+
+function breadcrumb(items: { name: string; url: string }[]) {
+  return {
+    "@type": "BreadcrumbList",
+    itemListElement: items.map((it, i) => ({ "@type": "ListItem", position: i + 1, name: it.name, item: it.url })),
+  };
+}
