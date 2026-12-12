@@ -1,0 +1,207 @@
+# Blog : Claude Code écrit un article avec le skill ecrire-article, puis l'Action ouvre la PR (article/<adresse>).
+# Lancé chaque samedi matin, depuis l'admin (bouton « Écrire un article », ou « Retouche » sur un article en attente),
+# ou à la main depuis l'onglet Actions. Rien ne part en ligne : publier = merger la PR.
+# Secrets : CLAUDE_CODE_OAUTH_TOKEN (`claude setup-token` sur le Mac), CLOUDFLARE_AI_TOKEN + CLOUDFLARE_ACCOUNT_ID (couverture).
+# Réglage du repo nécessaire : Settings → Actions → General → « Allow GitHub Actions to create and approve pull requests ».
+name: Écrire un article
+
+on:
+  schedule:
+    # Samedi 06:17 UTC = 7 h 17 à Paris en hiver, 8 h 17 en été (GitHub peut retarder de quelques minutes).
+    - cron: "17 6 * * 6"
+  workflow_dispatch:
+    inputs:
+      sujet:
+        description: "Sujet ou mot-clé imposé (vide = le skill choisit)"
+        required: false
+        default: ""
+      cible:
+        description: "Cible imposée : restaurants, local ou metiers (vide = rotation du skill)"
+        required: false
+        default: ""
+      pr:
+        description: "Retouche : numéro de la PR de l'article à reprendre (vide = nouvel article)"
+        required: false
+        default: ""
+      consigne:
+        description: "Retouche : ce qu'il faut changer"
+        required: false
+        default: ""
+
+permissions:
+  contents: write
+  pull-requests: write
+  id-token: write
+
+concurrency:
+  group: blog-article
+  cancel-in-progress: false
+
+jobs:
+  ecrire:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      SUJET: ${{ inputs.sujet }}
+      CIBLE: ${{ inputs.cible }}
+      PR: ${{ inputs.pr }}
+      CONSIGNE: ${{ inputs.consigne }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Préparer (nouvel article ou retouche)
+        id: prep
+        run: |
+          case "$CIBLE" in ""|restaurants|local|metiers) ;; *) echo "::error::cible inconnue : $CIBLE"; exit 1;; esac
+          if [ -n "$PR" ]; then
+            if [ -z "$CONSIGNE" ]; then echo "::error::Une retouche a besoin d'une consigne."; exit 1; fi
+            branche=$(gh pr view "$PR" --json headRefName,state -q 'select(.state=="OPEN") | .headRefName')
+            case "$branche" in article/*) ;; *) echo "::error::La PR #$PR n'est pas un article ouvert (branche : ${branche:-aucune})."; exit 1;; esac
+            git fetch --depth=1 origin "$branche"
+            git checkout -B "$branche" FETCH_HEAD
+            echo "mode=retouche" >> "$GITHUB_OUTPUT"
+            echo "branche=$branche" >> "$GITHUB_OUTPUT"
+            echo "adresse=${branche#article/}" >> "$GITHUB_OUTPUT"
+          else
+            echo "mode=nouveau" >> "$GITHUB_OUTPUT"
+          fi
+          mkdir -p work
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci --no-audit --no-fund
+
+      # Même garde-fou que dans std35-sites : un jeton collé avec un espace est refusé sans message.
+      - name: Jeton Claude (nettoyé)
+        env:
+          BRUT: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+        run: |
+          propre=$(printf '%s' "$BRUT" | tr -cd 'A-Za-z0-9_-')
+          if [ -n "$propre" ]; then echo "::add-mask::$propre"; fi
+          if [[ "$propre" != sk-ant-oat* ]]; then
+            echo "::error::Le secret CLAUDE_CODE_OAUTH_TOKEN manque sur ce repo ou ne ressemble pas à un jeton (sk-ant-oat…)."
+            exit 1
+          fi
+          echo "CLAUDE_TOKEN_PROPRE=$propre" >> "$GITHUB_ENV"
+
+      - name: Consigne pour Claude
+        id: consigne
+        env:
+          MODE: ${{ steps.prep.outputs.mode }}
+          ADRESSE: ${{ steps.prep.outputs.adresse }}
+        run: |
+          {
+            if [ "$MODE" = "retouche" ]; then
+              echo "Retouche de l'article content/blog/$ADRESSE.md (PR #$PR), demandée par Ethan :"
+              echo
+              printf '%s\n' "$CONSIGNE"
+              echo
+              echo "Lis d'abord en entier .claude/skills/ecrire-article/SKILL.md (et strategie.md), puis applique la retouche en respectant toutes ses règles."
+              echo "Ne change pas l'adresse du fichier. Refais l'étape 5 (vérifier) en entier. Refais la couverture seulement si la consigne le demande."
+              echo "Écris dans work/pr-article.md 3 à 6 lignes en français : ce que tu as changé et le résultat de blog:verifier."
+            else
+              echo "Écris le prochain article du blog STD35."
+              if [ -n "$SUJET" ]; then echo "Sujet ou mot-clé imposé par Ethan : $SUJET"; fi
+              if [ -n "$CIBLE" ]; then echo "Cible imposée : $CIBLE"; fi
+              echo
+              echo "Lis d'abord en entier .claude/skills/ecrire-article/SKILL.md (et strategie.md), puis suis les étapes 1 à 5 dans l'ordre."
+              echo "La couverture se fait directement avec npm run blog:couverture (les secrets Cloudflare sont là) : regarde l'image avec Read avant de la garder."
+              echo "Si tu as rayé le sujet dans strategie.md, laisse cette modification : elle part dans la même PR."
+              echo "À l'étape 6, ne fais ni branche, ni commit, ni PR : écris seulement le corps de la PR (format de l'étape 6) dans work/pr-article.md. L'Action s'occupe du reste."
+            fi
+            echo
+            echo "Date du jour : $(TZ=Europe/Paris date +%F)."
+          } > work/consigne.md
+          cat work/consigne.md
+          delim="FIN_$(openssl rand -hex 8)"
+          { echo "texte<<$delim"; cat work/consigne.md; echo "$delim"; } >> "$GITHUB_OUTPUT"
+
+      - name: Claude Code écrit l'article (skill ecrire-article)
+        uses: anthropics/claude-code-action@v1
+        env:
+          CLOUDFLARE_AI_TOKEN: ${{ secrets.CLOUDFLARE_AI_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        with:
+          claude_code_oauth_token: ${{ env.CLAUDE_TOKEN_PROPRE }}
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          prompt: ${{ steps.consigne.outputs.texte }}
+          claude_args: --max-turns 150 --allowedTools "Read,Write,Edit,MultiEdit,Glob,Grep,Bash,WebSearch,WebFetch"
+
+      - name: Oublier le jeton Claude pour la suite
+        if: always()
+        run: echo "CLAUDE_TOKEN_PROPRE=" >> "$GITHUB_ENV"
+
+      - name: Trouver l'article
+        id: art
+        env:
+          ADRESSE_RETOUCHE: ${{ steps.prep.outputs.adresse }}
+        run: |
+          # Le fichier généré au build ne part jamais dans une PR (conflits entre articles).
+          git checkout -- src/lib/blog/articles.generated.json 2>/dev/null || true
+          if [ -n "$ADRESSE_RETOUCHE" ]; then
+            adresse="$ADRESSE_RETOUCHE"
+          else
+            nouveaux=$(git status --porcelain --untracked-files=all -- content/blog | awk '$1=="??" {print $2}' | grep -E '^content/blog/[a-z0-9-]+\.md$' || true)
+            if [ "$(printf '%s\n' "$nouveaux" | grep -c .)" != "1" ]; then
+              echo "::error::Il faut exactement un nouvel article dans content/blog (trouvé : ${nouveaux:-aucun})."
+              exit 1
+            fi
+            adresse=$(basename "$nouveaux" .md)
+            if git ls-remote --exit-code --heads origin "article/$adresse" >/dev/null; then
+              echo "::error::La branche article/$adresse existe déjà : article en double."
+              exit 1
+            fi
+          fi
+          echo "adresse=$adresse" >> "$GITHUB_OUTPUT"
+          echo "titre=$(sed -n 's/^titre: *//p' "content/blog/$adresse.md" | head -1 | sed 's/^"\(.*\)"$/\1/')" >> "$GITHUB_OUTPUT"
+
+      - name: Vérifs finales (garde-fou)
+        env:
+          ADRESSE: ${{ steps.art.outputs.adresse }}
+        run: |
+          node scripts/blog-verifier.mjs "$ADRESSE"
+          npm run blog
+          git checkout -- src/lib/blog/articles.generated.json 2>/dev/null || true
+
+      - name: Commit, push et PR
+        env:
+          MODE: ${{ steps.prep.outputs.mode }}
+          ADRESSE: ${{ steps.art.outputs.adresse }}
+          TITRE: ${{ steps.art.outputs.titre }}
+        run: |
+          git config user.name "STD35 (Claude)"
+          git config user.email "contact@std35.com"
+          [ -s work/pr-article.md ] || echo "(Claude n'a pas laissé de résumé.)" > work/pr-article.md
+          printf '\n\n---\nÉcrit par Claude Code dans l'"'"'Action « Écrire un article » (run %s). Merger = publier.\n' "$GITHUB_RUN_ID" >> work/pr-article.md
+          if [ "$MODE" = "retouche" ]; then
+            git add content/blog public/blog .claude/skills/ecrire-article/strategie.md
+            git diff --cached --quiet && { echo "::warning::Aucun changement après la retouche."; gh pr comment "$PR" --body "Retouche demandée, mais Claude n'a rien changé (run $GITHUB_RUN_ID)."; exit 0; }
+            git commit -m "Retouche : $TITRE"
+            git push origin "HEAD:article/$ADRESSE"
+            gh pr comment "$PR" --body-file work/pr-article.md
+          else
+            git checkout -b "article/$ADRESSE"
+            # L'article + un éventuel lien ajouté dans un article plus ancien + le sujet rayé dans la stratégie.
+            git add content/blog .claude/skills/ecrire-article/strategie.md
+            [ -d "public/blog/$ADRESSE" ] && git add "public/blog/$ADRESSE"
+            git commit -m "Article : $TITRE"
+            git push -u origin "article/$ADRESSE"
+            gh pr create --base main --head "article/$ADRESSE" --title "Article : $TITRE" --body-file work/pr-article.md
+          fi
+
+      # Sortie de Claude Code masquée par l'Action : on en remonte seulement le message final (ex. jeton refusé).
+      - name: Message de Claude en cas d'échec
+        if: failure()
+        run: |
+          sortie="$RUNNER_TEMP/claude-execution-output.json"
+          if [ -f "$sortie" ]; then
+            detail=$(jq -r '(if type == "array" then .[] else . end) | select(.type? == "result" and .is_error == true) | (.result // .error // empty) | tostring' "$sortie" 2>/dev/null | head -c 500 || true)
+            [ -n "$detail" ] && echo "::error::Claude Code : $detail"
+          fi
+          if [ -n "$PR" ]; then gh pr comment "$PR" --body "La retouche a échoué (run $GITHUB_RUN_ID) : voir le journal de l'Action." || true; fi

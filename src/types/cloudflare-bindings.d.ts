@@ -45,6 +45,10 @@ declare global {
     SITES_REPO?: string;
     /** Domaine des aperçus (<slug>.<domaine>). Par défaut : std35.com. */
     SITES_DOMAIN?: string;
+    /** Blog (src/lib/blog/admin.ts) : jeton GitHub fine-grained, repo std35 seulement (Contents, Pull requests, Actions en écriture). */
+    GITHUB_BLOG_TOKEN?: string;
+    /** Repo du blog. Par défaut : Pirate-Dev0/std35. */
+    BLOG_REPO?: string;
   }
 }
 
