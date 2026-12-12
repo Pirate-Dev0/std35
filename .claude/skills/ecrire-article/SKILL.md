@@ -93,6 +93,8 @@ Exemple d'ouverture :
 
 ## 6. Ouvrir la PR
 
+Dans l'Action GitHub « Écrire un article » (samedi matin ou bouton de l'admin), tu ne fais **ni branche, ni commit, ni PR** : écris seulement le corps de la PR (format ci-dessous) dans `work/pr-article.md`, l'Action vérifie, commite et ouvre la PR. Ailleurs (session avec Ethan) :
+
 ```bash
 git switch -c article/<adresse>
 git add content/blog/<adresse>.md public/blog/<adresse>/   # + l'article plus ancien si tu y as ajouté un lien

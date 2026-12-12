@@ -10,6 +10,7 @@ import {
   Inbox,
   LayoutGrid,
   LogOut,
+  Newspaper,
   Search,
   Sparkles,
   Target,
@@ -78,6 +79,7 @@ export function AdminShell({
       count: counts.buildsToReview || counts.buildsRunning,
       urgent: counts.buildsToReview > 0,
     },
+    { href: "/admin/blog", label: "Blog", icon: Newspaper },
     { href: "/admin/sites", label: "Suivi des sites", icon: Columns3 },
   ];
 

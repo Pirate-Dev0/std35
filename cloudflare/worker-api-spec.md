@@ -83,6 +83,8 @@ Chaque route `/api/dashboard/*` vérifie la session et ne lit que les données d
 | `GITHUB_DISPATCH_TOKEN` | secret | Jeton GitHub fine-grained (repo `std35-sites` seulement, « Contents » en écriture) pour lancer l'Action. Absent : la création reste en file |
 | `SITES_PREVIEW_SECRET` | secret | Signe les liens d'aperçu des versions pas encore validées (même valeur que le Worker `std35-sites`) |
 | `SITES_REPO`, `SITES_DOMAIN` | secrets (optionnels) | Par défaut `Pirate-Dev0/std35-sites` et `std35.com` |
+| `GITHUB_BLOG_TOKEN` | secret | Jeton GitHub fine-grained (repo `std35` seulement : Contents, Pull requests et Actions en écriture) pour la section Blog de l'admin. Absent : la section dit quoi configurer |
+| `BLOG_REPO` | secret (optionnel) | Par défaut `Pirate-Dev0/std35` |
 
 En production : `npx wrangler secret put NOM`. En local : fichier `.dev.vars` (modèle : `.dev.vars.example`).
 

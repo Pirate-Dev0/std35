@@ -21,3 +21,8 @@ STRIPE_WEBHOOK_SECRET=
 SITES_API_TOKEN=
 # Jeton GitHub fine-grained : repo std35-sites seulement, permission « Contents » en lecture et écriture
 GITHUB_DISPATCH_TOKEN=
+
+# Blog : section « Blog » de l'admin (articles en attente, Valider / Retouche / Jeter, Écrire un article).
+# Jeton fine-grained limité au repo std35 : Contents, Pull requests et Actions en lecture/écriture.
+# En local, laisser vide : le proxy de la session cloud authentifie api.github.com et les actions partiraient vraiment.
+GITHUB_BLOG_TOKEN=
