@@ -8,6 +8,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Logo } from "@/components/brand/logo";
 import { site } from "@/config/site";
+import { CookieSettingsLink } from "@/components/tracking/cookie-banner";
 import "./landing.css";
 
 const L = site.landing;
@@ -197,6 +198,7 @@ export function SiteFooter({ hasReviews = false, prefix = "" }: { hasReviews?: b
       <AppLink to={site.links.login}>{L.footer.account}</AppLink>
       <Link href="/cgv">{L.footer.cgv}</Link>
       <Link href="/mentions-legales">{L.footer.legal}</Link>
+      <CookieSettingsLink className="cookie-link" />
       {site.links.instagram ? (
         <a href={site.links.instagram} target="_blank" rel="noopener noreferrer">
           Instagram

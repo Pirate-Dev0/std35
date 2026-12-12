@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { SubscriptionThanks } from "@/components/dashboard/subscription-thanks";
+import { TrackOnce } from "@/components/tracking/cookie-banner";
 import { getEnv, getSession } from "@/lib/auth/server";
 import { getClientByUserId } from "@/lib/dashboard/server";
 
@@ -27,6 +28,15 @@ export default async function MerciPage() {
   const active = client.subscription_status === "active" || client.subscription_status === "trialing";
 
   return (
+    <>
+    {/* Abonnement payé et confirmé par Stripe : conversion « abonnement » pour les pubs TikTok. */}
+    {active ? (
+      <TrackOnce
+        event="Subscribe"
+        once={`abonnement_${client.id}`}
+        params={{ value: client.monthly_price_ht_cents / 100, currency: "EUR", content_name: "Abonnement STD35" }}
+      />
+    ) : null}
     <SubscriptionThanks
       active={active}
       firstName={client.owner_name.trim().split(/\s+/)[0] ?? ""}
@@ -39,5 +49,6 @@ export default async function MerciPage() {
       invoiceNumber={invoice?.number ?? ""}
       invoicePdfUrl={invoice?.stripe_invoice_pdf_url ?? ""}
     />
+    </>
   );
 }

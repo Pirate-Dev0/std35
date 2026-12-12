@@ -115,7 +115,8 @@ export default function MentionsLegales() {
                 (paiements), Resend (e-mails envoyés) et Google si vous choisissez de vous connecter avec Google.
                 Certains sont établis aux États-Unis ; ces transferts sont encadrés par le Data Privacy Framework
                 UE–États-Unis ou les clauses contractuelles types de la Commission européenne. Aucune donnée n&apos;est
-                vendue ni utilisée pour de la publicité.
+                vendue. Seule exception, et uniquement si vous l&apos;acceptez sur le bandeau cookies : TikTok reçoit
+                les visites et inscriptions venant de ses publicités (voir « Cookies » ci-dessous).
               </p>
               <p>
                 <strong>Combien de temps.</strong> Les données du compte sont gardées tant que le compte existe. Les
@@ -125,11 +126,23 @@ export default function MentionsLegales() {
                 </Link>
                 . Les factures sont conservées dix ans (obligation comptable).
               </p>
+              <p id="cookies" className="scroll-mt-24">
+                <strong>Cookies.</strong> Un cookie de session sert à vous garder connecté à l&apos;espace client : il
+                est indispensable et ne demande pas de consentement. L&apos;hébergeur peut enregistrer des données
+                techniques de connexion (adresse IP, date, page consultée) pour la sécurité du service.
+              </p>
               <p>
-                <strong>Cookies.</strong> Le site n&apos;utilise ni cookie publicitaire ni outil de mesure d&apos;audience.
-                Seul un cookie de session sert à vous garder connecté à l&apos;espace client : il est indispensable et
-                ne demande pas de consentement. L&apos;hébergeur peut enregistrer des données techniques de connexion
-                (adresse IP, date, page consultée) pour la sécurité du service.
+                <strong>Mesure des publicités (pixel TikTok).</strong> Seulement si vous cliquez sur « Accepter » dans le
+                bandeau cookies, le site charge le pixel de TikTok. Il dépose des cookies TikTok et transmet à TikTok la
+                page visitée, des informations techniques (adresse IP, navigateur, appareil) et, le cas échéant, le fait
+                que vous avez créé un compte ou souscrit l&apos;abonnement. But : savoir si nos publicités sur TikTok
+                amènent des visites et des clients. Base légale : votre consentement, valable 6 mois puis redemandé. Si
+                vous refusez, rien n&apos;est chargé. Vous pouvez changer d&apos;avis à tout moment avec le lien
+                « Cookies » en bas des pages. TikTok traite ces données selon sa propre politique de confidentialité (
+                <a className="text-paper underline underline-offset-4" href="https://www.tiktok.com/legal/privacy-policy-eea" target="_blank" rel="noopener noreferrer">
+                  tiktok.com
+                </a>
+                ).
               </p>
               <p>
                 <strong>Vos droits.</strong> Vous pouvez demander l&apos;accès à vos données, leur rectification, leur
