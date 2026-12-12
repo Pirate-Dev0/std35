@@ -5,6 +5,8 @@ description: "Photo, PDF ou vraie page web : quel format choisir pour mettre le 
 date: 2026-12-11
 cible: restaurants
 motCle: "mettre le menu de son restaurant en ligne"
+image: /blog/mettre-menu-restaurant-en-ligne/couverture.jpg
+imageAlt: "Téléphone posé à côté d'une assiette de steak frites sur une table de terrasse"
 ---
 
 Pour mettre le menu de votre restaurant en ligne, le meilleur format est une page web avec la carte écrite en texte, pas une photo ni un PDF. Elle se lit sans zoomer sur un téléphone, Google comprend vos plats, et vous changez un prix en une minute. Publiez ensuite la même carte sur votre fiche Google, pour que les clients la trouvent avant même d'ouvrir votre site.
