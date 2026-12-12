@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { ctaLink, site } from "@/config/site";
+import { CookieSettingsLink } from "@/components/tracking/cookie-banner";
 
 const linkClass =
   "rounded-md text-faint transition-colors hover:text-paper focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-paper";
@@ -22,6 +23,7 @@ export function Footer() {
         <Link href="/mentions-legales" className={linkClass}>
           Mentions légales
         </Link>
+        <CookieSettingsLink className={`${linkClass} cursor-pointer`} />
         <a {...ctaLink} className={linkClass}>
           Contact
         </a>

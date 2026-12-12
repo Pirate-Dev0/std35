@@ -154,6 +154,26 @@ export const site = {
     },
   },
 
+  /**
+   * Mesure des pubs (pixel TikTok). Laisser l'ID vide pour tout couper : ni pixel, ni bandeau cookies.
+   * L'ID se trouve dans TikTok Ads Manager → Outils → Événements → Web → ton pixel (ex. « CABCD1234EFGH5678 »).
+   * Le pixel ne se charge qu'après « Accepter » sur le bandeau (règle CNIL), jamais dans /admin.
+   */
+  tracking: {
+    tiktokPixelId: "",
+  },
+
+  /** Bandeau cookies (affiché seulement si un pixel est configuré ci-dessus). */
+  cookies: {
+    title: "Cookies",
+    text: "Avec votre accord, on utilise le pixel TikTok pour mesurer l'efficacité de nos publicités (visites et inscriptions venant de TikTok). Rien n'est déposé si vous refusez.",
+    accept: "Accepter",
+    refuse: "Refuser",
+    more: "En savoir plus",
+    /** Lien du pied de page pour changer d'avis. */
+    manage: "Cookies",
+  },
+
   /** Textes du blog (/blog). Les articles eux-mêmes sont dans content/blog/. */
   blog: {
     title: "Le blog",
