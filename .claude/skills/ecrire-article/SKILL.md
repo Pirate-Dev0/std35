@@ -73,9 +73,11 @@ Exemple d'ouverture :
 ## 4. Images
 
 - **Couverture** (facultative mais recommandée) : décris la scène en anglais, en une ou deux phrases, liée au sujet (un comptoir de bistrot le matin, des mains qui écrivent l'ardoise du jour, un téléphone posé près d'une assiette, écran flou…). Le style commun (photo naturelle, aucun texte ni logo, pas de visage face caméra) est ajouté par le script :
-  `npm run blog:couverture -- <adresse> "<scène>"`
-  Puis regarde l'image (`public/blog/<adresse>/couverture.jpg`) : si elle contient du texte, un logo, des mains ou des visages déformés, ou ne colle pas au sujet, relance avec une autre scène (3 essais max, sinon pas de couverture). Ajoute alors `image: /blog/<adresse>/couverture.jpg` et un `imageAlt` qui décrit l'image.
-  Sortie 2 (pas de clé `GEMINI_API_KEY`) : l'article part sans couverture, tu le dis dans la PR.
+  `npm run blog:couverture -- <adresse> "<scène>" --alt "<texte alternatif en français>"`
+  Le script passe par Cloudflare Workers AI (FLUX.2, gratuit : secrets `CLOUDFLARE_AI_TOKEN` + `CLOUDFLARE_ACCOUNT_ID`), sinon Gemini (`GEMINI_API_KEY`, payant). Avec `--alt`, il remplit aussi `image` et `imageAlt` dans l'en-tête. Sans ces secrets dans ta session (cas d'une session Claude dans le cloud), lance plutôt l'Action « Couverture d'article » sur la branche de l'article :
+  `gh workflow run blog-couverture.yml -f adresse=<adresse> -f scene="<scène>" -f alt="<texte>" -f branche=article/<adresse>` (ou `gh api repos/Pirate-Dev0/std35/actions/workflows/blog-couverture.yml/dispatches -f ref=main -f "inputs[adresse]=…" …`), puis `git pull` la branche.
+  Regarde ensuite l'image (`public/blog/<adresse>/couverture.jpg`) : si elle contient du texte, un logo, des mains ou des visages déformés, ou ne colle pas au sujet, relance avec une autre scène (3 essais max, sinon pas de couverture : retire alors `image` et `imageAlt` de l'en-tête et supprime le fichier).
+  Sortie 2 (aucun générateur configuré) : l'article part sans couverture, tu le dis dans la PR.
 - **Images dans le texte** : seulement si elles aident (ex. à quoi ressemble une carte lisible sur téléphone). Captures de sites STD35 : les écrans de démo `/lp/screen-*.jpg` (café, sushi, burger, pizza), présentés comme « exemple de site STD35 », jamais comme le site d'un vrai client. Jamais d'image prise sur le web.
 
 ## 5. Vérifier
@@ -104,7 +106,7 @@ Le corps de la PR (en français, court) :
 - **Pourquoi ce sujet** : ce que tu as vu dans les résultats Google (2 ou 3 lignes).
 - **Sources** : la liste des liens utilisés.
 - **Vérification** : résultat de `blog:verifier` (et la justification des ⚠ restants).
-- **Couverture** : faite / pas de clé / rejetée après 3 essais.
+- **Couverture** : faite (avec quel modèle) / pas de clé / rejetée après 3 essais.
 - **Article lié** : celui où tu as ajouté un lien, s'il y en a un.
 
 Si `gh pr create` est refusé (cas des sessions Claude Code dans le cloud : pas d'accès GraphQL), passe par l'API REST :

@@ -1,0 +1,90 @@
+# Blog : génère la couverture d'un article (scripts/blog-couverture.mjs) et la commite sur une branche.
+# Jamais sur main : la branche part de main si elle n'existe pas, puis on ouvre une PR à la main.
+# Secrets : CLOUDFLARE_AI_TOKEN + CLOUDFLARE_ACCOUNT_ID (gratuit), ou GEMINI_API_KEY (payant).
+name: Couverture d'article
+
+on:
+  workflow_dispatch:
+    inputs:
+      adresse:
+        description: "Adresse de l'article (nom du fichier content/blog/<adresse>.md, sans .md)"
+        required: true
+      scene:
+        description: "Scène de l'image, en anglais (le style commun est ajouté par le script)"
+        required: true
+      alt:
+        description: "Texte alternatif de l'image (en français)"
+        required: true
+      branche:
+        description: "Branche où commiter (créée depuis main si absente, jamais main)"
+        required: true
+        default: "couvertures"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: blog-couverture
+  cancel-in-progress: false
+
+jobs:
+  couverture:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Refuser main
+        if: inputs.branche == 'main'
+        run: |
+          echo "::error::La couverture ne se commite jamais sur main : choisir une autre branche."
+          exit 1
+
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Aller sur la branche
+        env:
+          BRANCHE: ${{ inputs.branche }}
+        run: |
+          if git ls-remote --exit-code --heads origin "$BRANCHE" >/dev/null; then
+            git fetch --depth=1 origin "$BRANCHE"
+            git checkout -B "$BRANCHE" FETCH_HEAD
+          else
+            git checkout -b "$BRANCHE"
+          fi
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci --no-audit --no-fund
+
+      - name: Générer la couverture
+        env:
+          CLOUDFLARE_AI_TOKEN: ${{ secrets.CLOUDFLARE_AI_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          ADRESSE: ${{ inputs.adresse }}
+          SCENE: ${{ inputs.scene }}
+          ALT: ${{ inputs.alt }}
+        run: node scripts/blog-couverture.mjs "$ADRESSE" "$SCENE" --alt "$ALT"
+
+      - name: Vérifier le blog
+        run: npm run blog
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: couverture-${{ inputs.adresse }}
+          path: public/blog/${{ inputs.adresse }}/couverture.jpg
+
+      - name: Commiter
+        env:
+          ADRESSE: ${{ inputs.adresse }}
+          BRANCHE: ${{ inputs.branche }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add "public/blog/$ADRESSE/couverture.jpg" "content/blog/$ADRESSE.md"
+          git commit -m "Couverture : $ADRESSE"
+          git push origin "HEAD:$BRANCHE"
