@@ -5,6 +5,8 @@ description: "Votre salon de coiffure est sur Planity, Booksy ou Treatwell : fau
 date: 2026-12-11
 cible: metiers
 motCle: "site internet salon de coiffure"
+image: /blog/site-internet-salon-de-coiffure/couverture.jpg
+imageAlt: "Fauteuil de coiffure vide face au miroir dans un petit salon lumineux"
 ---
 
 Un site internet de salon de coiffure reste utile même si vous prenez déjà vos rendez-vous sur Planity, Booksy ou Treatwell. L'outil de réservation gère votre agenda ; le site, lui, est à votre nom, montre votre travail et vos tarifs, et envoie vers votre réservation sans que la cliente croise les salons d'à côté. Les deux se complètent : le bon montage, c'est un site simple avec un bouton « Prendre rendez-vous » qui ouvre votre agenda en ligne.
