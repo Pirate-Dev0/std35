@@ -5,6 +5,8 @@ description: "Prix d'un site internet de restaurant : de 100 € à plus de 5 00
 date: 2026-12-11
 cible: restaurants
 motCle: "prix site internet restaurant"
+image: /blog/prix-site-internet-restaurant/couverture.jpg
+imageAlt: "Comptoir d'un petit bistrot avant l'ouverture, avec un café et un carnet ouvert"
 ---
 
 Le prix d'un site internet de restaurant va d'une centaine d'euros sur 3 ans, si vous le faites vous-même avec un créateur de site, à plus de 5 000 € avec une agence. Le chiffre affiché au départ trompe souvent : ce qui coûte, c'est l'abonnement qui augmente au renouvellement, les modifications facturées et le temps que vous passez à tenir la carte à jour.
