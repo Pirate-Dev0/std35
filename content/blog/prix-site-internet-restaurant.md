@@ -47,7 +47,7 @@ Ces totaux ne comptent pas ce qui fait vraiment varier la facture : votre temps 
 
 Avec un créateur de site, la création est « gratuite » parce que c'est vous qui la faites. Comptez plusieurs soirées pour choisir un modèle, écrire les textes, recadrer les photos et rendre la carte lisible sur téléphone. Ensuite, chaque changement de carte, de prix ou d'horaires vous attend aussi.
 
-Faites le calcul pour votre cas. Si vous passez 2 heures par mois sur votre site et que vous estimez votre heure à 20 €, cela fait 480 € par an, soit 1 440 € sur 3 ans. Le site « à 3 € par mois » ne coûte alors plus 3 €.
+Faites le calcul pour votre cas. Si vous passez 2 heures par mois sur votre site et que vous estimez votre heure à 20 €, cela fait 480 € par an, soit 1 440 € sur 3 ans. Le site « à 3 € par mois » ne coûte alors plus 3 €. Le format de votre carte compte beaucoup ici : nous avons comparé photo, PDF et page web dans [notre guide pour mettre le menu de son restaurant en ligne](/blog/mettre-menu-restaurant-en-ligne).
 
 ### Les modifications facturées
 

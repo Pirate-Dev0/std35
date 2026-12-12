@@ -78,7 +78,7 @@ C'est là que la plupart des cartes en ligne se perdent : elles sont justes le j
 2. **Modifier au moment où ça change.** Un plat retiré, un prix qui bouge : changez-le le jour même, depuis votre téléphone, pas « quand j'aurai le temps ».
 3. **Un contrôle par mois.** Ouvrez votre site et votre fiche Google comme un client, sur votre téléphone. Comparez avec la carte de la salle.
 
-Le format compte ici aussi. Avec un PDF, chaque changement veut dire refaire le fichier et le renvoyer. Avec une page web que vous pouvez modifier vous-même, c'est une ligne à changer.
+Le format compte ici aussi. Avec un PDF, chaque changement veut dire refaire le fichier et le renvoyer. Avec une page web que vous pouvez modifier vous-même, c'est une ligne à changer. C'est aussi un critère à regarder quand vous comparez [le prix d'un site internet de restaurant](/blog/prix-site-internet-restaurant) : qui fait les mises à jour, et combien elles coûtent.
 
 C'est d'ailleurs comme ça que fonctionne un site STD35 : la carte est une vraie page web, lisible d'abord sur téléphone, et vous modifiez vos plats, vos prix, vos horaires et vos photos vous-même depuis votre espace, quand vous voulez. La création du site est offerte, puis c'est 35 € HT par mois, sans engagement ([voir ce qui est compris](/#tarif)).
 
